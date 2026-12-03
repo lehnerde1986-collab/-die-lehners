@@ -267,7 +267,7 @@ function vFam(){
  <h3 style="margin-top:28px">Claude-Auswertung</h3><p class="note">Für Essensfotos, Kassenzettel und Briefe braucht die App einen eigenen KI-Schlüssel von console.anthropic.com (Kosten pro Foto ca. 1–3 Cent). Der Schlüssel bleibt nur auf diesem Handy gespeichert – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?'endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
- <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button></div><div id="bk"></div>`;
+ <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
 
 /* ---------- Sheets ---------- */
@@ -362,6 +362,7 @@ Antworte NUR mit JSON: {"kind":"frist|termin","title":"","date":"YYYY-MM-DD","ti
   draft.scan=false;renderSheet();$('estMsg')&&($('estMsg').textContent='');status('Von Claude ausgelesen – bitte kurz prüfen und speichern.');
   const sh=$('sheet').querySelector('.sheet');if(sh)sh.scrollTop=0;
  }catch(e){renderSheet();const m=$('estMsg');if(m)m.textContent=(e&&e.code==='rate_limited')?'Gerade zu viele Anfragen – bitte gleich nochmal.':(e&&e.message)||'Das hat nicht geklappt.'}}
+function importData(txt){try{const d=JSON.parse(txt);let n=0;batching=true;COLL.forEach(c=>{if(c!=='accounts'&&d[c]&&typeof d[c]==='object')Object.entries(d[c]).forEach(([k,v])=>{if(v&&typeof v==='object'&&/^[\w\-.~:@+]{1,190}$/.test(k)){if(typeof v.photo==='string'&&!safeImg(v.photo))v={...v,photo:''};if(Array.isArray(v.pages))v={...v,pages:v.pages.filter(safeImg)};put(c,k,v);n++}})});batching=false;render(true);status(n+' Einträge eingespielt.')}catch(_){batching=false;status('Das ist keine gültige Sicherung.')}}
 /* ---------- Wer bin ich ---------- */
 let myUid=null;
 async function uidNow(){if(myUid===null){try{const u=window.claude&&await window.claude.use('user');myUid=(u&&await u.id())||''}catch(e){myUid=''}}return myUid}
@@ -472,7 +473,8 @@ document.addEventListener('click',e=>{if(Date.now()-suppress<350&&e.target.close
  if(act==='delkey'){DLSA.setKey('');render(true)}
  if(act==='export'){const t=JSON.stringify(S);$('bk').innerHTML=`<textarea readonly style="min-height:120px;margin-top:10px" id="bkT"></textarea>`;$('bkT').value=t;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>a.textContent='In Zwischenablage kopiert',()=>{$('bkT').select()})}
  if(act==='showimp'){$('bk').innerHTML=`<textarea style="min-height:120px;margin-top:10px" id="impT" placeholder="Sicherung hier einfügen"></textarea><button class="btn red" style="margin-top:8px" data-act="doimp">Einspielen (ergänzt / überschreibt gleiche Einträge)</button><div id="impMsg" class="note"></div>`}
- if(act==='doimp'){try{const d=JSON.parse($('impT').value);let n=0;batching=true;COLL.forEach(c=>{if(c!=='accounts'&&d[c]&&typeof d[c]==='object')Object.entries(d[c]).forEach(([k,v])=>{if(v&&typeof v==='object'&&/^[\w\-.~:@+]{1,190}$/.test(k)){if(typeof v.photo==='string'&&!safeImg(v.photo))v={...v,photo:''};if(Array.isArray(v.pages))v={...v,pages:v.pages.filter(safeImg)};put(c,k,v);n++}})});batching=false;render(true);status(n+' Einträge eingespielt.');const im=$('impMsg');if(im)im.textContent=n+' Einträge eingespielt.'}catch(_){batching=false;const im=$('impMsg');if(im)im.textContent='Das ist keine gültige Sicherung.'}}
+ if(act==='doimp')importData($('impT').value);
+ if(act==='impfile'){const i=$('impFile');if(i){i.value='';i.click()}}
 });
 document.addEventListener('submit',e=>{e.preventDefault();
  if(e.target.id==='scForm'){const v=$('scIn').value.trim().toUpperCase();if(v.length<11){$('scIn').value='';$('scIn').placeholder='Code zu kurz';return}DLSA.setCode(v)}
@@ -484,6 +486,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.act==='tick'){const o=S.shop[t.dataset.id];if(o)put('shop',o.id,{...o,done:t.checked})}
 if(false){const f=t.dataset.mf;put('members',t.dataset.id,{...S.members[t.dataset.id],[f]:f==='name'?t.value.trim().slice(0,30)||'?':Math.max(0,+t.value||0)})}
  if(t.dataset.mphoto&&t.files[0]){const id=t.dataset.mphoto;shrink(t.files[0],200,.8).then(r=>put('members',id,{...S.members[id],photo:r.data})).catch(()=>status('Foto konnte nicht gelesen werden.'))}
+ if(t.id==='impFile'&&t.files&&t.files[0]){t.files[0].text().then(importData)}
  if(t.id==='icsfile'&&t.files&&t.files[0]){const f=t.files[0];f.text().then(txt=>{readForm();try{draft.evs=parseIcs(txt);draft.fname=f.name}catch(_){draft.evs=[];draft.fname=f.name+' (nicht lesbar)'}renderSheet()})}
  if((t.id==='pfile'||t.id==='pcam')&&t.files&&t.files[0])setPhoto(t.files[0]);
 });
