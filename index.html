@@ -201,7 +201,7 @@ async function init(){
  try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
  if(!db){clearTimeout(timer);local=true;try{const d=JSON.parse(localStorage.getItem('lehners1')||'{}');COLL.forEach(c=>{if(d[c])S[c]=d[c]})}catch(e){}status(window.__syncState?window.__syncState+' – Daten nur auf diesem Gerät.':'Daten nur auf diesem Gerät.');render();return}
  let ok=0;
- COLL.forEach(c=>db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]={...d.data(),id:d.id}});S[c]=o;if(!snap.metadata.fromCache&&++ok>=COLL.length){clearTimeout(timer);status('Synchronisiert · Sync-Code '+DLSA.code())}render()},e=>{clearTimeout(timer);status('Verbindung zur Datenbank unterbrochen.')}));
+ COLL.forEach(c=>db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]={...d.data(),id:d.id}});S[c]=o;if((c==='events'||c==='members')&&!snap.metadata.fromCache)setTimeout(kitaFix,300);if(!snap.metadata.fromCache&&++ok>=COLL.length){clearTimeout(timer);status('Synchronisiert · Sync-Code '+DLSA.code())}render()},e=>{clearTimeout(timer);status('Verbindung zur Datenbank unterbrochen.')}));
 }
 
 /* ---------- Bilder ---------- */
@@ -302,6 +302,10 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
 
+/* ---------- Kindergarten-Kinder ---------- */
+const KITA=['m3','m4','m5'];
+function kitaAdd(o){if(o&&o.cat==='Kindergarten'){const ks=KITA.filter(M);const ms=o.members||[];if(ks.some(k=>!ms.includes(k)))return{...o,members:[...ms,...ks.filter(k=>!ms.includes(k))]}}return null}
+let kitaRunning=false;function kitaFix(){if(kitaRunning||!KITA.some(M))return;kitaRunning=true;batching=true;Object.values(S.events).forEach(e=>{const n=kitaAdd(e);if(n){const o={...n};delete o.id;put('events',e.id,o)}});batching=false;kitaRunning=false;render()}
 /* ---------- To-Do ---------- */
 const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 let curTodo=null,todoWho='',todoWeekly=false,todoEdit=null;
@@ -393,7 +397,7 @@ function renderSheet(){const d=draft;if(!d)return;let b='';
 }
 function readForm(){const d=draft;document.querySelectorAll('#sheet [id^=f_]').forEach(el=>{d[el.id.slice(2)]=el.value})}
 function saveSheet(){if(draft&&draft.k==='todos'){readForm();const o={...draft};const id=o.id;delete o.k;delete o.id;delete o.isNew;o.weekly=!!($('f_weekly')&&$('f_weekly').checked);o.text=(o.text||'').trim()||'Aufgabe';put('todos',id,o);closeSheet();render(true);return}if(draft&&draft.k==='events'&&$('remD')&&$('remD').value)addRem();readForm();const d=draft,k=d.k,id=d.id||uid();const o={...d};delete o.k;delete o.isNew;delete o.id;if(k==='members'){o.name=(o.name||'').trim().slice(0,20)||'?';o.kcalGoal=Math.max(0,+o.kcalGoal||0);put(k,id,o);closeSheet();render(true);return}o.date=o.date||iso(new Date());
- if(k==='events'){delete o.scan;o.t0=o.t0||iso(new Date());o.kind=o.kind||'termin';o.reminders=(o.reminders||[]).map(Number);if(!o.title.trim()){o.title='Termin'}if(o.endDate&&o.endDate<=o.date)o.endDate=''}
+ if(k==='events'){delete o.scan;o.t0=o.t0||iso(new Date());o.kind=o.kind||'termin';o.reminders=(o.reminders||[]).map(Number);if(!o.title.trim()){o.title='Termin'}{const n=kitaAdd(o);if(n)o.members=n.members}if(o.endDate&&o.endDate<=o.date)o.endDate=''}
  if(k==='meals'){['kcal','protein','carbs','fat','sugar'].forEach(x=>o[x]=n0(o[x]));o.portion=+o.portion||1}
  if(k==='money'){o.amount=Math.round((parseFloat(String(o.amount).replace(',','.'))||0)*100)/100}
  put(k,id,o);if(k==='events'){sel=o.date;month=o.date.slice(0,7)}if(k==='meals')fdate=o.date;if(k==='money')mmonth=o.date.slice(0,7);closeSheet();render()}
@@ -431,7 +435,7 @@ Antworte NUR mit JSON: {"kind":"frist|termin","title":"","date":"YYYY-MM-DD","ti
   draft.scan=false;renderSheet();$('estMsg')&&($('estMsg').textContent='');status('Von der KI ausgelesen – bitte kurz prüfen und speichern.');
   const sh=$('sheet').querySelector('.sheet');if(sh)sh.scrollTop=0;
  }catch(e){renderSheet();const m=$('estMsg');if(m)m.textContent=(e&&e.code==='rate_limited')?'Gerade zu viele Anfragen – bitte gleich nochmal.':(e&&e.message)||'Das hat nicht geklappt.'}}
-function importData(txt){try{const d=JSON.parse(txt);let n=0;batching=true;COLL.forEach(c=>{if(c!=='accounts'&&d[c]&&typeof d[c]==='object')Object.entries(d[c]).forEach(([k,v])=>{if(v&&typeof v==='object'&&/^[\w\-.~:@+]{1,190}$/.test(k)){if(typeof v.photo==='string'&&!safeImg(v.photo))v={...v,photo:''};if(Array.isArray(v.pages))v={...v,pages:v.pages.filter(safeImg)};put(c,k,v);n++}})});batching=false;render(true);status(n+' Einträge eingespielt.')}catch(_){batching=false;status('Das ist keine gültige Sicherung.')}}
+function importData(txt){try{const d=JSON.parse(txt);let n=0;batching=true;COLL.forEach(c=>{if(c!=='accounts'&&d[c]&&typeof d[c]==='object')Object.entries(d[c]).forEach(([k,v])=>{if(v&&typeof v==='object'&&/^[\w\-.~:@+]{1,190}$/.test(k)){if(typeof v.photo==='string'&&!safeImg(v.photo))v={...v,photo:''};if(Array.isArray(v.pages))v={...v,pages:v.pages.filter(safeImg)};put(c,k,v);n++}})});batching=false;kitaFix();render(true);status(n+' Einträge eingespielt.')}catch(_){batching=false;status('Das ist keine gültige Sicherung.')}}
 /* ---------- Wer bin ich ---------- */
 let myUid=null;
 async function uidNow(){if(myUid===null){try{const u=window.claude&&await window.claude.use('user');myUid=(u&&await u.id())||''}catch(e){myUid=''}}return myUid}
@@ -469,7 +473,7 @@ function parseIcs(txt){
    res.push({id:'ics_'+hash((v.uid||v.title||'')+'|'+d),title:(v.title||'Termin').slice(0,140),date:d,endDate:end,time:v.s.time,end:v.e&&!v.e.allDay&&v.e.date===v.s.date?v.e.time:'',place:(v.place||'').slice(0,140),note:v.note||''})}}
  return res.sort((a,b)=>a.date.localeCompare(b.date)).slice(0,1500)}
 function importIcs(){readForm();const d=draft;if(!d||!d.evs||!d.evs.length)return;let n=0;
- batching=true;d.evs.forEach(e=>{if(S.events[e.id])return;const o={...e};delete o.id;o.cat=d.cat||'';o.members=[...(d.members||[])];o.src='ics';put('events',e.id,o);n++});
+ batching=true;d.evs.forEach(e=>{if(S.events[e.id])return;const o={...e};delete o.id;o.cat=d.cat||'';o.members=[...(d.members||[])];{const n=kitaAdd(o);if(n)o.members=n.members}o.src='ics';put('events',e.id,o);n++});
  batching=false;const first=d.evs[0].date;closeSheet();sel=first;month=first.slice(0,7);tab='cal';render(true);status(n+' Termine übernommen'+(d.evs.length-n?', '+(d.evs.length-n)+' waren schon da':'')+'.')}
 
 /* ---------- Zuordnen ---------- */
