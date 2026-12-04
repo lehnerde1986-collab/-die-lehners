@@ -1,5 +1,5 @@
-/* Die Lehners Service Worker – Version 202612042233: App läuft offline, Updates kommen beim nächsten Start */
-const C='lehners-202612042233',CORE=['./','index.html','manifest.webmanifest','baum-192.png','baum-512.png','baum-m192.png','baum-m512.png','baum-logo-96.png'];
+/* Die Lehners Service Worker – Version 202612042235: App läuft offline, Updates kommen beim nächsten Start */
+const C='lehners-202612042235',CORE=['./','index.html','manifest.webmanifest','baum-192.png','baum-512.png','baum-m192.png','baum-m512.png','baum-logo-96.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
