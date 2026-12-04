@@ -37,18 +37,6 @@
  ],
  "shortcuts": [
   {
-   "name": "Meine Aufgaben",
-   "short_name": "Meine Aufgaben",
-   "url": "./#meine",
-   "icons": [
-    {
-     "src": "baum-192.png",
-     "sizes": "192x192",
-     "type": "image/png"
-    }
-   ]
-  },
-  {
    "name": "To-Do",
    "short_name": "To-Do",
    "url": "./#todo",
