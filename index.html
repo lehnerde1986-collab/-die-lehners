@@ -325,7 +325,12 @@ function tlists(){const td=new Date().getDay();const wl=[...Array(7)].map((_,i)=
 function tlist(id){return tlists().find(l=>l.id===id)}
 function tDone(t,l){if(!t.doneOn)return false;if(l&&l.wd&&t.weekly)return t.doneOn>addD(l.occ,-7);return true}
 function tVisible(t,l){if(l&&l.wd&&!t.weekly&&t.doneOn&&t.doneOn<=addD(l.occ,-7))return false;return true}
-function tItems(l){return Object.values(S.todos).filter(t=>t.list===l.id&&tVisible(t,l)).sort((a,b)=>(a.order||0)-(b.order||0))}
+function dennisId(){const d=members().find(m=>/^dennis/i.test(m.fullName||m.name||''));return d?d.id:(M('m1')?'m1':'')}
+function muellTasks(l){if(!l.wd)return [];const pick=addD(l.occ,1);const bins=Object.values(S.events).filter(e=>e.cat==='Müll'&&e.date===pick&&!e.done).map(e=>e.title).filter(Boolean);if(!bins.length)return [];
+ const id='muell_'+l.occ;const st=S.todos[id]||{};const dn=dennisId();
+ return [{order:-1,...st,id,list:l.id,virt:true,text:st.text||('Mülltonne rausstellen: '+[...new Set(bins)].join(' + ')),whos:st.whos||(dn?[dn]:[]),weekly:false,meta:'Abholung morgen'}]}
+function tItems(l){return Object.values(S.todos).filter(t=>t.list===l.id&&!String(t.id).startsWith('muell_')&&tVisible(t,l)).concat(muellTasks(l)).sort((a,b)=>(a.order||0)-(b.order||0))}
+function tGet(id){if(S.todos[id]&&!String(id).startsWith('muell_'))return S.todos[id];for(const l of tlists()){const v=muellTasks(l).find(t=>t.id===id);if(v)return v}return S.todos[id]}
 function ring(done,all,sz=44,col='var(--ok)'){const r=sz/2-4,c=2*Math.PI*r,p=all?done/all:0;return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" style="flex:none"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}" transform="rotate(-90 ${sz/2} ${sz/2})" style="transition:stroke-dashoffset .4s"/>${all&&done===all?`<path d="M${sz*.32} ${sz*.52} l${sz*.12} ${sz*.12} l${sz*.24} -${sz*.26}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`:''}</svg>`}
 function vTodo(){
  if(curTodo&&tlist(curTodo))return vTodoList(tlist(curTodo));
@@ -337,7 +342,7 @@ function vTodo(){
 function vTodoList(l){
  const it=tItems(l);const dn=it.filter(t=>tDone(t,l)).length;
  const keyOf=t=>{const o=towners(t);const order=members().map(m=>m.id);return o.slice().sort((a,b)=>order.indexOf(a)-order.indexOf(b)).join(',')};const gk=[...new Set(it.map(keyOf))].sort((a,b)=>{const na=a?a.split(',').length:99,nb=b?b.split(',').length:99;return na-nb||members().findIndex(m=>m.id===a.split(',')[0])-members().findIndex(m=>m.id===b.split(',')[0])});const groups=gk.map(k=>({id:k,ids:k?k.split(','):[]}));
- const row=t=>{const done=tDone(t,l);const ow=towners(t);const w=ow.length===1?M(ow[0]):null;const by=M(t.doneBy);return `<div class="td${done?' done':''}" data-drop="todo:${h(t.id)}"><button class="tck" data-act="tcheck" data-id="${h(t.id)}" style="--c:${h(w?w.color:'var(--ok)')}" aria-label="${done?'Nicht erledigt':'Erledigt'}">${done?'<svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</button><button class="sp ttx" data-act="tedit" data-id="${h(t.id)}"><span>${h(t.text)}</span>${t.weekly||done&&by?`<span class="meta">${t.weekly?'wöchentlich':''}${t.weekly&&done&&by?' · ':''}${done&&by?'erledigt von '+h(by.name)+(t.doneTs?' '+new Date(t.doneTs).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):''):''}</span>`:''}</button></div>`};
+ const row=t=>{const done=tDone(t,l);const ow=towners(t);const w=ow.length===1?M(ow[0]):null;const by=M(t.doneBy);return `<div class="td${done?' done':''}" data-drop="todo:${h(t.id)}"><button class="tck" data-act="tcheck" data-id="${h(t.id)}" style="--c:${h(w?w.color:'var(--ok)')}" aria-label="${done?'Nicht erledigt':'Erledigt'}">${done?'<svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</button><button class="sp ttx" data-act="tedit" data-id="${h(t.id)}"><span>${h(t.text)}</span>${t.weekly||t.meta||done&&by?`<span class="meta">${t.meta?h(t.meta)+(done&&by?' · ':''):''}${t.weekly?'wöchentlich':''}${t.weekly&&done&&by?' · ':''}${done&&by?'erledigt von '+h(by.name)+(t.doneTs?' '+new Date(t.doneTs).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):''):''}</span>`:''}</button></div>`};
  const body=groups.map(g=>{const ts=it.filter(t=>keyOf(t)===g.id);if(!ts.length)return '';const d=ts.filter(t=>tDone(t,l)).length;
   return `<div class="tgroup"><div class="row tgh">${g.ids.length?`<span class="stack">${g.ids.map(i=>av(M(i),30)).join('')}</span>`:'<span class="av" style="--c:var(--mut);--s:30px">∗</span>'}<b class="sp">${h(grpLabel(g.ids))}</b><span class="meta">${d}/${ts.length}</span></div>${ts.filter(t=>!tDone(t,l)).concat(ts.filter(t=>tDone(t,l))).map(row).join('')}</div>`}).join('');
  const all=it.length&&dn===it.length;
@@ -348,7 +353,7 @@ function vTodoList(l){
  ${it.length?body:`<div class="empty">Noch keine Aufgaben. Oben eintragen – oder einen Magneten auf eine Aufgabe ziehen, um sie jemandem zuzuweisen.</div>`}
  <div class="row" style="flex-wrap:wrap;margin-top:12px">${dn?`<button class="btn ghostb" data-act="tclear">Erledigte entfernen</button>`:''}${l.wd?'':`<span class="sp"></span><button class="btn ghostb" data-act="deltl" data-id="${h(l.id)}">Liste löschen</button>`}</div>`;
 }
-function doneTodo(id,me){const t=S.todos[id];if(t)put('todos',id,{...t,doneOn:iso(new Date()),doneBy:me||'',doneTs:Date.now()})}
+function doneTodo(id,me){const t=tGet(id);if(t){const o={...t};delete o.virt;delete o.meta;put('todos',id,{...o,doneOn:iso(new Date()),doneBy:me||'',doneTs:Date.now()})}}
 function tEditSheet(t){const l=tlist(t.list);return `<h2>Aufgabe</h2><label>Text</label><input id="f_text" value="${h(t.text)}"><label>Für wen? (mehrere möglich)</label><div class="zone">${whoPicker(towners(t),'tewho')}</div>
  <label>Liste</label><select id="f_list">${tlists().map(x=>`<option value="${h(x.id)}"${x.id===t.list?' selected':''}>${h(x.name)}</option>`).join('')}</select>
  <label class="row" style="gap:10px;font-weight:700"><input type="checkbox" id="f_weekly" style="width:24px;height:24px;min-height:0" ${t.weekly?'checked':''}> Jede Woche wiederholen (nur bei Wochentagen)</label>`}
@@ -490,7 +495,7 @@ function importIcs(){readForm();const d=draft;if(!d||!d.evs||!d.evs.length)retur
 function assign(target,mid){const [k,id]=target.split(':');
  if(k==='day'){sel=id;openSheet({k:'events',isNew:true,title:'',date:id,time:'',end:'',place:'',note:'',members:[mid]});return}
  if(k==='sheet'&&draft){readForm();if(draft.k==='money')draft.payer=mid;else{draft.members=draft.members||[];if(!draft.members.includes(mid))draft.members.push(mid)}renderSheet();return}
- if(k==='todo'&&S.todos[id]){const t=S.todos[id];const o=towners(t);if(!o.includes(mid))put('todos',id,{...t,who:'',whos:[...o,mid]});return}
+ if(k==='todo'&&tGet(id)){const t={...tGet(id)};delete t.virt;delete t.meta;const o=towners(t);if(!o.includes(mid))put('todos',id,{...t,who:'',whos:[...o,mid]});return}
  if(k==='tl'){curTodo=id;todoWho=[mid];tab='todo';render(true);return}
  const c={ev:'events',meal:'meals',exp:'money'}[k];const o=c&&S[c][id];if(!o)return;
  if(c==='money')put(c,id,{...o,payer:mid});else if(!(o.members||[]).includes(mid))put(c,id,{...o,members:[...(o.members||[]),mid]});}
@@ -516,9 +521,9 @@ document.addEventListener('click',e=>{if(Date.now()-suppress<350&&e.target.close
  if(act==='closetodo'){curTodo=null;render(true)}
  if(act==='twho'){todoWho=pickWho(todoWho,a);render(true)}
  if(act==='tweekly'){todoWeekly=!todoWeekly;render(true)}
- if(act==='tcheck'){const t=S.todos[id];if(t){const l=tlist(t.list);if(tDone(t,l))put('todos',id,{...t,doneOn:'',doneBy:'',doneTs:0});else{uidNow().then(()=>{const me=meNow();if(!me){openSheet({k:'whoami',thenTodo:id});return}doneTodo(id,me)})}}}
- if(act==='tclear'){const l=tlist(curTodo);batching=true;Object.values(S.todos).filter(t=>t.list===curTodo&&tDone(t,l)&&!t.weekly).forEach(t=>del('todos',t.id));batching=false;render(true)}
- if(act==='tedit'&&S.todos[id])openSheet({k:'todos',...S.todos[id]});
+ if(act==='tcheck'){const t=tGet(id);if(t){const l=tlist(t.list);if(tDone(t,l)){const o={...t};delete o.virt;delete o.meta;put('todos',id,{...o,doneOn:'',doneBy:'',doneTs:0})}else{uidNow().then(()=>{const me=meNow();if(!me){openSheet({k:'whoami',thenTodo:id});return}doneTodo(id,me)})}}}
+ if(act==='tclear'){const l=tlist(curTodo);batching=true;Object.values(S.todos).filter(t=>t.list===curTodo&&tDone(t,l)&&!t.weekly&&!String(t.id).startsWith('muell_')).forEach(t=>del('todos',t.id));batching=false;render(true)}
+ if(act==='tedit'&&tGet(id)){const o={...tGet(id)};delete o.virt;delete o.meta;openSheet({k:'todos',...o})}
  if(act==='tewho'){readForm();draft.whos=pickWho(towners(draft),a);draft.who='';renderSheet()}
  if(act==='newtl'){$('ntl').innerHTML='<form id="tlForm" class="row" style="margin-top:10px"><input id="tlName" placeholder="Name der Liste, z. B. To do Dennis/Vanessa"><button class="btn sun" style="flex:none">Anlegen</button></form>';$('tlName').focus()}
  if(act==='deltl'){if(a.dataset.sure){batching=true;Object.values(S.todos).filter(t=>t.list===id).forEach(t=>del('todos',t.id));batching=false;del('todolists',id);curTodo=null;render(true)}else{a.dataset.sure=1;a.textContent='Wirklich löschen?';a.classList.add('red')}}
