@@ -424,7 +424,7 @@ function tpClose(v){if(v!==undefined&&TP){TP.inp.value=v;if(TP.inp.id==='f_time'
 function openProfile(id){const m=S.members[id];if(!m)return;armed=null;openSheet({k:'members',...m});render()}
 let fresh=false;function openSheet(d){draft=d;draftBlob=null;draftBlobs=[];fresh=true;renderSheet();fresh=false}
 function closeSheet(){draft=null;draftBlob=null;$('sheet').innerHTML=''}
-function pickZone(sel,single){return `<div class="zone" data-drop="sheet">${members().map(m=>`<button class="pick${(single?sel===m.id:(sel||[]).includes(m.id))?' on':''}" data-act="pick" data-m="${h(m.id)}" aria-label="${h(m.name)}">${av(m,40)}</button>`).join('')}</div>`}
+function pickZone(sel,single){const ss=sel||[];const all=members().map(m=>m.id),ps=grpParents(),ks=grpKids();const pill=(g,l,on)=>`<button type="button" class="pill${on?' on':''}" data-act="pickg" data-g="${g}">${l}</button>`;return `${single?'':`<div class="pills" style="flex-wrap:wrap;padding:2px 0 6px">${pill('all','Alle',all.length&&sameSet(ss,all))}${ps.length>1?pill('parents','Eltern',sameSet(ss,ps)):''}${ks.length>1?pill('kids','Kinder',sameSet(ss,ks)):''}${pill('none','Keiner',!ss.length)}</div>`}<div class="zone" data-drop="sheet">${members().map(m=>`<button class="pick${(single?sel===m.id:(sel||[]).includes(m.id))?' on':''}" data-act="pick" data-m="${h(m.id)}" aria-label="${h(m.name)}">${av(m,40)}</button>`).join('')}</div>`}
 function photoBox(d,txt){const img=safeImg(d.photo);return `<div class="photo" id="pbox">${img?`<img src="${h(img)}" alt="">`:`<div style="margin-bottom:10px">${txt}</div>`}<div class="row" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn sun" data-act="gallery">Aus Galerie wählen</button><button type="button" class="btn ghostb" data-act="camera">Foto aufnehmen</button></div><input type="file" accept="image/*" id="pfile" class="vh"><input type="file" accept="image/*" capture="environment" id="pcam" class="vh"></div>`}
 function renderSheet(){const d=draft;if(!d)return;let b='';
  if(d.k==='events')b=`<h2>${d.isNew?(d.scan?'Brief scannen':'Neuer Termin'):'Termin'}</h2>
@@ -625,6 +625,7 @@ document.addEventListener('click',e=>{if(e.target.matches&&e.target.matches('.tp
  if(act==='close')closeSheet();
  if(act==='save')saveSheet();
  if(act==='delsheet'){if(a.dataset.sure){del(draft.k,draft.id);closeSheet()}else{a.dataset.sure=1;a.textContent='Wirklich löschen?';a.classList.add('red')}}
+ if(act==='pickg'){readForm();const g=a.dataset.g;draft.members=g==='all'?members().map(m=>m.id):g==='parents'?grpParents():g==='kids'?grpKids():[];renderSheet()}
  if(act==='pick'){readForm();const m=a.dataset.m;if(draft.k==='money')draft.payer=draft.payer===m?null:m;else{const s=new Set(draft.members||[]);s.has(m)?s.delete(m):s.add(m);draft.members=[...s]}renderSheet()}
  if(act==='pickics'){const i=$('icsfile');if(i){i.value='';i.click()}}
  if(act==='gallery'||act==='camera'){const inp=$(act==='gallery'?'pfile':'pcam');if(inp){inp.value='';inp.click()}}
