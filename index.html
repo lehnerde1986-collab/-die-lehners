@@ -141,7 +141,7 @@ textarea{min-height:70px;resize:vertical}
 .sw{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.sw button{width:32px;height:32px;border-radius:50%;background:var(--c)}.sw button.on{outline:3px solid var(--ink);outline-offset:2px}
 @media(max-width:600px){@media(prefers-reduced-motion:no-preference){.mag .av{transition:transform .15s}.sheet.anim{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}}
 </style></head><body>
-<header><div class="wrap"><div class="row" style="gap:12px;align-items:center"><img src="blau-logo-96.png" alt="" width="52" height="52" style="border-radius:14px;flex:none"><div><h1>Die Lehners</h1><p id="today"></p></div></div><button class="gear" data-act="tray" aria-label="Familien-Magnete ein- oder ausblenden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.8.2 5 2.4 5 5.8"/></svg></button></div></header>
+<header><div class="wrap"><div class="row" style="gap:12px;align-items:center"><img src="blau-logo-96.png" alt="" width="52" height="52" style="border-radius:14px;flex:none"><div><h1 id="appName">Die Lehners</h1><p id="today"></p></div></div><button class="gear" data-act="tray" aria-label="Familien-Magnete ein- oder ausblenden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.8.2 5 2.4 5 5.8"/></svg></button></div></header>
 <div class="tray" id="trayBox" hidden><div class="wrap" id="tray"></div></div>
 <div id="hint"></div>
 <main class="wrap" id="main"></main>
@@ -206,6 +206,7 @@ const CATLOCK=['Müll','Kindergarten'];
 function cats(){const c=S.settings&&S.settings.cats&&Array.isArray(S.settings.cats.list)?S.settings.cats.list:null;return c&&c.length?c:Object.entries(ECATS).filter(([k])=>k).map(([name,color])=>({name,color}))}
 function catColor(n){const c=cats().find(x=>x.name===n);return c?c.color:(ECATS[n]||'#999')}
 function saveCats(list){put('settings','cats',{list})}
+function appName(){return (S.settings&&S.settings.app&&S.settings.app.name)||'Die Lehners'}
 const MEALS=['Frühstück','Mittagessen','Abendessen','Snack'];
 const S={members:{},events:{},meals:{},lists:{},shop:{},money:{},accounts:{},todos:{},todolists:{},settings:{}};
 const COLL=Object.keys(S);
@@ -256,6 +257,7 @@ const n0=v=>Math.max(0,Math.round((+v||0)*10)/10);
 
 /* ---------- Rendern ---------- */
 function render(force){
+{const n=appName();if($('appName').textContent!==n)$('appName').textContent=n;if(document.title!==n)document.title=n}
  $('today').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
  const ms=members();
  $('tray').innerHTML=`<small>Lange drücken = Profil</small>`+(ms.length?ms.map(m=>`<div class="mag${armed===m.id?' armed':''}" style="--mc:${h(m.color||'#888')}" data-mag="${h(m.id)}">${av(m)}<span>${h(m.name)}</span></div>`).join(''):`<button class="btn sun" data-act="tab" data-t="fam">+ Familie anlegen</button>`)+(ms.length?`<button class="icon" style="flex:none" data-act="tab" data-t="fam" aria-label="Magnete bearbeiten"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button>`:'');
@@ -331,7 +333,7 @@ function vMoney(){
 }
 function vFam(){
  const ms=members();
- return `<h2>Familie</h2><p class="note">Tippe auf ein Familienmitglied, um Magnet, Foto und persönliche Daten zu bearbeiten. Tipp: Auch langes Drücken auf einen Magneten oben öffnet das Profil.</p>
+ return `<div class="tile" style="margin-bottom:16px"><label style="margin-top:0">Name der App</label><form id="anForm" class="row"><input id="anIn" value="${h(appName())}" maxlength="30" placeholder="Die Lehners"><button class="btn sun" style="flex:none">Speichern</button></form></div><h2>Familie</h2><p class="note">Tippe auf ein Familienmitglied, um Magnet, Foto und persönliche Daten zu bearbeiten. Tipp: Auch langes Drücken auf einen Magneten oben öffnet das Profil.</p>
  ${ms.map(m=>`<button class="card" data-act="editm" data-id="${h(m.id)}" style="align-items:center">${av(m,64)}<div class="sp"><b style="font-size:18px">${h(m.name)}</b>${m.fullName?`<div class="meta">${h(m.fullName)}</div>`:''}${age(m.birth)?`<div class="meta">${h(age(m.birth))} · geb. ${pd(m.birth).toLocaleDateString('de-DE')}</div>`:''}</div><span class="meta" style="font-weight:800">Bearbeiten ›</span></button>`).join('')}
  <button class="btn sun" style="margin-top:8px" data-act="addm">+ Familienmitglied</button>
  <div class="tile row" style="margin-top:18px">${meNow()?av(M(meNow()),40):''}<div class="sp"><b>Auf diesem Konto bin ich: ${h(meNow()?M(meNow()).name:'noch nicht festgelegt')}</b><div class="meta">Wird beim Abhaken von Aufgaben angezeigt.</div></div><button class="btn ghostb" style="flex:none" data-act="whoami">Ändern</button></div>
@@ -340,7 +342,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 05.12.2026 10:25</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 05.12.2026 10:27</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -709,6 +711,7 @@ document.addEventListener('click',e=>{if(e.target.matches&&e.target.matches('.tp
 document.addEventListener('submit',e=>{e.preventDefault();
  if(e.target.id==='scForm'){const v=$('scIn').value.trim().toUpperCase();if(v.length<11){$('scIn').value='';$('scIn').placeholder='Code zu kurz';return}DLSA.setCode(v)}
  if(e.target.id==='keyForm'){const v=$('keyVal').value.trim();if(v)DLSA.setKey(v);document.activeElement&&document.activeElement.blur();render(true)}
+ if(e.target.id==='anForm'){const v=$('anIn').value.trim().slice(0,30)||'Die Lehners';put('settings','app',{name:v});document.activeElement.blur();status('Name gespeichert: '+v);render(true);return}
  if(e.target.id==='tdForm'){const v=$('tdTxt').value.trim();if(!v||!curTodo)return;let i=0;v.split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>put('todos',uid(),{list:curTodo,due:(tlist(curTodo)||{}).occ||'',text:x.slice(0,200),who:'',whos:[...todoWho],weekly:todoWeekly,doneOn:'',order:Date.now()+i++}));todoAdd=false;document.activeElement&&document.activeElement.blur();render(true);return}
  if(e.target.id==='tlForm'){const v=$('tlName').value.trim();if(!v)return;const id=uid();put('todolists',id,{name:v.slice(0,60),t0:Date.now()});curTodo=id;document.activeElement.blur();render(true);return}
  if(e.target.id==='addItem'){const v=$('itemTxt').value.trim();if(!v||!curList)return;v.split(/\n|,(?!\d)/).map(s=>s.trim()).filter(Boolean).forEach((t,i)=>put('shop',uid(),{list:curList,text:t,done:false,ts:Date.now()+i,by:armed||null}));render(true);setTimeout(()=>$('itemTxt')&&$('itemTxt').focus(),0)}
