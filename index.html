@@ -65,6 +65,12 @@ nav.tabs button{position:relative}
 .tphe{position:relative}.tphe button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px}
 .td.linked{box-shadow:inset 4px 0 0 var(--lc);padding-left:8px}.tlink{font-size:12px;font-weight:700;color:var(--lc);margin-top:2px}.tlink::before{content:'';display:inline-block;width:14px;height:2px;background:var(--lc);vertical-align:3px;margin-right:5px;border-radius:2px}
 .lnum{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--lc);color:#fff;font-size:12px;font-weight:800;margin-right:6px;vertical-align:1px;text-decoration:none}
+.hobg{position:fixed;inset:0;z-index:70;background:rgba(10,8,20,.55);display:flex;align-items:center;justify-content:center;padding:18px}
+.hocard{position:relative;overflow:hidden;background:var(--bg);border-radius:26px;padding:22px 18px 18px;max-width:360px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+.horow{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 10px}.hoarrow{font-size:28px;color:var(--sun);font-weight:800}
+.hotask{font-family:Fredoka,sans-serif;font-size:20px;margin:4px 0 0}
+.hoconf i{position:absolute;top:-12px;left:var(--x);width:8px;height:13px;background:var(--c);border-radius:2px;opacity:0}
+@media(prefers-reduced-motion:no-preference){.hocard{animation:hopop .45s cubic-bezier(.2,1.4,.4,1)}@keyframes hopop{from{transform:scale(.6);opacity:0}}.hoav{animation:hobounce 1s ease-in-out infinite alternate}.ho2{animation-delay:.5s}@keyframes hobounce{to{transform:translateY(-8px)}}.hoarrow{animation:hoar 1s ease-in-out infinite}@keyframes hoar{50%{transform:translateX(6px)}}.hoconf i{animation:fall 1.6s var(--d) ease-in forwards}}
 .tgroup{margin:14px 0}.tgh{padding:4px 0 6px;border-bottom:2px solid var(--line)}
 .td{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
 .tck{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--c);flex:none;display:grid;place-items:center}
@@ -160,7 +166,7 @@ textarea{min-height:70px;resize:vertical}
 <button data-act="tab" data-t="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h2l2.2 10h10.6L20 8H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Einkauf</button>
 <button data-act="tab" data-t="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Kasse</button>
 </nav>
-<div id="sheet"></div><div id="tp"></div>
+<div id="sheet"></div><div id="tp"></div><div id="hand"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -272,7 +278,7 @@ function render(force){
  for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.t===tab);
  {const n=openTasks().filter(x=>x.days<=3).length;const cb=$('tabs').querySelector('[data-t=cal]');let bd=cb.querySelector('.badge');if(n){if(!bd){bd=document.createElement('span');bd.className='badge';cb.appendChild(bd)}bd.textContent=n}else if(bd)bd.remove()}
  const ae=document.activeElement;if(!force&&ae&&$('main').contains(ae)&&ae.matches('input:not([type=checkbox]):not([type=file]),textarea')){pending=true;return}
- pending=false;$('main').innerHTML=({cal:vCal,todo:vTodo,food:vFood,shop:vShop,money:vMoney,fam:vFam})[tab]();pinSync();
+ checkHandoffs();pending=false;$('main').innerHTML=({cal:vCal,todo:vTodo,food:vFood,shop:vShop,money:vMoney,fam:vFam})[tab]();pinSync();
 }
 let pending=false;document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},60));
 function chips(k,id,ids,sz=30){return (ids||[]).filter(M).map(m=>`<span class="chip" title="${h(M(m).name)}">${av(M(m),sz)}</span>`).join('')}
@@ -340,7 +346,7 @@ function vMoney(){
 }
 function vFam(){
  const ms=members();
- return `<div class="tile" style="margin-bottom:16px"><label style="margin-top:0">Name der App</label><form id="anForm" class="row"><input id="anIn" value="${h(appName())}" maxlength="30" placeholder="Familien APP"><button class="btn sun" style="flex:none">Speichern</button></form></div><h2>Familie</h2><p class="note">Tippe auf ein Familienmitglied, um Magnet, Foto und persönliche Daten zu bearbeiten. Tipp: Auch langes Drücken auf einen Magneten oben öffnet das Profil.</p>
+ return `<div class="tile" style="margin-bottom:16px"><label style="margin-top:0">Name der App</label><form id="anForm" class="row"><input id="anIn" value="${h(appName())}" maxlength="30" placeholder="Familien APP"><button class="btn sun" style="flex:none">Speichern</button></form></div><div class="tile row" style="margin-bottom:16px"><div class="sp"><b>Benachrichtigungen</b><div class="meta">Für „Jetzt bist du dran“ bei verknüpften Aufgaben.</div></div>${'Notification' in window&&Notification.permission==='granted'?'<span class="meta" style="font-weight:800;color:var(--ok)">aktiv ✓</span>':'<button class="btn ghostb" style="flex:none" data-act="notifyon">Erlauben</button>'}</div><h2>Familie</h2><p class="note">Tippe auf ein Familienmitglied, um Magnet, Foto und persönliche Daten zu bearbeiten. Tipp: Auch langes Drücken auf einen Magneten oben öffnet das Profil.</p>
  ${ms.map(m=>`<button class="card" data-act="editm" data-id="${h(m.id)}" style="align-items:center">${av(m,64)}<div class="sp"><b style="font-size:18px">${h(m.name)}</b>${m.fullName?`<div class="meta">${h(m.fullName)}</div>`:''}${age(m.birth)?`<div class="meta">${h(age(m.birth))} · geb. ${pd(m.birth).toLocaleDateString('de-DE')}</div>`:''}</div><span class="meta" style="font-weight:800">Bearbeiten ›</span></button>`).join('')}
  <button class="btn sun" style="margin-top:8px" data-act="addm">+ Familienmitglied</button>
  <div class="tile row" style="margin-top:18px">${meNow()?av(M(meNow()),40):''}<div class="sp"><b>Auf diesem Konto bin ich: ${h(meNow()?M(meNow()).name:'noch nicht festgelegt')}</b><div class="meta">Wird beim Abhaken von Aufgaben angezeigt.</div></div><button class="btn ghostb" style="flex:none" data-act="whoami">Ändern</button></div>
@@ -349,7 +355,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 05.12.2026 10:40</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 05.12.2026 10:46</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -450,6 +456,18 @@ function stepsEditor(d){const st=Array.isArray(d.steps)?d.steps:[];return `<labe
 function readSteps(){if(!draft||!Array.isArray(draft.steps))return;document.querySelectorAll('[data-step]').forEach(inp=>{const i=+inp.dataset.step;if(draft.steps[i])draft.steps[i]={...draft.steps[i],text:inp.value}})}
 function evTodoBox(d){const n=d.tdDay||0,w=d.tdWho||[];const days=[...Array(7)].map((_,i)=>{const ds=addD(iso(new Date()),i);return `<button type="button" class="pill${n===i?' on':''}" data-act="evtdday" data-n="${i}">${i===0?'Heute':i===1?'Morgen':h(pd(ds).toLocaleDateString('de-DE',{weekday:'short',day:'numeric'}))}</button>`}).join('');
  return `<div class="tile" style="margin-top:16px"><b>In die To-Do-Liste übernehmen</b><div class="pills" style="flex-wrap:wrap;margin-top:8px">${days}</div><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px"><span class="meta">Für:</span>${whoPicker(w,'evtdwho')}</div><button type="button" class="btn sun" style="margin-top:10px" data-act="evtdadd">Zur To-Do-Liste hinzufügen</button><div class="note" id="evtdMsg"></div></div>`}
+/* ---------- Übergabe bei verknüpften Aufgaben ---------- */
+let hoBusy=false,hoT=0;
+function hoAcked(k){try{return localStorage.getItem('lhAck_'+k)==='1'}catch(e){return false}}
+function hoAck(k){try{localStorage.setItem('lhAck_'+k,'1')}catch(e){}}
+function checkHandoffs(){clearTimeout(hoT);hoT=setTimeout(()=>{if(hoBusy||draft||TP)return;const me=meNow();if(!me)return;
+ for(const l of tlists()){for(const t of tItems(l)){if(!t.link||t.lstep!==2||!towners(t).includes(me)||tDone(t,l))continue;const p=tGet(t.link);if(!p)continue;const pl=tlist(p.list)||l;if(!tDone(p,pl))continue;const k=t.id+'_'+(p.doneTs||p.doneOn||'x');if(hoAcked(k))continue;showHandoff(t,p,l,k);return}}},400)}
+function showHandoff(t,p,l,k){hoBusy=true;const who=M(p.doneBy)||M(towners(p)[0]);const nm=who?who.name:'Jemand';const meM=M(meNow());
+ try{if(document.visibilityState!=='visible'&&'Notification' in window&&Notification.permission==='granted')navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.showNotification(nm+' ist fertig – jetzt bist du dran!',{body:t.text,icon:'blau-192.png',tag:'ho_'+t.id}))}catch(e){}
+ $('hand').innerHTML=`<div class="hobg"><div class="hocard" role="dialog" aria-live="polite"><div class="hoconf">${[...Array(18)].map((_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%6)*.07}s;--c:${COLS[i%COLS.length]}"></i>`).join('')}</div>
+ <div class="horow"><span class="hoav">${who?av(who,58):''}</span><span class="hoarrow">➜</span><span class="hoav ho2">${meM?av(meM,58):''}</span></div>
+ <h2>${h(nm)} ist fertig!</h2><p style="margin:6px 0 2px">Jetzt bist du dran mit Schritt ②:</p><p class="hotask">„${h(t.text)}“</p>
+ <div class="row" style="justify-content:center;margin-top:14px"><button class="btn ghostb" data-act="holater" data-k="${h(k)}">Später</button><button class="btn sun" data-act="hogo" data-k="${h(k)}" data-l="${h(l.id)}">Los geht's!</button></div></div></div>`}
 function tEditSheet(t){const l=tlist(t.list);return `<h2>Aufgabe</h2><label>Text</label><input id="f_text" value="${h(t.text)}"><label>Für wen? (mehrere möglich)</label><div class="zone">${whoPicker(towners(t),'tewho')}</div>
  <label>Verknüpft mit Aufgabe</label><select id="f_link">${linkOpts(tlist(t.list),t.id,t.link||'')}</select><label>Wer hat den ersten Schritt?</label><select id="f_lfirst"><option value="me"${t.lstep===1?' selected':''}>① Diese Aufgabe zuerst</option><option value="other"${t.lstep!==1?' selected':''}>① Die verknüpfte Aufgabe zuerst</option></select>
  ${stepsEditor(t)}
@@ -710,6 +728,8 @@ document.addEventListener('click',e=>{if(e.target.matches&&e.target.matches('.tp
  if(act==='evtdday'){readForm();draft.tdDay=+a.dataset.n;renderSheet()}
  if(act==='evtdwho'){readForm();draft.tdWho=pickWho(draft.tdWho||[],a);renderSheet()}
  if(act==='evtdadd'){readForm();const ds=addD(iso(new Date()),draft.tdDay||0);const wd='wd'+pd(ds).getDay();const tid='plan_'+draft.id+'_'+ds;put('todos',tid,{list:wd,due:ds,text:(draft.time?draft.time+' ':'')+(draft.title||'Termin'),who:'',whos:[...(draft.tdWho||[])],ev:draft.id,doneOn:'',weekly:false,order:-1});const m=$('evtdMsg');if(m)m.textContent='Hinzugefügt: '+((draft.tdDay||0)===0?'heute':pd(ds).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'short'}))+' in der To-Do-Liste.'}
+ if(act==='holater'||act==='hogo'){hoAck(a.dataset.k);$('hand').innerHTML='';hoBusy=false;if(act==='hogo'){tab='todo';curTodo=a.dataset.l;render(true);scrollTo(0,0)}else checkHandoffs()}
+ if(act==='notifyon'){try{Notification.requestPermission().then(r=>{status(r==='granted'?'Benachrichtigungen erlaubt.':'Benachrichtigungen nicht erlaubt.');render(true)})}catch(e){status('Benachrichtigungen werden hier nicht unterstützt.')}}
  if(act==='tray'){trayOpen=!trayOpen;$('trayBox').hidden=!trayOpen;a.classList.toggle('on',trayOpen);if(!trayOpen){armed=null;render()}}
  if(act==='pickg'){readForm();const g=a.dataset.g;draft.members=g==='all'?members().map(m=>m.id):g==='parents'?grpParents():g==='kids'?grpKids():[];renderSheet()}
  if(act==='pick'){readForm();const m=a.dataset.m;if(draft.k==='money')draft.payer=draft.payer===m?null:m;else{const s=new Set(draft.members||[]);s.has(m)?s.delete(m):s.add(m);draft.members=[...s]}renderSheet()}
