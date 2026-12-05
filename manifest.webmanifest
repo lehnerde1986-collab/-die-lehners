@@ -11,25 +11,25 @@
  "lang": "de",
  "icons": [
   {
-   "src": "baum-192.png",
+   "src": "blau-192.png",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "baum-512.png",
+   "src": "blau-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "baum-m192.png",
+   "src": "blau-m192.png",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "maskable"
   },
   {
-   "src": "baum-m512.png",
+   "src": "blau-m512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
@@ -42,7 +42,7 @@
    "url": "./#todo",
    "icons": [
     {
-     "src": "baum-192.png",
+     "src": "blau-192.png",
      "sizes": "192x192",
      "type": "image/png"
     }
@@ -54,7 +54,7 @@
    "url": "./#kalender",
    "icons": [
     {
-     "src": "baum-192.png",
+     "src": "blau-192.png",
      "sizes": "192x192",
      "type": "image/png"
     }

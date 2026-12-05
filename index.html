@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest?v=3"><link rel="icon" href="baum-192.png"><link rel="apple-touch-icon" href="baum-192.png"><meta name="theme-color" content="#ffcf33">
+<link rel="manifest" href="manifest.webmanifest?v=4"><link rel="icon" href="blau-192.png"><link rel="apple-touch-icon" href="blau-192.png"><meta name="theme-color" content="#ffcf33">
 <title>Die Lehners</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -141,7 +141,7 @@ textarea{min-height:70px;resize:vertical}
 .sw{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.sw button{width:32px;height:32px;border-radius:50%;background:var(--c)}.sw button.on{outline:3px solid var(--ink);outline-offset:2px}
 @media(max-width:600px){@media(prefers-reduced-motion:no-preference){.mag .av{transition:transform .15s}.sheet.anim{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}}
 </style></head><body>
-<header><div class="wrap"><div class="row" style="gap:12px;align-items:center"><img src="baum-logo-96.png" alt="" width="52" height="52" style="border-radius:14px;flex:none"><div><h1>Die Lehners</h1><p id="today"></p></div></div><button class="gear" data-act="tray" aria-label="Familien-Magnete ein- oder ausblenden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.8.2 5 2.4 5 5.8"/></svg></button></div></header>
+<header><div class="wrap"><div class="row" style="gap:12px;align-items:center"><img src="blau-logo-96.png" alt="" width="52" height="52" style="border-radius:14px;flex:none"><div><h1>Die Lehners</h1><p id="today"></p></div></div><button class="gear" data-act="tray" aria-label="Familien-Magnete ein- oder ausblenden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.8.2 5 2.4 5 5.8"/></svg></button></div></header>
 <div class="tray" id="trayBox" hidden><div class="wrap" id="tray"></div></div>
 <div id="hint"></div>
 <main class="wrap" id="main"></main>
@@ -340,7 +340,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 05.12.2026 10:13</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 05.12.2026 10:25</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
