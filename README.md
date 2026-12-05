@@ -1,4 +1,4 @@
-# Die Lehners
+# Familien APP
 
 Familienplaner: Kalender mit Familien-Magneten, Fristen & Erinnerungen, Brief scannen, Ernährungstagebuch, Einkaufslisten, Kassenbuch.
 
