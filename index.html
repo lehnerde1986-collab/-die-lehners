@@ -58,6 +58,23 @@ nav.tabs button{position:relative}
 .yay{position:relative;overflow:hidden;background:var(--ok);color:#fff;border-radius:16px;padding:12px 16px;margin:12px 0}
 .conf i{position:absolute;top:-10px;left:var(--x);width:8px;height:12px;background:var(--c);border-radius:2px;opacity:0}
 @media(prefers-reduced-motion:no-preference){.conf i{animation:fall 1.4s var(--d) ease-in forwards}@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(80px) rotate(260deg)}}.td.done .tck{animation:pop .25s}@keyframes pop{50%{transform:scale(1.25)}}}
+.pin{display:flex;align-items:stretch;background:var(--soft);border-radius:16px;margin:0 0 14px;overflow:hidden;border:1.5px solid var(--line)}
+.pinic{position:relative;flex:none;width:54px;display:grid;place-items:center;color:var(--tom);border-right:1px solid var(--line)}
+.pinn{position:absolute;top:6px;right:6px;background:var(--tom);color:#fff;font-size:11px;font-weight:800;min-width:18px;height:18px;line-height:18px;border-radius:9px;text-align:center;padding:0 4px}
+.pinbars{position:absolute;left:5px;top:8px;bottom:8px;display:flex;flex-direction:column;gap:3px}.pinbars i{flex:1;width:3px;border-radius:2px;background:var(--line)}.pinbars i.on{background:var(--tom)}
+.pins{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}.pins::-webkit-scrollbar{display:none}
+.pinit{flex:0 0 100%;scroll-snap-align:start;display:flex;align-items:center;gap:8px;padding:8px 10px}
+.pintx{display:flex;flex-direction:column;text-align:left;min-width:0}.pintx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}.pintx .meta{font-size:13px}
+.pinok{flex:none;width:40px;height:40px;border-radius:50%;background:var(--sun);color:#1f1b2d;display:grid;place-items:center}
+.tpick{cursor:pointer;font-family:Fredoka,sans-serif;font-size:18px;text-align:center;caret-color:transparent}
+.tpbg{position:fixed;inset:0;z-index:60;background:rgba(10,8,20,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.tpbox{background:var(--bg);border-radius:24px;padding:18px;width:100%;max-width:360px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.tph{font-weight:800;color:var(--mut);margin-bottom:8px}
+.tpdisp{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 14px;font-family:Fredoka,sans-serif}.tpdisp span{font-size:40px;font-weight:600}
+.tps{width:52px;height:64px;border-radius:14px;background:var(--soft);font-family:Fredoka,sans-serif;font-size:40px;font-weight:600;border:2px solid transparent}.tps.cur{border-color:var(--sun);background:var(--card)}
+.tpgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tpk{height:56px;border-radius:14px;background:var(--soft);font-family:Fredoka,sans-serif;font-size:24px;font-weight:600}
+.tpm{background:var(--ink);color:var(--sun)}.tph1{background:var(--line);font-size:18px}
 .hint{background:var(--tom);color:#fff;font-weight:700;font-size:14px;padding:8px 16px;text-align:center}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--mut);min-height:60px}
@@ -126,7 +143,7 @@ textarea{min-height:70px;resize:vertical}
 <button data-act="tab" data-t="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h2l2.2 10h10.6L20 8H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Einkauf</button>
 <button data-act="tab" data-t="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Kasse</button>
 </nav>
-<div id="sheet"></div>
+<div id="sheet"></div><div id="tp"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -232,7 +249,7 @@ function render(force){
  for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.t===tab);
  {const n=openTasks().filter(x=>x.days<=3).length;const cb=$('tabs').querySelector('[data-t=cal]');let bd=cb.querySelector('.badge');if(n){if(!bd){bd=document.createElement('span');bd.className='badge';cb.appendChild(bd)}bd.textContent=n}else if(bd)bd.remove()}
  const ae=document.activeElement;if(!force&&ae&&$('main').contains(ae)&&ae.matches('input:not([type=checkbox]):not([type=file]),textarea')){pending=true;return}
- pending=false;$('main').innerHTML=({cal:vCal,todo:vTodo,food:vFood,shop:vShop,money:vMoney,fam:vFam})[tab]();
+ pending=false;$('main').innerHTML=({cal:vCal,todo:vTodo,food:vFood,shop:vShop,money:vMoney,fam:vFam})[tab]();pinSync();
 }
 let pending=false;document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},60));
 function chips(k,id,ids,sz=30){return (ids||[]).filter(M).map(m=>`<button class="chip" data-act="unassign" data-k="${k}" data-id="${h(id)}" data-m="${h(m)}" aria-label="${h(M(m).name)} entfernen">${av(M(m),sz)}<span class="x">×</span></button>`).join('')}
@@ -259,7 +276,12 @@ function vCal(){
  <div class="week">${rows}</div><p class="note">Tipp: Magnet auf einen Tag ziehen legt direkt einen Termin für diese Person an.</p>`;
 }
 function openTasks(){const td=iso(new Date());return Object.values(S.events).filter(e=>!e.done&&e.date&&(e.kind==='frist'||(e.reminders||[]).length)).map(e=>{const rs=(e.reminders||[]).map(Number).filter(r=>r>=0);const mx=rs.length?Math.max(...rs):0;let fr=addD(e.date,-Math.max(mx,e.kind==='frist'?7:0));(e.remDates||[]).forEach(x=>{if(x&&x.d&&x.d<fr)fr=x.d});const nx=(e.remDates||[]).filter(x=>x&&x.d>=td).sort((a,b)=>a.d.localeCompare(b.d))[0];return{e,nx,from:fr,days:Math.round((pd(e.date)-pd(td))/864e5)}}).filter(x=>x.e.kind==='frist'||(x.from<=td&&x.days>=0)).sort((a,b)=>a.e.date.localeCompare(b.e.date))}
-function openPanel(){const l=openTasks();if(!l.length)return '';return `<div class="tile" style="border:2px solid var(--tom);margin:10px 0"><h3>Offene Fristen & Erinnerungen</h3>${l.map(x=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><button class="sp" style="text-align:left" data-act="editev" data-id="${h(x.e.id)}"><b>${h(x.e.title)}</b><div class="meta" style="${x.days<=1?'color:var(--tom);font-weight:800':''}">${x.e.kind==='frist'?'Frist':'Termin'} ${pd(x.e.date).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})} · ${x.days<0?'überfällig seit '+(-x.days)+' Tag'+(x.days===-1?'':'en'):x.days===0?'heute':x.days===1?'morgen':'in '+x.days+' Tagen'}</div>${x.nx?`<div class="meta">Deine Erinnerung: ${pd(x.nx.d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})}${x.nx.n?' – '+h(x.nx.n):''}</div>`:''}</button><button class="btn sun" style="flex:none;min-height:40px;padding:6px 12px" data-act="done" data-id="${h(x.e.id)}">Erledigt</button></div>`).join('')}</div>`}
+let pinIdx=0;
+function openPanel(){const l=openTasks();if(!l.length)return '';if(pinIdx>=l.length)pinIdx=0;
+ const when=x=>`${x.e.kind==='frist'?'Frist':'Termin'} ${pd(x.e.date).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})} · ${x.days<0?'überfällig':x.days===0?'heute':x.days===1?'morgen':'in '+x.days+' Tagen'}`;
+ return `<div class="pin"><button class="pinic" data-act="pinnext" aria-label="Nächste Erinnerung"><span class="pinbars">${l.length>1?l.map((_,i)=>`<i class="${i===pinIdx?'on':''}"></i>`).join(''):''}</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg><span class="pinn">${l.length}</span></button>
+ <div class="pins" id="pins">${l.map(x=>`<div class="pinit"><button class="sp pintx" data-act="editev" data-id="${h(x.e.id)}"><b>${h(x.e.title)}</b><span class="meta"${x.days<=1?' style="color:var(--tom);font-weight:800"':''}>${h(when(x))}</span></button><button class="pinok" data-act="done" data-id="${h(x.e.id)}" aria-label="Erledigt"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`).join('')}</div></div>`}
+function pinSync(){const p=$('pins');if(!p)return;p.scrollLeft=pinIdx*p.clientWidth;p.onscroll=()=>{const i=Math.round(p.scrollLeft/Math.max(1,p.clientWidth));if(i!==pinIdx){pinIdx=i;document.querySelectorAll('.pinbars i').forEach((b,k)=>b.classList.toggle('on',k===i))}}}
 function dayNut(date){const t={};Object.values(S.meals).filter(m=>m.date===date).forEach(m=>{const p=+m.portion||1;(m.members||[]).forEach(id=>{const o=t[id]=t[id]||{kcal:0,protein:0,carbs:0,fat:0};['kcal','protein','carbs','fat'].forEach(k=>o[k]+=(+m[k]||0)*p)})});return t}
 function vFood(){
  const t=dayNut(fdate);const meals=Object.values(S.meals).filter(m=>m.date===fdate).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
@@ -304,7 +326,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 04.12.2026 23:00</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 05.12.2026 04:58</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -381,6 +403,20 @@ function doneTodo(id,me){const t=tGet(id);if(t){const o={...t};delete o.virt;del
 function tEditSheet(t){const l=tlist(t.list);return `<h2>Aufgabe</h2><label>Text</label><input id="f_text" value="${h(t.text)}"><label>Für wen? (mehrere möglich)</label><div class="zone">${whoPicker(towners(t),'tewho')}</div>
  <label>Liste</label><select id="f_list">${tlists().map(x=>`<option value="${h(x.id)}"${x.id===t.list?' selected':''}>${h(x.name)}</option>`).join('')}</select>
  <label class="row" style="gap:10px;font-weight:700"><input type="checkbox" id="f_weekly" style="width:24px;height:24px;min-height:0" ${t.weekly?'checked':''}> Jede Woche wiederholen (nur bei Wochentagen)</label>`}
+/* ---------- Uhrzeit-Auswahl ---------- */
+let TP=null;
+function openTP(inp){let v=inp.value;if(!/^\d\d:\d\d$/.test(v)){if(inp.id==='f_end'&&/^\d\d:\d\d$/.test(($('f_time')||{}).value||'')){const [hh,mm]=$('f_time').value.split(':').map(Number);v=String((hh+1)%24).padStart(2,'0')+':'+String(mm).padStart(2,'0')}else v=String((new Date().getHours()+1)%24).padStart(2,'0')+':00'}TP={inp,d:v.replace(':','').split(''),pos:0};drawTP()}
+function drawTP(){const d=TP.d,sl=i=>`<button class="tps${TP.pos===i?' cur':''}" data-act="tppos" data-i="${i}">${d[i]}</button>`,k=n=>`<button class="tpk" data-act="tpd" data-v="${n}">${n}</button>`,m=n=>`<button class="tpk tpm" data-act="tpmin" data-v="${n}">${n}</button>`;
+ $('tp').innerHTML=`<div class="tpbg" data-act="tpx"><div class="tpbox" role="dialog" aria-label="${h(TP.inp.dataset.label||'Uhrzeit')}"><div class="tph">${h(TP.inp.dataset.label||'Uhrzeit')}</div><div class="tpdisp">${sl(0)}${sl(1)}<span>:</span>${sl(2)}${sl(3)}</div>
+ <div class="tpgrid">${k(1)}${k(2)}${k(3)}${m(15)}${k(4)}${k(5)}${k(6)}${m(30)}${k(7)}${k(8)}${k(9)}${m(45)}<button class="tpk tph1" data-act="tph" data-v="-1">−1h</button>${k(0)}<button class="tpk tph1" data-act="tph" data-v="1">+1h</button>${m('00')}</div>
+ <div class="row" style="margin-top:12px"><button class="btn ghostb" data-act="tpclr">Keine Zeit</button><span class="sp"></span><button class="btn ghostb" data-act="tpx2">Abbrechen</button><button class="btn sun" data-act="tpok">OK</button></div></div></div>`}
+function tpDigit(n){const d=TP.d;let p=TP.pos;n=String(n);
+ if(p===0){if(+n>2){d[0]='0';d[1]=n;TP.pos=2}else{d[0]=n;if(n==='2'&&+d[1]>3)d[1]='3';TP.pos=1}}
+ else if(p===1){if(d[0]==='2'&&+n>3)return;d[1]=n;TP.pos=2}
+ else if(p===2){if(+n>5){d[2]='0';d[3]=n;TP.pos=0}else{d[2]=n;TP.pos=3}}
+ else{d[3]=n;TP.pos=0}drawTP()}
+function tpHour(x){let hh=(+(TP.d[0]+TP.d[1])+x+24)%24;const s2=String(hh).padStart(2,'0');TP.d[0]=s2[0];TP.d[1]=s2[1];drawTP()}
+function tpClose(v){if(v!==undefined&&TP){TP.inp.value=v;if(TP.inp.id==='f_time'&&v&&$('f_end')&&$('f_end').value&&$('f_end').value<=v){const [hh,mm]=v.split(':').map(Number);$('f_end').value=String(Math.min(23,hh+1)).padStart(2,'0')+':'+String(mm).padStart(2,'0')}}TP=null;$('tp').innerHTML=''}
 /* ---------- Sheets ---------- */
 function openProfile(id){const m=S.members[id];if(!m)return;armed=null;openSheet({k:'members',...m});render()}
 let fresh=false;function openSheet(d){draft=d;draftBlob=null;draftBlobs=[];fresh=true;renderSheet();fresh=false}
@@ -393,11 +429,11 @@ function renderSheet(){const d=draft;if(!d)return;let b='';
   <button class="btn" style="margin-top:10px;width:100%" data-act="readletter" id="estBtn">Per KI auslesen & Termin erstellen</button><div id="estMsg" class="note"></div>`:''}
   <label>Art</label><div class="pills"><button type="button" class="pill${d.kind!=='frist'?' on':''}" data-act="kind" data-v="termin">Termin</button><button type="button" class="pill${d.kind==='frist'?' on':''}" data-act="kind" data-v="frist">Frist / Aufgabe</button></div>
   <label>Titel / Betreff</label><input id="f_title" value="${h(d.title)}" placeholder="z. B. Kinderarzt">
-  <div class="g2"><div><label>Datum</label><input type="date" id="f_date" value="${h(d.date)}"></div><div><label>Bis Datum (mehrtägig)</label><input type="date" id="f_endDate" value="${h(d.endDate)}"></div><div><label>Von Uhrzeit</label><input type="time" id="f_time" value="${h(d.time)}"></div><div><label>Bis Uhrzeit</label><input type="time" id="f_end" value="${h(d.end)}"></div></div>
+  <div class="g2"><div><label>Datum</label><input type="date" id="f_date" value="${h(d.date)}"></div><div><label>Bis Datum (mehrtägig)</label><input type="date" id="f_endDate" value="${h(d.endDate)}"></div><div><label>Von Uhrzeit</label><input id="f_time" class="tpick" readonly inputmode="none" data-label="Startzeit" placeholder="--:--" value="${h(d.time)}"></div><div><label>Bis Uhrzeit</label><input id="f_end" class="tpick" readonly inputmode="none" data-label="Endzeit" placeholder="--:--" value="${h(d.end)}"></div></div>
   <label>Kategorie</label><select id="f_cat">${Object.keys(ECATS).map(c=>`<option value="${h(c)}"${(d.cat||'')===c?' selected':''}>${c||'– keine –'}</option>`).join('')}</select>
   <label>Erinnerungen</label><div class="pills" style="flex-wrap:wrap">${[[0,'am Tag'],[1,'1 Tag vorher'],[3,'3 Tage'],[7,'1 Woche'],[14,'2 Wochen']].map(([r,l])=>`<button type="button" class="pill${(d.reminders||[]).map(Number).includes(r)?' on':''}" data-act="rem" data-r="${r}">${l}</button>`).join('')}</div><label style="margin-top:14px">Zusätzliche Erinnerung an einem bestimmten Tag</label>${(d.remDates||[]).length?`<div class="pills" style="flex-wrap:wrap">${d.remDates.map((x,i)=>`<button type="button" class="pill on" data-act="delrem" data-i="${i}" aria-label="Erinnerung entfernen">${h(pd(x.d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'}))}${x.n?' · '+h(x.n):''} ×</button>`).join('')}</div>`:''}
   <div class="row" style="align-items:stretch"><input type="date" id="remD" style="flex:0 0 46%" aria-label="Datum der Erinnerung"><input id="remN" placeholder="Notiz, z. B. Marktstraße" aria-label="Notiz zur Erinnerung"><button type="button" class="btn sun" style="flex:none" data-act="addrem">+</button></div>
-  <p class="note">Erinnerungen erscheinen im Kalender und oben unter „Offene Fristen“. Sobald du auf „Erledigt“ tippst, verschwinden alle weiteren Erinnerungen und der Fristtag.</p>
+  <p class="note">Erinnerungen erscheinen im Kalender und oben in der angepinnten Leiste. Sobald du auf „Erledigt“ tippst, verschwinden alle weiteren Erinnerungen und der Fristtag.</p>
   ${d.kind==='frist'||d.sender||d.ref?`<div class="g2"><div><label>Absender</label><input id="f_sender" value="${h(d.sender)}"></div><div><label>Aktenzeichen / Kundennr.</label><input id="f_ref" value="${h(d.ref)}"></div></div>`:''}
   <label>Ort</label><input id="f_place" value="${h(d.place)}"><label>Notiz / Was ist zu tun?</label><textarea id="f_note">${h(d.note)}</textarea>${d.done?`<p class="note" style="color:var(--ok);font-weight:800">Erledigt am ${pd(d.doneAt||d.date).toLocaleDateString('de-DE')}</p>`:''}<label>Wer? (antippen oder Magnet hierher ziehen)</label>${pickZone(d.members)}`;
  if(d.k==='todos')b=tEditSheet(d);
@@ -409,7 +445,7 @@ function renderSheet(){const d=draft;if(!d)return;let b='';
   <label>Wem zuordnen? (optional)</label>${pickZone(d.members)}
   <div class="row" style="margin-top:18px"><button class="btn ghostb" data-act="close">Abbrechen</button><span class="sp"></span><button class="btn red" data-act="doics"${d.evs&&d.evs.length?'':' disabled style="opacity:.4"'}>${d.evs?d.evs.length:0} Termine übernehmen</button></div>`;
  if(d.k==='meals')b=`<h2>${d.isNew?'Mahlzeit erfassen':'Mahlzeit'}</h2>${photoBox(d,'Foto vom Essen')}
-  <div class="g3"><div><label>Datum</label><input type="date" id="f_date" value="${h(d.date)}"></div><div><label>Uhrzeit</label><input type="time" id="f_time" value="${h(d.time)}"></div><div><label>Art</label><select id="f_label">${MEALS.map(x=>`<option${x===d.label?' selected':''}>${x}</option>`).join('')}</select></div></div>
+  <div class="g3"><div><label>Datum</label><input type="date" id="f_date" value="${h(d.date)}"></div><div><label>Uhrzeit</label><input id="f_time" class="tpick" readonly inputmode="none" data-label="Startzeit" placeholder="--:--" value="${h(d.time)}"></div><div><label>Art</label><select id="f_label">${MEALS.map(x=>`<option${x===d.label?' selected':''}>${x}</option>`).join('')}</select></div></div>
   <label>Beschreibung (hilft der Schätzung)</label><input id="f_desc" value="${h(d.desc)}" placeholder="z. B. große Portion, mit Sahnesoße">
   <button class="btn" style="margin-top:10px;width:100%" data-act="estimate" id="estBtn">Nährwerte per KI schätzen</button><div id="estMsg" class="note"></div>
   <label>Gericht</label><input id="f_name" value="${h(d.name)}">
@@ -532,10 +568,10 @@ document.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.g&&Math.hyp
   if(e.clientY>innerHeight-110)scrollBy(0,12);else if(e.clientY<90)scrollBy(0,-12)}},{passive:false});
 function endDrag(e){if(!drag)return;const d=drag;drag=null;clearTimeout(d.lp);if(d.g){d.g.remove();if(d.hot){d.hot.classList.remove('hot');assign(d.hot.dataset.drop,d.id)}suppress=Date.now()}else{armed=armed===d.id?null:d.id;suppress=Date.now();render()}}
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',e=>{if(drag)clearTimeout(drag.lp);if(drag&&drag.g)drag.g.remove();drag=null});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(draft)closeSheet();else{armed=null;render()}}if(e.key==='Enter'&&e.target.matches('.card[data-act]'))e.target.click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(TP)tpClose();else if(draft)closeSheet();else{armed=null;render()}}if(e.key==='Enter'&&e.target.matches('.card[data-act]'))e.target.click()});
 
 /* ---------- Klicks ---------- */
-document.addEventListener('click',e=>{if(Date.now()-suppress<350&&e.target.closest('[data-mag]'))return;
+document.addEventListener('click',e=>{if(e.target.matches&&e.target.matches('.tpick')){e.preventDefault();openTP(e.target);return}if(Date.now()-suppress<350&&e.target.closest('[data-mag]'))return;
  const dz=e.target.closest('[data-drop]');if(armed&&dz&&!e.target.closest('[data-act=unassign]')&&!(dz.dataset.drop==='sheet'&&e.target.closest('[data-act=pick]'))){e.preventDefault();assign(dz.dataset.drop,armed);return}
  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,id=a.dataset.id;
  if(act==='bg'&&e.target===a)closeSheet();
@@ -551,6 +587,14 @@ document.addEventListener('click',e=>{if(Date.now()-suppress<350&&e.target.close
  if(act==='tewho'){readForm();draft.whos=pickWho(towners(draft),a);draft.who='';renderSheet()}
  if(act==='newtl'){$('ntl').innerHTML='<form id="tlForm" class="row" style="margin-top:10px"><input id="tlName" placeholder="Name der Liste, z. B. To do Dennis/Vanessa"><button class="btn sun" style="flex:none">Anlegen</button></form>';$('tlName').focus()}
  if(act==='deltl'){if(a.dataset.sure){batching=true;Object.values(S.todos).filter(t=>t.list===id).forEach(t=>del('todos',t.id));batching=false;del('todolists',id);curTodo=null;render(true)}else{a.dataset.sure=1;a.textContent='Wirklich löschen?';a.classList.add('red')}}
+ if(act==='tpd')tpDigit(a.dataset.v);
+ if(act==='tppos'){TP.pos=+a.dataset.i;drawTP()}
+ if(act==='tpmin'){TP.d[2]=a.dataset.v[0];TP.d[3]=a.dataset.v[1];TP.pos=0;drawTP()}
+ if(act==='tph')tpHour(+a.dataset.v);
+ if(act==='tpok')tpClose(TP.d[0]+TP.d[1]+':'+TP.d[2]+TP.d[3]);
+ if(act==='tpclr')tpClose('');
+ if(act==='tpx2'||(act==='tpx'&&e.target===a))tpClose();
+ if(act==='pinnext'){const p=$('pins');if(p){const n=p.children.length;pinIdx=(pinIdx+1)%n;p.scrollTo({left:pinIdx*p.clientWidth});document.querySelectorAll('.pinbars i').forEach((b,k)=>b.classList.toggle('on',k===pinIdx))}}
  if(act==='wk'){calAuto=false;calStart=addD(calStart||iso(new Date()),7*(+a.dataset.n));sel=calStart;month=sel.slice(0,7);render(true)}
  if(act==='today'){calAuto=true;calStart=iso(new Date());sel=calStart;month=sel.slice(0,7);render(true)}
  if(act==='newevd'){sel=a.dataset.d;openSheet({k:'events',isNew:true,title:'',date:sel,endDate:'',time:'',end:'',place:'',note:'',cat:'',members:[]});render(true)}
