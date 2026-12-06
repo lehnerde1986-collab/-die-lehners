@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest?v=5"><link rel="icon" href="blau-192.png"><link rel="apple-touch-icon" href="blau-192.png"><meta name="theme-color" content="#ffcf33">
+<link rel="manifest" href="manifest.webmanifest?v=6"><link rel="icon" href="blau-192.png"><link rel="apple-touch-icon" href="blau-192.png"><meta name="theme-color" content="#ffcf33">
 <title>Familien APP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -39,6 +39,14 @@ header p{margin:4px 0 0;font-weight:700;opacity:.75}
 nav.tabs button{position:relative}.tlong{font-size:11px;letter-spacing:-.2px;white-space:nowrap}
 .shead{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
 .gmic{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:#1f1b2d;color:var(--sun);display:grid;place-items:center;position:relative}.gmic.rec{background:var(--tom);color:#fff;animation:micp 1.2s infinite}@keyframes micp{0%{box-shadow:0 0 0 0 rgba(242,84,45,.55)}70%{box-shadow:0 0 0 14px rgba(242,84,45,0)}100%{box-shadow:0 0 0 0 rgba(242,84,45,0)}}
+@media (orientation:landscape) and (max-height:560px){
+header{padding:calc(6px + env(safe-area-inset-top)) env(safe-area-inset-right) 6px env(safe-area-inset-left)}header h1{font-size:22px}header p{margin:0;font-size:13px}header .gear{width:38px;height:38px}header img{width:38px!important;height:38px!important}
+nav.tabs{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}nav.tabs button{flex-direction:row;justify-content:center;gap:6px;min-height:44px;padding:4px 2px}nav.tabs svg{width:36px;height:26px;padding:3px 8px}
+.wrap{max-width:1000px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.ggrid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.sheet{max-height:96vh;max-width:760px;border-radius:20px 20px 0 0}
+.tray{padding:3px 0}}
+@media (min-width:700px){.ggrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
 .seth{margin:26px 2px 8px;font-size:15px}.setrow{align-items:center}.setdots{display:flex;gap:3px;margin-right:4px}.setdots i{width:10px;height:10px;border-radius:50%}
 .sw{flex:none;width:52px;height:30px;border-radius:99px;border:0;background:var(--line);position:relative;transition:background .2s}.sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}.sw.on{background:var(--ok)}.sw.on i{transform:translateX(22px)}
 .gear .cog{transition:transform .5s cubic-bezier(.3,1.4,.6,1)}.gear.on .cog{transform:rotate(90deg)}.gnum{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--gc);color:#fff;font-size:10.5px;letter-spacing:0;margin-right:2px}.gadd{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 6px 6px 10px;margin:10px 0 8px}.gadd input{border:0;background:none;flex:1;min-width:0;padding:8px 2px}.gadd input:focus{outline:none}.gaddE{font-size:26px;width:34px;text-align:center}.gaddE.bump{animation:gbump .35s}
@@ -438,7 +446,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 06.12.2026 10:45</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 06.12.2026 10:47</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
