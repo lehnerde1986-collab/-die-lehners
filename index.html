@@ -272,7 +272,7 @@ async function init(){
 
 /* ---------- Bilder ---------- */
 async function shrink(file,max,q){const url=URL.createObjectURL(file);const img=new Image();await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url});const f=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*f);c.height=Math.round(img.naturalHeight*f);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));return{blob,data:c.toDataURL('image/jpeg',q)}}
-async function storePhoto(file){const big=await shrink(file,1100,.82);let photo='';
+async function storePhoto(file){const big=await shrink(file,1600,.85);let photo='';
  try{const a=window.claude&&await window.claude.use('assets');if(a){const sm=await shrink(file,720,.78);const r=await a.upload(sm.blob);photo=r&&r.id?'/_blob/'+r.id:(r&&r.url)||''}}catch(e){}
  if(!photo)photo=(await shrink(file,360,.7)).data;return{photo,blob:big.blob}}
 
@@ -281,7 +281,9 @@ async function ask(prompt,blob){let s=null;try{s=window.claude&&await window.cla
  if(!s)throw{message:'Die KI-Auswertung ist nicht verfügbar – bitte Werte selbst eintragen.'};
  const o={modelTier:'default'};const bl=Array.isArray(blob)?blob:(blob?[blob]:[]);if(bl.length){try{const l=await s.limits();if(l&&l.images)o.images=bl}catch(e){}}
  return s.json(prompt,o)}
-const n0=v=>Math.max(0,Math.round((+v||0)*10)/10);
+const pnum=v=>{if(typeof v==='number')return v;const t=String(v??'').replace(/[^\d,.\-]/g,'');const x=/,\d{1,3}$/.test(t)?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');return +x||0};
+const n0=v=>Math.max(0,Math.round(pnum(v)*10)/10);
+function fuelCat(){const cs=mcats();const f=cs.find(x=>/tank|sprit|benzin|diesel/i.test(x.name))||cs.find(x=>/auto|kfz|fahrzeug/i.test(x.name));if(f)return f.name;const n=cs.map(x=>({...x}));n.push({name:'Tanken',color:'#f2542d'});put('settings','mcats',{list:n});return 'Tanken'}
 
 /* ---------- Rendern ---------- */
 function render(force){
@@ -395,7 +397,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 06.12.2026 09:07</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 06.12.2026 09:10</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -599,8 +601,8 @@ function renderSheet(){const d=draft;if(!d)return;let b='';
   ${PF.map(([k,l,t])=>`<label>${l}</label><input type="${t}" id="f_${k}" value="${h(d[k])}">`).join('')}
   <label>kcal-Ziel pro Tag (0 = keins)</label><input type="number" inputmode="numeric" id="f_kcalGoal" value="${h(d.kcalGoal||0)}">
   <label>Notizen</label><textarea id="f_notes">${h(d.notes)}</textarea>`;
- if(d.k==='money')b=`<h2>${d.isNew?'Ausgabe erfassen':'Ausgabe'}</h2>${photoBox(d,'Foto vom Kassenzettel')}
-  <button class="btn" style="margin-top:10px;width:100%" data-act="readreceipt" id="estBtn">Kassenzettel per KI auslesen</button><div id="estMsg" class="note"></div>
+ if(d.k==='money')b=`<h2>${d.isNew?'Ausgabe erfassen':'Ausgabe'}</h2>${photoBox(d,'Foto vom Kassenzettel – oder einfach die Zapfsäule fotografieren ⛽')}
+  <button class="btn" style="margin-top:10px;width:100%" data-act="readreceipt" id="estBtn">Kassenzettel oder Zapfsäule auslesen</button><div id="estMsg" class="note"></div>
   <div class="g2"><div><label>Betrag €</label><input type="number" step="0.01" inputmode="decimal" id="f_amount" value="${h(d.amount)}"></div><div><label>Datum</label><input type="date" id="f_date" value="${h(d.date)}"></div></div>
   <div class="g2"><div><label>Laden / wofür</label><input id="f_store" value="${h(d.store)}"></div><div></div></div>
   <label>Kategorie</label>${mcatPicker(d)}<label>Notiz</label><input id="f_note" value="${h(d.note)}">${d.items&&d.items.length?`<p class="note">${d.items.map(i=>h(i.n)+' '+eur(i.p)).join(' · ')}</p>`:''}
@@ -617,7 +619,7 @@ function saveSheet(){if(draft&&draft.k==='todos'){readForm();const o={...draft};
  if(k==='money'){delete o.mcEdit;o.amount=Math.round((parseFloat(String(o.amount).replace(',','.'))||0)*100)/100}
  put(k,id,o);if(k==='events'){sel=o.date;month=o.date.slice(0,7);const cs=calStart||iso(new Date());if(o.date<cs||o.date>addD(cs,6)){calAuto=o.date===iso(new Date());calStart=o.date}}if(k==='meals')fdate=o.date;if(k==='money')mmonth=o.date.slice(0,7);closeSheet();render()}
 async function setPhoto(file){if(!file||!/^image\//.test(file.type||'image/'))return;const em=$('estMsg');if(em)em.textContent='Foto wird vorbereitet …';
- try{readForm();if(draft.k==='todos'){const r=await shrink(file,1100,.72);draft.photos=[...(draft.photos||[]),r.data].slice(0,4);renderSheet();$('estMsg').textContent='Foto hinzugefügt – zum Behalten auf Speichern tippen.';return}if(draft.k==='events'){qrScan(file).then(u=>{if(u&&draft&&draft.k==='events'&&!normUrl(draft.url)){readForm();draft.url=u;draft.urlQr=true;renderSheet();const m=$('estMsg');if(m)m.textContent='QR-Code erkannt – Link ist hinterlegt.'}});const r=await storePhoto(file);draft.pages=[...(draft.pages||[]),r.photo].slice(0,6);draftBlobs=[...draftBlobs,r.blob].slice(0,6);renderSheet();$('estMsg').textContent=draft.pages.length+' Seite(n) bereit – jetzt von der KI auslesen lassen.';return}if(draft.k==='members'){draft.photo=(await shrink(file,320,.82)).data;renderSheet();$('estMsg').textContent='Bild übernommen – zum Behalten auf Speichern tippen.';return}const r=await storePhoto(file);draft.photo=r.photo;renderSheet();draftBlob=r.blob;$('estMsg').textContent='Foto bereit – jetzt von der KI auswerten lassen.'}catch(e){renderSheet();$('estMsg').textContent='Das Foto konnte nicht gelesen werden.'}}
+ try{readForm();if(draft.k==='todos'){const r=await shrink(file,1100,.72);draft.photos=[...(draft.photos||[]),r.data].slice(0,4);renderSheet();$('estMsg').textContent='Foto hinzugefügt – zum Behalten auf Speichern tippen.';return}if(draft.k==='events'){qrScan(file).then(u=>{if(u&&draft&&draft.k==='events'&&!normUrl(draft.url)){readForm();draft.url=u;draft.urlQr=true;renderSheet();const m=$('estMsg');if(m)m.textContent='QR-Code erkannt – Link ist hinterlegt.'}});const r=await storePhoto(file);draft.pages=[...(draft.pages||[]),r.photo].slice(0,6);draftBlobs=[...draftBlobs,r.blob].slice(0,6);renderSheet();$('estMsg').textContent=draft.pages.length+' Seite(n) bereit – jetzt von der KI auslesen lassen.';return}if(draft.k==='members'){draft.photo=(await shrink(file,320,.82)).data;renderSheet();$('estMsg').textContent='Bild übernommen – zum Behalten auf Speichern tippen.';return}const r=await storePhoto(file);draft.photo=r.photo;renderSheet();draftBlob=r.blob;$('estMsg').textContent='Foto bereit – wird ausgewertet …';if(draft.k==='money')estimate('receipt');else if(draft.k==='meals')estimate('meal')}catch(e){renderSheet();$('estMsg').textContent='Das Foto konnte nicht gelesen werden.'}}
 async function estimate(kind){readForm();const btn=$('estBtn'),msg=$('estMsg');btn.disabled=true;btn.textContent='Die KI schaut sich das an …';msg.textContent='';
  try{if(kind==='meal'){
   const r=await ask(`Du bist Ernährungsberater. Schätze die Nährwerte der Mahlzeit ${draftBlob?'auf dem Foto':'aus der Beschreibung'} für EINE Portion, so wie sie zu sehen ist. Typische deutsche Portionsgrößen.\nBeschreibung vom Nutzer: ${draft.desc||'-'}\nBisheriger Name: ${draft.name||'-'}\nAntworte NUR mit JSON: {"name":"kurzer deutscher Name","items":[{"n":"Zutat","g":Gramm,"kcal":Zahl}],"kcal":Zahl,"protein":Gramm,"carbs":Gramm,"fat":Gramm,"sugar":Gramm,"note":"ein kurzer Satz zur Unsicherheit"}`,draftBlob);
@@ -625,11 +627,23 @@ async function estimate(kind){readForm();const btn=$('estBtn'),msg=$('estMsg');b
   Object.assign(draft,{name:String(r.name||draft.name||''),kcal:n0(r.kcal),protein:n0(r.protein),carbs:n0(r.carbs),fat:n0(r.fat),sugar:n0(r.sugar),items:Array.isArray(r.items)?r.items.slice(0,12).map(i=>({n:String(i.n||''),g:n0(i.g),kcal:n0(i.kcal)})):[]});
   renderSheet();$('estMsg').textContent='Von der KI geschätzt'+(r.note?' – '+String(r.note):'')+'. Werte kannst du anpassen.';
  }else{
-  const r=await ask(`Lies diesen Kassenzettel aus${draftBlob?'':' (kein Bild vorhanden, nutze die Notiz)'}. Notiz: ${draft.note||'-'}\nKategorien: ${mcats().map(x=>x.name).join(', ')}.\nAntworte NUR mit JSON: {"store":"Ladenname","date":"YYYY-MM-DD oder leer","amount":Gesamtbetrag in Euro als Zahl,"category":"eine der Kategorien","items":[{"n":"Artikel","p":Preis}]}`,draftBlob);
+  if(!draftBlob&&!draft.note)throw{message:'Bitte zuerst ein Foto vom Kassenzettel oder der Zapfsäule hinzufügen.'};
+  const r=await ask(`Du liest Ausgaben für das Haushaltsbuch einer Familie in Deutschland aus.${draftBlob?' Das Foto zeigt ENTWEDER einen Kassenzettel/Beleg ODER die Anzeige einer Zapfsäule an der Tankstelle.':' Kein Bild vorhanden, nutze die Notiz.'} Notiz: ${draft.note||'-'}
+Heute ist ${iso(new Date())}.
+- Erkenne zuerst den Typ: "zapfsaeule", wenn es die Anzeige einer Zapfsäule ist (Betrag/Euro, Liter/Abgabe, Preis pro Liter), sonst "beleg".
+- Bei "zapfsaeule": amount = angezeigter Gesamtbetrag in Euro, liters = getankte Liter, ppl = Preis pro Liter in Euro (z. B. 1.749), fuel = Sorte falls erkennbar (Super E10, Super E5, Diesel …), store = Name der Tankstelle falls erkennbar, sonst leer. date leer lassen. Prüfe: liters × ppl ≈ amount.
+- Bei "beleg": store = Laden, date = Belegdatum, amount = Endsumme (zu zahlender Gesamtbetrag, nicht Zwischensumme), items = Artikel mit Preis. Ist es eine Tankquittung, fülle zusätzlich liters, ppl und fuel.
+- category: eine aus dieser Liste: ${mcats().map(x=>x.name).join(', ')}.
+- Zahlen immer als Zahl mit Punkt, ohne €-Zeichen.
+Antworte NUR mit JSON: {"type":"beleg|zapfsaeule","store":"","date":"YYYY-MM-DD oder leer","amount":0,"category":"","liters":0,"ppl":0,"fuel":"","items":[{"n":"Artikel","p":0}]}`,draftBlob);
   if(!r||typeof r!=='object')throw{message:'Keine verwertbare Antwort.'};
-  if(r.store)draft.store=String(r.store);if(+r.amount)draft.amount=Math.round(+r.amount*100)/100;if(/^\d{4}-\d\d-\d\d$/.test(r.date||''))draft.date=r.date;if(mcats().some(x=>x.name===r.category))draft.category=r.category;
-  draft.items=Array.isArray(r.items)?r.items.slice(0,40).map(i=>({n:String(i.n||''),p:+i.p||0})):[];
-  renderSheet();$('estMsg').textContent='Von der KI ausgelesen – bitte kurz prüfen.';
+  const amt=pnum(r.amount),lit=pnum(r.liters),ppl=pnum(r.ppl);const fuel=r.type==='zapfsaeule'||lit>0;
+  if(r.store)draft.store=String(r.store).slice(0,60);if(amt>0)draft.amount=Math.round(amt*100)/100;else if(fuel&&lit>0&&ppl>0)draft.amount=Math.round(lit*ppl*100)/100;
+  if(/^\d{4}-\d\d-\d\d$/.test(r.date||''))draft.date=r.date;else if(r.type==='zapfsaeule')draft.date=iso(new Date());
+  if(fuel){draft.category=fuelCat();if(!draft.store)draft.store=r.type==='zapfsaeule'?'Tanken':'Tankstelle';draft.fuel={l:Math.round(lit*100)/100,ppl:Math.round(ppl*1000)/1000,type:String(r.fuel||'').slice(0,20)};draft.note=['⛽ '+(draft.fuel.type?draft.fuel.type+' · ':'')+(lit?lit.toLocaleString('de-DE',{maximumFractionDigits:2})+' l':''),ppl?ppl.toLocaleString('de-DE',{minimumFractionDigits:3,maximumFractionDigits:3})+' €/l':''].filter(Boolean).join(' · ')}
+  else if(mcats().some(x=>x.name===r.category))draft.category=r.category;
+  draft.items=Array.isArray(r.items)?r.items.slice(0,40).map(i=>({n:String(i.n||''),p:pnum(i.p)})):[];
+  renderSheet();$('estMsg').textContent=(fuel?(r.type==='zapfsaeule'?'Zapfsäule erkannt – als Tanken erfasst. ':'Tankquittung erkannt. '):'')+'Von der KI ausgelesen – bitte kurz prüfen und speichern.';
  }}catch(e){renderSheet();$('estMsg').textContent=(e&&e.code==='rate_limited')?'Gerade zu viele Anfragen – bitte gleich nochmal.':(e&&e.message)||'Das hat nicht geklappt.'}}
 
 async function addRem(){readForm();const d=$('remD'),n=$('remN');if(!d||!/^\d{4}-\d\d-\d\d$/.test(d.value))return;draft.remDates=[...(draft.remDates||[]).filter(x=>x.d!==d.value),{d:d.value,n:(n.value||'').trim().slice(0,80)}].sort((a,b)=>a.d.localeCompare(b.d))}
