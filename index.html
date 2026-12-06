@@ -223,6 +223,12 @@ textarea{min-height:70px;resize:vertical}
 </script>
 <script>
 {
+/* Schnellere Datumsformatierung: Formatierer werden zwischengespeichert statt bei jedem Aufruf neu gebaut */
+(()=>{const C=new Map(),D=['weekday','era','year','month','day'],T=['dayPeriod','hour','minute','second'];
+ const mk=(kind,loc,o)=>{const k=kind+loc+JSON.stringify(o||{});let f=C.get(k);if(!f){const oo={...(o||{})};if(kind!=='t'&&!D.some(x=>x in oo)&&!('dateStyle' in oo)){oo.year='numeric';oo.month='numeric';oo.day='numeric'}if(kind!=='d'&&!T.some(x=>x in oo)&&!('timeStyle' in oo)){oo.hour='numeric';oo.minute='numeric';oo.second='numeric'}f=new Intl.DateTimeFormat(loc,oo);C.set(k,f)}return f};
+ const P=Date.prototype,od=P.toLocaleDateString,ot=P.toLocaleTimeString;
+ P.toLocaleDateString=function(l,o){if(typeof l!=='string')return od.call(this,l,o);try{return mk('d',l,o).format(this)}catch(e){return od.call(this,l,o)}};
+ P.toLocaleTimeString=function(l,o){if(typeof l!=='string')return ot.call(this,l,o);try{return mk('t',l,o).format(this)}catch(e){return ot.call(this,l,o)}}})();
 const COLS=['#f2542d','#2d7ff9','#16a37b','#a35cf2','#ff9f1c','#e83f8a','#0fb5c9','#6b7a8f'];
 const CATS=['Lebensmittel','Drogerie','Kinder','Haushalt','Auto','Freizeit','Gesundheit','Kleidung','Sonstiges'];
 const CCOL={Lebensmittel:'#16a37b',Drogerie:'#e83f8a',Kinder:'#ff9f1c',Haushalt:'#2d7ff9',Auto:'#6b7a8f',Freizeit:'#a35cf2',Gesundheit:'#f2542d',Kleidung:'#0fb5c9',Sonstiges:'#b08d57'};
@@ -231,7 +237,8 @@ const CATLOCK=['Müll','Kindergarten'];
 function cats(){const c=S.settings&&S.settings.cats&&Array.isArray(S.settings.cats.list)?S.settings.cats.list:null;return c&&c.length?c:Object.entries(ECATS).filter(([k])=>k).map(([name,color])=>({name,color}))}
 function catColor(n){const c=cats().find(x=>x.name===n);return c?c.color:(ECATS[n]||'#999')}
 function saveCats(list){put('settings','cats',{list})}
-function todayOpen(){const td=iso(new Date());let n=0;Object.values(S.events).forEach(e=>{if(e.done||!e.date)return;const chk=e.kind==='frist'||(e.reminders||[]).length;const last=e.endDate&&e.endDate>e.date?e.endDate:e.date;if(chk&&e.date<=td&&td<=last)n++;else if((e.reminders||[]).some(r=>+r>0&&addD(e.date,-r)===td&&!(e.t0&&addD(e.date,-r)<e.t0))||(e.remDates||[]).some(x=>x&&x.d===td))n++});return n}
+function todayOpen(){return memo('todayOpen',todayOpen0)}
+function todayOpen0(){const td=iso(new Date());let n=0;Object.values(S.events).forEach(e=>{if(e.done||!e.date)return;const chk=e.kind==='frist'||(e.reminders||[]).length;const last=e.endDate&&e.endDate>e.date?e.endDate:e.date;if(chk&&e.date<=td&&td<=last)n++;else if((e.reminders||[]).some(r=>+r>0&&addD(e.date,-r)===td&&!(e.t0&&addD(e.date,-r)<e.t0))||(e.remDates||[]).some(x=>x&&x.d===td))n++});return n}
 function mcats(){const c=S.settings&&S.settings.mcats&&Array.isArray(S.settings.mcats.list)?S.settings.mcats.list:null;return c&&c.length?c:CATS.map(n=>({name:n,color:CCOL[n]||'#999'}))}
 function mcColor(n){const c=mcats().find(x=>x.name===n);return c?c.color:(CCOL[n]||'#999')}
 function appName(){return (S.settings&&S.settings.app&&S.settings.app.name)||'Familien APP'}
@@ -258,16 +265,19 @@ function av(m,s=44){if(!m)return '';const img=safeImg(m.photo);const ini=h((m.na
 /* ---------- Speicher ---------- */
 const queue={};let batching=false;
 function saveLocal(){try{localStorage.setItem('lehners1',JSON.stringify(S))}catch(e){}}
-function put(c,id,obj){const body={...obj};delete body.id;body._v=1;body.t=Date.now();S[c][id]={...body,id};if(!batching)render();const k=c+'/'+id;
+let DV=0,rq=0;const _m=new Map();let _mv='';
+function memo(k,f){const v=DV+'|'+iso(new Date());if(v!==_mv){_m.clear();_mv=v}let r=_m.get(k);if(r===undefined){r=f();_m.set(k,r)}return r}
+function renderSoon(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
+function put(c,id,obj){DV++;const body={...obj};delete body.id;body._v=1;body.t=Date.now();S[c][id]={...body,id};if(!batching)renderSoon();const k=c+'/'+id;
  queue[k]=(queue[k]||Promise.resolve()).then(()=>db?db.collection(c).doc(id).set(body):saveLocal()).catch(e=>status(e&&e.code==='quota_exceeded'?'Speicher voll – bitte alte Einträge löschen.':'Speichern fehlgeschlagen – bitte erneut versuchen.'))}
-function del(c,id){delete S[c][id];render();const k=c+'/'+id;queue[k]=(queue[k]||Promise.resolve()).then(()=>db?db.collection(c).doc(id).delete():saveLocal()).catch(()=>status('Löschen fehlgeschlagen.'))}
+function del(c,id){DV++;delete S[c][id];if(!batching)renderSoon();const k=c+'/'+id;queue[k]=(queue[k]||Promise.resolve()).then(()=>db?db.collection(c).doc(id).delete():saveLocal()).catch(()=>status('Löschen fehlgeschlagen.'))}
 let stT=0;function status(t,keep){$('status').textContent=t||'';clearTimeout(stT);if(t&&!keep)stT=setTimeout(()=>{$('status').textContent=''},6000)}
 async function init(){
  const timer=setTimeout(()=>status('Daten sind gerade nicht erreichbar – Anzeige evtl. nicht aktuell.'),10000);
  try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
- if(!db){clearTimeout(timer);local=true;try{const d=JSON.parse(localStorage.getItem('lehners1')||'{}');COLL.forEach(c=>{if(d[c])S[c]=d[c]})}catch(e){}status(window.__syncState?window.__syncState+' – Daten nur auf diesem Gerät.':'Daten nur auf diesem Gerät.');render();todoCleanup();return}
+ if(!db){clearTimeout(timer);local=true;try{const d=JSON.parse(localStorage.getItem('lehners1')||'{}');COLL.forEach(c=>{if(d[c]){S[c]=d[c];DV++}})}catch(e){}status(window.__syncState?window.__syncState+' – Daten nur auf diesem Gerät.':'Daten nur auf diesem Gerät.');render();todoCleanup();return}
  let ok=0;
- COLL.forEach(c=>db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]={...d.data(),id:d.id}});S[c]=o;if((c==='events'||c==='members')&&!snap.metadata.fromCache)setTimeout(kitaFix,300);if((c==='todos'||c==='events')&&!snap.metadata.fromCache){if(c==='todos')ldT=true;else ldE=true;setTimeout(todoCleanup,800)}if(!snap.metadata.fromCache&&++ok>=COLL.length){clearTimeout(timer);status('')}render()},e=>{clearTimeout(timer);status('Verbindung zur Datenbank unterbrochen.')}));
+ COLL.forEach(c=>db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]={...d.data(),id:d.id}});S[c]=o;DV++;if((c==='events'||c==='members')&&!snap.metadata.fromCache)setTimeout(kitaFix,300);if((c==='todos'||c==='events')&&!snap.metadata.fromCache){if(c==='todos')ldT=true;else ldE=true;setTimeout(todoCleanup,800)}if(!snap.metadata.fromCache&&++ok>=COLL.length){clearTimeout(timer);status('')}renderSoon()},e=>{clearTimeout(timer);status('Verbindung zur Datenbank unterbrochen.')}));
 }
 
 /* ---------- Bilder ---------- */
@@ -286,7 +296,7 @@ const n0=v=>Math.max(0,Math.round(pnum(v)*10)/10);
 function fuelCat(){const cs=mcats();const f=cs.find(x=>/tank|sprit|benzin|diesel/i.test(x.name))||cs.find(x=>/auto|kfz|fahrzeug/i.test(x.name));if(f)return f.name;const n=cs.map(x=>({...x}));n.push({name:'Tanken',color:'#f2542d'});put('settings','mcats',{list:n});return 'Tanken'}
 
 /* ---------- Rendern ---------- */
-function render(force){
+function render(force){if(rq){cancelAnimationFrame(rq);rq=0}
 {const n=appName();if($('appName').textContent!==n)$('appName').textContent=n;if(document.title!==n)document.title=n}
  $('today').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
  const ms=members();
@@ -327,7 +337,7 @@ function openPanel(){const l=openTasks();if(!l.length)return '';if(pinIdx>=l.len
  const when=x=>`${x.e.kind==='frist'?'Frist':'Termin'} ${pd(x.e.date).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})} · ${x.days<0?'überfällig':x.days===0?'heute':x.days===1?'morgen':'in '+x.days+' Tagen'}`;
  return `<div class="pin"><button class="pinic" data-act="pinnext" aria-label="Nächste Erinnerung"><span class="pinbars">${l.length>1?l.map((_,i)=>`<i class="${i===pinIdx?'on':''}"></i>`).join(''):''}</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg><span class="pinn">${l.length}</span></button>
  <div class="pins" id="pins">${l.map(x=>`<div class="pinit"><button class="sp pintx" data-act="editev" data-id="${h(x.e.id)}"><b>${h(x.e.title)}</b><span class="meta"${x.days<=1?' style="color:var(--tom);font-weight:800"':''}>${h(when(x))}</span></button><button class="pinok" data-act="done" data-id="${h(x.e.id)}" aria-label="Erledigt"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`).join('')}</div></div>`}
-function pinSync(){const p=$('pins');if(!p)return;p.scrollLeft=pinIdx*p.clientWidth;p.onscroll=()=>{const i=Math.round(p.scrollLeft/Math.max(1,p.clientWidth));if(i!==pinIdx){pinIdx=i;document.querySelectorAll('.pinbars i').forEach((b,k)=>b.classList.toggle('on',k===i))}}}
+function pinSync(){const p=$('pins');if(!p)return;if(pinIdx)p.scrollLeft=pinIdx*p.clientWidth;p.onscroll=()=>{const i=Math.round(p.scrollLeft/Math.max(1,p.clientWidth));if(i!==pinIdx){pinIdx=i;document.querySelectorAll('.pinbars i').forEach((b,k)=>b.classList.toggle('on',k===i))}}}
 function dayNut(date){const t={};Object.values(S.meals).filter(m=>m.date===date).forEach(m=>{const p=+m.portion||1;(m.members||[]).forEach(id=>{const o=t[id]=t[id]||{kcal:0,protein:0,carbs:0,fat:0};['kcal','protein','carbs','fat'].forEach(k=>o[k]+=(+m[k]||0)*p)})});return t}
 function vFood(){
  const t=dayNut(fdate);const meals=Object.values(S.meals).filter(m=>m.date===fdate).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
@@ -376,7 +386,7 @@ function addShop(v){v.split(/\n|,(?!\d)/).map(s=>s.trim()).filter(Boolean).forEa
 function vMoney(){
  const all=Object.values(S.money).filter(x=>(x.date||'').startsWith(mmonth)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
  const tot=all.reduce((s,x)=>s+(+x.amount||0),0);const byCat={};all.forEach(x=>byCat[x.category||'Sonstiges']=(byCat[x.category||'Sonstiges']||0)+(+x.amount||0));
- const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);const mx=cats.length?cats[0][1]:1;
+ const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
  const byP={};all.forEach(x=>{if(x.payer)byP[x.payer]=(byP[x.payer]||0)+(+x.amount||0)});
  const [y,m]=mmonth.split('-').map(Number);
  return `<div class="row"><button class="icon" data-act="mm" data-n="-1" aria-label="Vormonat">‹</button><h2 class="sp" style="text-align:center">${new Date(y,m-1,1).toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</h2><button class="icon" data-act="mm" data-n="1" aria-label="Nächster Monat">›</button></div>
@@ -397,7 +407,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 06.12.2026 09:10</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 06.12.2026 09:16</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -435,7 +445,7 @@ function kitaAdd(o){if(o&&o.cat==='Kindergarten'){const ks=KITA.filter(M);const 
 let kitaRunning=false;function kitaFix(){if(kitaRunning||!KITA.some(M))return;kitaRunning=true;batching=true;Object.values(S.events).forEach(e=>{const n=kitaAdd(e);if(n){const o={...n};delete o.id;put('events',e.id,o)}});batching=false;kitaRunning=false;render()}
 /* ---------- To-Do ---------- */
 const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
-let trayOpen=false,todoAdd=false,calAuto=true,calStart='',curTodo=null,todoWho=[],todoWeekly=false,todoEdit=null;
+let trayOpen=false,todoAdd=false,calAuto=true,calStart='',curTodo=null,todoWho=[],todoWeekly=false;
 function towners(t){return (Array.isArray(t.whos)?t.whos:(t.who?[t.who]:[])).filter(M)}
 function isKid(m){const a=/^\d{4}-\d\d-\d\d$/.test(m.birth||'')?(new Date()-pd(m.birth))/31557600000:null;return a!==null?a<18:!['m1','m2'].includes(m.id)}
 function grpParents(){return members().filter(m=>!isKid(m)).map(m=>m.id)}
@@ -458,20 +468,18 @@ const VIRT=id=>/^(muell_|ev_)/.test(String(id));
 function evOwners(e){const ps=grpParents();const ms=(e.members||[]).filter(M);const par=ms.filter(id=>ps.includes(id));return par.length?par:(ms.length?ps:[])}
 function evTasks(l){if(!l.wd)return [];const d=l.occ;return Object.values(S.events).filter(e=>e.date===d&&e.cat!=='Müll').map(e=>{const id='ev_'+e.id+'_'+d;const st=S.todos[id]||{};return{order:-0.5,...st,...(e.done?{doneOn:e.doneAt||d,doneBy:e.doneBy||st.doneBy||'',doneTs:e.doneTs||st.doneTs||0}:{doneOn:''}),id,list:l.id,virt:true,ev:e.id,text:st.text||((e.time?e.time+' ':'')+e.title),whos:st.whos||evOwners(e),weekly:false,meta:'aus dem Kalender'}})}
 function tNorm(x){return String(x||'').toLowerCase().replace(/^\d{1,2}:\d\d\s*/,'').replace(/\(.*?\)/g,'').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]/g,'')}
-function tSame(a,b){let x=tNorm(a),y=tNorm(b);if(x.length>y.length)[x,y]=[y,x];if(x.length<8)return x===y;if(y.includes(x))return true;const yy=y.slice(0,x.length+16);const tri=new Set();for(let i=0;i<yy.length-2;i++)tri.add(yy.slice(i,i+3));let hit=0,n=0;for(let i=0;i<x.length-2;i++){n++;if(tri.has(x.slice(i,i+3)))hit++}return n>0&&hit/n>=0.7}
-function tItems(l){const all=Object.values(S.todos).filter(t=>t.list===l.id&&!VIRT(t.id)&&tVisible(t,l)).concat(muellTasks(l),evTasks(l)).sort((a,b)=>(a.order||0)-(b.order||0));
+const _tn=new Map();function tNormC(x){x=String(x||'');let r=_tn.get(x);if(r===undefined){r=tNorm(x);if(_tn.size>3000)_tn.clear();_tn.set(x,r)}return r}
+function tSame(a,b){let x=tNormC(a),y=tNormC(b);if(x.length>y.length)[x,y]=[y,x];if(x.length<8)return x===y;if(y.includes(x))return true;const yy=y.slice(0,x.length+16);const tri=new Set();for(let i=0;i<yy.length-2;i++)tri.add(yy.slice(i,i+3));let hit=0,n=0;for(let i=0;i<x.length-2;i++){n++;if(tri.has(x.slice(i,i+3)))hit++}return n>0&&hit/n>=0.7}
+function tItems(l){return memo('ti'+l.id+'|'+(l.occ||''),()=>tItems0(l)).slice()}
+function tItems0(l){const all=Object.values(S.todos).filter(t=>t.list===l.id&&!VIRT(t.id)&&tVisible(t,l)).concat(muellTasks(l),evTasks(l)).sort((a,b)=>(a.order||0)-(b.order||0));
  const pri=t=>(t.ev||VIRT(t.id))?0:1;const sorted=all.slice().sort((a,b)=>pri(a)-pri(b));const keep=[],hid=new Set();
  sorted.forEach(t=>{if(hid.has(t.id))return;const d=sorted.filter(u=>u!==t&&!hid.has(u.id)&&!keep.includes(u)&&tSame(t.text,u.text));d.forEach(u=>hid.add(u.id));keep.push(d.length?{...t,dups:d.map(u=>u.id)}:t)});
  return all.filter(t=>!hid.has(t.id)).map(t=>keep.find(k=>k.id===t.id)||t)}
-function tGet(id){if(S.todos[id]&&!VIRT(id))return S.todos[id];for(const l of tlists()){const v=muellTasks(l).concat(evTasks(l)).find(t=>t.id===id);if(v)return v}return S.todos[id]}
+function tGet(id){if(S.todos[id]&&!VIRT(id))return S.todos[id];const vm=memo('virt',()=>{const m={};for(const l of tlists())for(const t of muellTasks(l).concat(evTasks(l)))if(!m[t.id])m[t.id]=t;return m});return vm[id]||S.todos[id]}
 function tClean(t){const o={...t};delete o.virt;delete o.meta;delete o.ev;delete o.id;return o}
 function evSync(t,newW){if(!t.ev||!S.events[t.ev])return;const e=S.events[t.ev];const ps=grpParents();const ms=(e.members||[]).filter(x=>!ps.includes(x)||newW.includes(x));newW.forEach(x=>{if(!ms.includes(x))ms.push(x)});const o={...e};delete o.id;o.members=ms;put('events',e.id,o)}
 function ring(done,all,sz=44,col='var(--ok)'){const r=sz/2-4,c=2*Math.PI*r,p=all?done/all:0;return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" style="flex:none"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}" transform="rotate(-90 ${sz/2} ${sz/2})" style="transition:stroke-dashoffset .4s"/>${all&&done===all?`<path d="M${sz*.32} ${sz*.52} l${sz*.12} ${sz*.12} l${sz*.24} -${sz*.26}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`:''}</svg>`}
-function vMine(){const me=meNow();if(!me)return `<div class="row"><button class="icon" data-act="closetodo" aria-label="Zurück">‹</button><h2 class="sp">Meine Aufgaben</h2></div><div class="empty">Lege zuerst fest, wer du bist.<br><button class="btn sun" style="margin-top:10px" data-act="whoami">Wer bin ich?</button></div>`;
- const ls=tlists();let total=0;const secs=ls.map(l=>{const ts=tItems(l).filter(t=>!tDone(t,l)&&towners(t).includes(me));total+=ts.length;if(!ts.length)return '';return `<div class="tgroup"><div class="row tgh"><b class="sp">${h(l.name)}${l.today?' · heute':l.tomorrow?' · morgen':''}</b><span class="meta">${l.wd?h(pd(l.occ).toLocaleDateString('de-DE',{day:'numeric',month:'short'})):''}</span></div>${ts.map(t=>`<div class="td"><button class="tck" data-act="tcheck" data-id="${h(t.id)}" style="--c:${h(M(me).color)}" aria-label="Erledigt"></button><button class="sp ttx" data-act="tedit" data-id="${h(t.id)}"><span>${h(t.text)}</span>${t.meta?`<span class="meta">${h(t.meta)}</span>`:''}</button></div>`).join('')}</div>`}).join('');
- return `<div class="row"><button class="icon" data-act="closetodo" aria-label="Zurück">‹</button><div class="sp"><h2>Meine Aufgaben</h2><div class="meta">${h(M(me).name)} · ${total} offen</div></div>${av(M(me),44)}</div>${secs||'<div class="empty">Nichts offen – schön!</div>'}`}
 function vTodo(){
- if(curTodo==='mine')return vMine();
  if(curTodo==='arch')return vArch();
  if(curTodo&&tlist(curTodo))return vTodoList(tlist(curTodo));
  const ls=tlists();
@@ -808,7 +816,7 @@ document.addEventListener('click',e=>{if(e.target.matches&&e.target.matches('.tp
  if(act==='tadd'){todoAdd=true;render(true);setTimeout(()=>$('tdTxt')&&$('tdTxt').focus(),50)}
  if(act==='taddx'){todoAdd=false;render(true)}
  if(act==='stepchk'){e.stopPropagation();uidNow().then(()=>stepToggle(id,a.dataset.s));return}
- if(act==='stepadd'){readForm();const ms=members();const last=(draft.steps||[]).slice(-1)[0];const ow=towners(draft);draft.steps=[...(draft.steps||[]),{id:uid(),text:'',who:ow[(draft.steps||[]).length%Math.max(1,ow.length)]||'',done:false}];renderSheet();setTimeout(()=>{const ins=document.querySelectorAll('[data-step]');ins.length&&ins[ins.length-1].focus()},50)}
+ if(act==='stepadd'){readForm();const ow=towners(draft);draft.steps=[...(draft.steps||[]),{id:uid(),text:'',who:ow[(draft.steps||[]).length%Math.max(1,ow.length)]||'',done:false}];renderSheet();setTimeout(()=>{const ins=document.querySelectorAll('[data-step]');ins.length&&ins[ins.length-1].focus()},50)}
  if(act==='stepdel'){readForm();draft.steps=(draft.steps||[]).filter((_,i)=>i!==+a.dataset.i);renderSheet()}
  if(act==='stepwho'){readForm();const ids=['',...members().map(m=>m.id)];const st=draft.steps[+a.dataset.i];st.who=ids[(ids.indexOf(st.who||'')+1)%ids.length];renderSheet()}
  if(act==='photodel'){readForm();draft.photos=(draft.photos||[]).filter((_,i)=>i!==+a.dataset.i);renderSheet()}
