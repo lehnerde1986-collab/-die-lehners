@@ -234,11 +234,18 @@ textarea{min-height:70px;resize:vertical}
    onSnapshot:(n,e)=>fs.collection(base+p).onSnapshot({includeMetadataChanges:true},q=>n({docs:q.docs.map(dsnap),size:q.size,empty:q.empty,metadata:{fromCache:q.metadata.fromCache}}),e)})});
  const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(b)});
  async function gemini(key,input,o){const parts=[{text:typeof input==='string'?input:input.map(m=>m.content).join('\n')}];for(const b of (o.images||[]))parts.push({inline_data:{mime_type:b.type||'image/jpeg',data:await b64(b)}});
-  let last='';let lastErr=null;for(const model of ['gemini-flash-latest','gemini-3.8-flash','gemini-3.7-flash','gemini-3.5-flash','gemini-3-flash-preview','gemini-2.5-flash','gemini-2.5-flash-lite']){let r;
-   try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,responseMimeType:'application/json'}})})}catch(e){throw{message:'Keine Internetverbindung zur KI.'}}
-   if(!r.ok&&model!=='gemini-2.5-flash-lite'){const t=await r.clone().text();if(r.status===404||r.status===401||(r.status===429&&/limit: ?0/.test(t))||(r.status===400&&/not found|not supported/i.test(t))){last=model;lastErr=r.status;continue}}
-   if(!r.ok){const t=await r.text();throw{code:r.status===429?'rate_limited':'api',message:r.status===429?'Das kostenlose Tageskontingent ist gerade aufgebraucht – bitte später nochmal.':(r.status===400&&t.includes('API key'))||r.status===403||r.status===401?'Der Google-Schlüssel wird nicht akzeptiert ('+r.status+').':'KI-Anfrage fehlgeschlagen ('+r.status+').'}}
-   const j=await r.json();const txt=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('');return{text:txt,truncated:false}}
+  const MODELS=['gemini-flash-latest','gemini-3.8-flash','gemini-3.7-flash','gemini-3.5-flash','gemini-3-flash-preview','gemini-2.5-flash','gemini-2.5-flash-lite'];let last='';let lastErr=null,busy=0,quota=0,keyBad=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  for(const model of MODELS){for(let att=0;att<2;att++){let r;
+   try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,responseMimeType:'application/json'}})})}catch(e){if(att===0){await wait(1200);continue}throw{message:'Keine Internetverbindung zur KI.'}}
+   if(r.ok){const j=await r.json();const txt=((((j.candidates||[])[0]||{}).content||{}).parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');if(txt.trim())return{text:txt,truncated:false};last=model;lastErr='leer';break}
+   const t=await r.text();last=model;lastErr=r.status;
+   if([500,502,503,504].includes(r.status)){busy++;if(att===0){await wait(1500);continue}break}
+   if(r.status===429){if(/limit: ?0/.test(t))break;quota++;break}
+   if(r.status===404||(r.status===400&&/not found|not supported/i.test(t)))break;
+   if(r.status===401||r.status===403||(r.status===400&&t.includes('API key'))){keyBad++;if(keyBad>=2)throw{message:'Der Google-Schlüssel wird nicht akzeptiert ('+r.status+').'};break}
+   break}}
+  if(busy)throw{code:'busy',message:'Die KI von Google ist gerade überlastet – bitte in ein paar Minuten nochmal versuchen.'};
+  if(quota)throw{code:'rate_limited',message:'Das kostenlose Kontingent ist gerade aufgebraucht – bitte später nochmal.'};
   throw{message:'Kein passendes Gemini-Modell gefunden ('+last+', '+lastErr+').'}}
  async function ask(input,o={}){const key=ls.get(KK);if(!key)throw{code:'nokey',message:'Für die Foto-Auswertung bitte in den Einstellungen (Zahnrad oben rechts) → „KI-Auswertung“ einen kostenlosen Google-Schlüssel eintragen.'};
   if(!key.startsWith('sk-ant-'))return gemini(key,input,o);
@@ -545,7 +552,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 06.12.2026 17:16</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 06.12.2026 17:19</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
