@@ -11,25 +11,25 @@
  "lang": "de",
  "icons": [
   {
-   "src": "blau-192.png",
+   "src": "kal-192.png",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "blau-512.png",
+   "src": "kal-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "blau-m192.png",
+   "src": "kal-m192.png",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "maskable"
   },
   {
-   "src": "blau-m512.png",
+   "src": "kal-m512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
@@ -42,7 +42,7 @@
    "url": "./#todo",
    "icons": [
     {
-     "src": "blau-192.png",
+     "src": "kal-192.png",
      "sizes": "192x192",
      "type": "image/png"
     }
@@ -54,7 +54,7 @@
    "url": "./#kalender",
    "icons": [
     {
-     "src": "blau-192.png",
+     "src": "kal-192.png",
      "sizes": "192x192",
      "type": "image/png"
     }
