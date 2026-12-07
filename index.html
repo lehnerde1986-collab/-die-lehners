@@ -578,7 +578,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 07.12.2026 19:35</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 08.12.2026 00:34</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -622,6 +622,8 @@ let prioShown='';function prioCheck(){if($('prioBox')||$('hand')&&$('hand').inne
 setInterval(prioCheck,30000);setTimeout(prioCheck,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(prioCheck,600)});
 function tArchive(t){if(!t)return;const ph=ownPh(t);const done=t.doneOn||(t.ev&&S.events[t.ev]&&S.events[t.ev].done);if(!ph.length||!done)return;const aid='a_'+String(t.id).replace(/[^\w-]/g,'_');const p=t.link?tGet(t.link):null;put('archive',aid,{text:t.text||'Aufgabe',whos:towners(t),doneBy:t.doneBy||'',doneTs:t.doneTs||0,doneOn:t.doneOn||iso(new Date()),photos:ph,linkText:p?(p.text||''):'',linkWho:p?towners(p):[]});if(p&&t.lstep===1&&!tDone(p,tlist(p.list))&&!VIRT(p.id))put('todos',p.id,{...tClean(p),inArch:[...new Set([...(p.inArch||[]),aid])]})}
 function tDelA(t){tArchive(t);del('todos',t.id)}
+let todoAutoDay='';function todoToday(){const t=tlists().find(l=>l.today);if(t){curTodo=t.id;todoAutoDay=iso(new Date())}}
+setInterval(()=>{const td=iso(new Date());if(todoAutoDay&&todoAutoDay!==td){const prev=curTodo;if(prev!=='wd'+pd(todoAutoDay).getDay()){todoAutoDay=td;return}todoToday();if(tab==='todo'&&prev!==curTodo)render(true)}},30000);
 let cleanDay='',ldT=false,ldE=false;function todoCleanup(){if(!(ldT&&ldE)&&db)return;const td=iso(new Date());if(cleanDay===td)return;cleanDay=td;const tdl='wd'+new Date().getDay();batching=true;
  const evDone=t=>t.ev&&S.events[t.ev]&&S.events[t.ev].done;
  Object.values(S.todos).filter(t=>!t.weekly&&((t.doneOn&&t.doneOn<td)||(evDone(t)&&String(t.id).startsWith('carry_')))).forEach(t=>tDelA(t));
@@ -963,11 +965,11 @@ document.addEventListener('click',e=>{if(lpFired&&Date.now()-lpFired<900){lpFire
  const dz=e.target.closest('[data-drop]');if(armed&&dz&&!e.target.closest('[data-act=unassign]')&&!(dz.dataset.drop==='sheet'&&e.target.closest('[data-act=pick]'))){e.preventDefault();assign(dz.dataset.drop,armed);return}
  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,id=a.dataset.id;
  if(act==='bg'&&e.target===a)closeSheet();
- if(act==='tab'){if(a.dataset.t==='fam'&&tab!=='fam')prevTab=tab;tab=a.dataset.t;armed=null;render(true);scrollTo(0,0)}
+ if(act==='tab'){if(a.dataset.t==='fam'&&tab!=='fam')prevTab=tab;if(a.dataset.t==='todo')todoToday();tab=a.dataset.t;armed=null;render(true);scrollTo(0,0)}
  if(act==='sel'){sel=a.dataset.d;if(sel.slice(0,7)!==month)month=sel.slice(0,7);render(true)}
  if(act==='opentodo'){todoAdd=false;curTodo=id;todoWeekly=false;render(true);scrollTo(0,0)}
  if(act==='olink'){const u=normUrl(a.dataset.u);if(u)window.open(u,'_blank','noopener');return}
- if(act==='closetodo'){curTodo=null;render(true)}
+ if(act==='closetodo'){curTodo=null;todoAutoDay='';render(true)}
  if(act==='openarch'){curTodo='arch';render(true);window.scrollTo(0,0)}
  if(act==='archdel'){if(a.dataset.sure){del('archive',id)}else{a.dataset.sure=1;a.textContent='Löschen?';a.classList.add('red');a.style.width='auto';a.style.padding='0 10px'}}
  if(act==='twho'){todoWho=pickWho(todoWho,a);render(true)}
@@ -1116,7 +1118,7 @@ if(false){const f=t.dataset.mf;put('members',t.dataset.id,{...S.members[t.datase
 document.addEventListener('dragover',e=>{if(e.target.closest('#pbox'))e.preventDefault()});
 document.addEventListener('drop',e=>{const b=e.target.closest('#pbox');if(!b)return;e.preventDefault();const f=e.dataTransfer.files[0];if(f)setPhoto(f)});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-mag]'))e.preventDefault()});
-{const hs=location.hash;if(hs==='#todo'){tab='todo'}else if(hs==='#kalender'){tab='cal'}}
+{const hs=location.hash;if(hs==='#todo'){tab='todo';todoToday()}else if(hs==='#kalender'){tab='cal'}}
 wxLoad();setInterval(wxLoad,15*60e3);
 setInterval(()=>{if(cleanDay&&cleanDay!==iso(new Date()))todoCleanup()},60000);
 render();init();uidNow().then(()=>render());
