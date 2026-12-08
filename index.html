@@ -92,6 +92,7 @@ html[data-theme] body{background:var(--bg)}
 .thg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.thc{border:2px solid var(--line);border-radius:16px;overflow:hidden;padding:0;background:var(--card);text-align:left;color:var(--ink)}.thc.on{border-color:var(--sun);box-shadow:0 0 0 3px color-mix(in srgb,var(--sun) 25%,transparent)}.thc .thh{height:30px;display:flex;align-items:center;justify-content:flex-end;gap:5px;padding:0 8px}.thc .thh i{width:14px;height:14px;border-radius:50%}.thc .thb{display:flex;gap:4px;padding:8px}.thc .thb i{height:8px;border-radius:4px;flex:1}.thc b{display:block;font-size:13px;padding:0 8px 8px}
 .vsw{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px;gap:2px;flex:none}.vsw button{border:0;background:none;width:34px;height:30px;border-radius:999px;color:var(--mut);display:grid;place-items:center}.vsw button.on{background:var(--sun);color:var(--onsun)}
 .gtop{display:flex;align-items:center;gap:8px}.gnums{display:flex;gap:4px}.gnums button{width:30px;height:30px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:800}.gnums button.on{background:var(--sun);color:var(--onsun);border-color:var(--sun)}
+.gwrap.gsl{animation:gsl .28s ease-out}.gwrap.gsr{animation:gsr .28s ease-out}@keyframes gsl{from{transform:translateX(40px);opacity:.3}}@keyframes gsr{from{transform:translateX(-40px);opacity:.3}}
 .gwrap{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .gbars,.ghead,.gadr{display:grid;margin-left:30px}.gbars{gap:4px;padding:8px 4px 2px}.gbar{height:5px;border-radius:3px;background:var(--soft);overflow:hidden}.gbar i{display:block;height:100%;border-radius:3px}
 .ghead{border-bottom:1px solid var(--line)}.gdh{border:0;background:none;color:var(--mut);padding:4px 0 6px;display:flex;flex-direction:column;align-items:center;gap:0;font-size:12px}.gdh b{font-size:17px;color:var(--ink);width:30px;height:30px;line-height:30px;border-radius:50%}.gdh.t b{background:var(--sun);color:var(--onsun)}.gdh.t span{color:color-mix(in srgb,var(--sun) 55%,var(--ink));font-weight:800}.gdh .wx{transform:scale(.8)}
@@ -277,6 +278,7 @@ label{font-weight:600;font-size:13px;color:var(--mut)}
 .tck{width:22px!important;height:22px!important;border-width:1.8px!important}
 .td.done .ttx{color:var(--mut)}
 .tl{border-radius:12px!important}
+.xlists{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px 0 0}.xlists::-webkit-scrollbar{display:none}.pill.sm{min-height:30px;padding:3px 11px;font-size:13px;font-weight:600}
 .dtabs{display:flex;gap:5px;margin:10px 0 2px;overflow-x:auto;scrollbar-width:none}.dtabs::-webkit-scrollbar{display:none}
 .dtabs button{flex:1 0 42px;border:0;border-radius:11px;background:var(--soft);color:var(--mut);display:flex;flex-direction:column;align-items:center;padding:5px 0 4px;position:relative;line-height:1.15}
 .dtabs button span{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}.dtabs button b{font-size:15px;color:var(--ink)}
@@ -447,11 +449,14 @@ let pending=false;document.addEventListener('focusout',()=>setTimeout(()=>{if(pe
 function chips(k,id,ids,sz=30){return (ids||[]).filter(M).map(m=>`<span class="chip" title="${h(M(m).name)}">${av(M(m),sz)}</span>`).join('')}
 
 function isoWeek(s){const d=pd(s);const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const wd=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-wd);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)}
-let calView=(()=>{try{return localStorage.getItem('lehnersCalView')||'list'}catch(e){return 'list'}})(),calDays=(()=>{try{return +localStorage.getItem('lehnersCalDays')||3}catch(e){return 3}})(),gridScrolled='';
+let calView='grid',calDays=(()=>{try{return +localStorage.getItem('lehnersCalDays')||3}catch(e){return 3}})(),gridScrolled='';
 const GH=48,G0=6,G1=23;
 function viewSw(){return `<span class="vsw"><button class="${calView==='list'?'on':''}" data-act="calview" data-v="list" aria-label="Listenansicht"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button><button class="${calView==='grid'?'on':''}" data-act="calview" data-v="grid" aria-label="Rasteransicht"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M9 9v12M15 9v12"/></svg></button></span>`}
 function evColor(e){if(e.cat)return catColor(e.cat);const m=(e.members||[]).map(M).filter(Boolean)[0];return m?m.color:'var(--sun)'}
 function tmin(t){const m=String(t||'').match(/^(\d\d?):(\d\d)/);return m?+m[1]*60+ +m[2]:null}
+let gsw=null;
+document.addEventListener('touchstart',e=>{const g=e.target.closest&&e.target.closest('.gwrap');gsw=g&&e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}:null},{passive:true});
+document.addEventListener('touchend',e=>{if(!gsw||!e.changedTouches[0])return;const dx=e.changedTouches[0].clientX-gsw.x,dy=e.changedTouches[0].clientY-gsw.y;const ok=Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-gsw.t<700;gsw=null;if(!ok||tab!=='cal')return;const n=dx<0?1:-1;const w=document.querySelector('.gwrap');if(w){w.classList.remove('gsl','gsr');void w.offsetWidth}calAuto=false;calStart=addD(calStart||iso(new Date()),calDays*n);sel=calStart;month=sel.slice(0,7);render(true);const w2=document.querySelector('.gwrap');if(w2)w2.classList.add(n>0?'gsl':'gsr')},{passive:true});
 function vGrid(byDay,td){const n=calDays;const ws=calStart;const days=[...Array(n)].map((_,i)=>addD(ws,i));const we=days[n-1];
  const sh=s=>pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
  const lists=days.map(d=>(byDay[d]||[]));
@@ -473,12 +478,12 @@ function vGrid(byDay,td){const n=calDays;const ws=calStart;const days=[...Array(
   return `<div class="gcol${d===td?' t':''}" data-act="gslot" data-d="${d}" data-drop="day:${d}">${bl}${now}</div>`}).join('');
  const hrs=[...Array(G1-G0)].map((_,k)=>`<i style="top:${k*GH}px">${G0+k}</i>`).join('');
  const kw1=isoWeek(ws),kw2=isoWeek(we);
- setTimeout(()=>{const sc=$('gscroll');if(sc&&gridScrolled!==ws+n){gridScrolled=ws+n;const fe=Math.min(...timed.flat().map(e=>tmin(e.time)).filter(x=>x!=null),8*60);const hr=Math.max(G0,Math.min(Math.floor(fe/60),G1-6));sc.scrollTop=(hr-G0)*GH}},0);
+ setTimeout(()=>{const sc=$('gscroll');if(!sc)return;const key=ws+'|'+n;if(gridScrolled&&gridScrolled.key===key)sc.scrollTop=gridScrolled.top;else{const fe=Math.min(...timed.flat().map(e=>tmin(e.time)).filter(x=>x!=null),8*60);const hr=Math.max(G0,Math.min(Math.floor(fe/60),G1-6));sc.scrollTop=(hr-G0)*GH;gridScrolled={key,top:sc.scrollTop}}sc.onscroll=()=>{gridScrolled={key,top:sc.scrollTop}}},0);
  return `${openPanel()}<div class="gtop"><button class="icon" style="width:36px;height:36px" data-act="gstep" data-n="-1" aria-label="Zurück">‹</button><div class="sp"><b style="font-size:17px">${h(sh(ws))}${n>1?' – '+h(sh(we)):''}</b><div class="meta">${kw1===kw2?'KW '+kw1:'KW '+kw1+' / '+kw2}</div></div><span class="gnums">${[1,3,5,7].map(k=>`<button class="${k===n?'on':''}" data-act="gdays" data-n="${k}">${k}</button>`).join('')}</span><button class="icon" style="width:36px;height:36px" data-act="gstep" data-n="1" aria-label="Weiter">›</button></div>
- <div class="calact">${viewSw()}${ws===td?'':'<button class="btn ghostb" data-act="today">Heute</button>'}<button class="btn sun" data-act="newev">+ Termin</button><button class="btn" data-act="scan">Brief scannen</button></div>
+ <div class="calact">${ws===td?'':'<button class="btn ghostb" data-act="today">Heute</button>'}<button class="btn sun" data-act="newev">+ Termin</button><button class="btn" data-act="scan">Brief scannen</button><button class="btn ghostb" data-act="ics">Hochladen</button></div>
  <div class="gwrap"><div class="gbars" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${bars}</div><div class="ghead" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${head}</div>${adRow}
  <div class="gscroll" id="gscroll"><div class="ggridx" style="height:${H}px"><div class="ghrs">${hrs}</div><div class="gcols" style="grid-template-columns:repeat(${n},minmax(0,1fr));background-size:100% ${GH}px">${cols}</div></div></div></div>
- <p class="note">Tipp: In eine freie Stelle tippen legt dort einen Termin an.</p>`}
+ <p class="note">Tipp: Nach links/rechts wischen blättert weiter. In eine freie Stelle tippen legt dort einen Termin an.</p>`}
 function vCal(){
  const td=iso(new Date());if(calAuto||!calStart)calStart=td;const ws=calStart;const we=addD(ws,6);const y=pd(ws).getFullYear();
  const ev=Object.values(S.events);const byDay={};ev.forEach(e=>{if(!e.date)return;if(e.done){const dd=e.doneAt||e.date;(byDay[dd]=byDay[dd]||[]).push(e);return}
@@ -685,7 +690,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 08.12.2026 22:01</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 08.12.2026 22:23</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -779,6 +784,7 @@ function evSync(t,newW){if(!t.ev||!S.events[t.ev])return;const e=S.events[t.ev];
 function ring(done,all,sz=44,col='var(--ok)'){const r=sz/2-4,c=2*Math.PI*r,p=all?done/all:0;return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" style="flex:none"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}" transform="rotate(-90 ${sz/2} ${sz/2})" style="transition:stroke-dashoffset .4s"/>${all&&done===all?`<path d="M${sz*.32} ${sz*.52} l${sz*.12} ${sz*.12} l${sz*.24} -${sz*.26}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`:''}</svg>`}
 function vTodo(){
  if(curTodo==='arch')return vArch();
+ if(!curTodo||!tlist(curTodo))todoToday();
  if(curTodo&&tlist(curTodo))return vTodoList(tlist(curTodo));
  const ls=tlists();
  return `<div class="row" style="margin-bottom:8px"><h2 class="sp" style="font-size:20px">To-Dos</h2></div>
@@ -800,9 +806,9 @@ function vTodoList(l){
  const body=groups.map(g=>{const ts=it.filter(t=>keyOf(t)===g.id);if(!ts.length)return '';const d=ts.filter(t=>tDone(t,l)).length;
   return `<div class="tgroup"><div class="row tgh" data-gkey="${h(g.id)}">${g.ids.length?`<span class="stack">${g.ids.map(i=>av(M(i),22)).join('')}</span>`:'<span class="av" style="--c:var(--mut);--s:22px">∗</span>'}<b class="sp tghl">${h(grpLabel(g.ids))} · ${ts.length-d?ts.length-d+' offen':'fertig ✓'}</b><span class="meta">${d}/${ts.length}</span></div>${ts.filter(t=>!tDone(t,l)).concat(ts.filter(t=>tDone(t,l))).map(row).join('')}</div>`}).join('');
  const all=it.length&&dn===it.length;
- return `<div class="row"><button class="icon" data-act="closetodo" aria-label="Zurück">‹</button><div class="sp"><h2>${h(l.name)}</h2><div class="meta">${l.wd?h(pd(l.occ).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))+(l.today?' · heute':''):'Eigene Liste'}</div></div>${ring(dn,it.length,52)}</div>
+ return `${l.wd?'':`<div class="row"><div class="sp"><h2>${h(l.name)}</h2><div class="meta">Eigene Liste</div></div>${ring(dn,it.length,44)}</div>`}
  ${all?`<div class="yay"><b>Alles erledigt!</b> Stark gemacht.<span class="conf">${[...Array(14)].map((_,i)=>`<i style="--x:${(i*53)%100}%;--d:${(i%5)*.08}s;--c:${COLS[i%COLS.length]}"></i>`).join('')}</span></div>`:''}
- ${l.wd?`<div class="dtabs">${tlists().filter(x=>x.wd).sort((x,y)=>x.occ<y.occ?-1:1).map(x=>{const dd=pd(x.occ);return `<button class="${x.id===l.id?'on':''}${x.today?' tday':''}" data-act="opentodo" data-id="${h(x.id)}"><span>${dd.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')}</span><b>${dd.getDate()}</b>${tItems(x).some(t=>!tDone(t,x))?'<i></i>':''}</button>`}).join('')}</div>`:''}
+ ${`<div class="dtabs">${tlists().filter(x=>x.wd).sort((x,y)=>x.occ<y.occ?-1:1).map(x=>{const dd=pd(x.occ);return `<button class="${x.id===l.id?'on':''}${x.today?' tday':''}" data-act="opentodo" data-id="${h(x.id)}" data-drop="tl:${h(x.id)}"><span>${dd.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')}</span><b>${dd.getDate()}</b>${tItems(x).some(t=>!tDone(t,x))?'<i></i>':''}</button>`}).join('')}</div><div class="xlists"><button class="pill sm${curTodo==='arch'?' on':''}" data-act="openarch">📷 Foto-Archiv</button>${tlists().filter(x=>!x.wd).map(x=>`<button class="pill sm${x.id===l.id?' on':''}" data-act="opentodo" data-id="${h(x.id)}" data-drop="tl:${h(x.id)}">${h(x.name)}</button>`).join('')}<button class="pill sm" data-act="newtl">+ Liste</button></div>`}
  ${todoAdd?` <form id="tdForm" class="tadd"><input id="tdTxt" placeholder="Neue Aufgabe …" autocomplete="off"><button class="btn sun" style="flex:none">+</button><button type="button" class="icon" style="flex:none" data-act="taddx" aria-label="Schließen">×</button>
  <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px;width:100%"><span class="meta">Für:</span>${whoPicker(todoWho,'twho')}${l.wd?`<button type="button" class="pill${todoWeekly?' on':''}" data-act="tweekly">jede Woche</button>`:''}<button type="button" class="prio sm${todoPrio?' on':''}" data-act="tprioq">❗ Priorität</button></div><select id="tdLink" style="margin-top:8px;width:100%">${linkOpts(l,'','').replace('– keine –','Verknüpfen mit … (optional)')}</select><select id="tdFirst" style="margin-top:6px;width:100%"><option value="other">① Die verknüpfte Aufgabe zuerst</option><option value="me">① Diese neue Aufgabe zuerst</option></select></form>`:`<button class="btn sun" style="margin:10px 0;min-height:40px;padding:6px 16px" data-act="tadd">+ Aufgabe</button>`}
  ${it.length?body:`<div class="empty">Noch keine Aufgaben. Oben eintragen – oder einen Magneten auf eine Aufgabe ziehen, um sie jemandem zuzuweisen.</div>`}
@@ -1077,7 +1083,7 @@ document.addEventListener('click',e=>{if(lpFired&&Date.now()-lpFired<900){lpFire
  if(act==='sel'){sel=a.dataset.d;if(sel.slice(0,7)!==month)month=sel.slice(0,7);render(true)}
  if(act==='opentodo'){todoAdd=false;curTodo=id;todoWeekly=false;render(true);scrollTo(0,0)}
  if(act==='olink'){const u=normUrl(a.dataset.u);if(u)window.open(u,'_blank','noopener');return}
- if(act==='closetodo'){curTodo=null;todoAutoDay='';render(true)}
+ if(act==='closetodo'){todoToday();render(true)}
  if(act==='openarch'){curTodo='arch';render(true);window.scrollTo(0,0)}
  if(act==='archdel'){if(a.dataset.sure){del('archive',id)}else{a.dataset.sure=1;a.textContent='Löschen?';a.classList.add('red');a.style.width='auto';a.style.padding='0 10px'}}
  if(act==='twho'){todoWho=pickWho(todoWho,a);render(true)}
@@ -1101,7 +1107,7 @@ document.addEventListener('click',e=>{if(lpFired&&Date.now()-lpFired<900){lpFire
  if(act==='tpx2'||(act==='tpx'&&e.target===a))tpClose();
  if(act==='pinnext'){const p=$('pins');if(p){const n=p.children.length;pinIdx=(pinIdx+1)%n;p.scrollTo({left:pinIdx*p.clientWidth});document.querySelectorAll('.pinbars i').forEach((b,k)=>b.classList.toggle('on',k===pinIdx))}}
  if(act==='wk'){calAuto=false;calStart=addD(calStart||iso(new Date()),7*(+a.dataset.n));sel=calStart;month=sel.slice(0,7);render(true)}
- if(act==='calview'){calView=a.dataset.v;try{localStorage.setItem('lehnersCalView',calView)}catch(e){}gridScrolled='';render(true);return}
+ if(act==='calview'){calView=a.dataset.v;try{localStorage.setItem('lehnersCalView',calView)}catch(e){}gridScrolled=null;render(true);return}
  if(act==='gdays'){calDays=+a.dataset.n;try{localStorage.setItem('lehnersCalDays',calDays)}catch(e){}render(true);return}
  if(act==='gstep'){calAuto=false;calStart=addD(calStart||iso(new Date()),calDays*(+a.dataset.n));sel=calStart;month=sel.slice(0,7);render(true);return}
  if(act==='gday'){calDays=1;try{localStorage.setItem('lehnersCalDays','1')}catch(e){}calAuto=a.dataset.d===iso(new Date());calStart=a.dataset.d;render(true);return}
