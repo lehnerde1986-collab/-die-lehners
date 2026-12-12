@@ -477,11 +477,13 @@ main{padding-top:18px!important}
  const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
  const gen=(p,n)=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s=p;for(let i=0;i<n;i++){if(n===8&&i===4)s+='-';s+=a[Math.floor(Math.random()*a.length)]}return s};
  try{const q=new URLSearchParams(location.search).get('sync');if(q&&q.trim().length>=11){ls.set(K,q.trim().toUpperCase());history.replaceState(null,'',location.pathname)}}catch(e){}
- let code=ls.get(K);if(!code){code=gen('DL-',8);ls.set(K,code)}
+ const ck={get:()=>{const m=document.cookie.match(/(?:^|; )lehnersync=([^;]+)/);return m?decodeURIComponent(m[1]):null},set:v=>{try{document.cookie='lehnersync='+encodeURIComponent(v)+';max-age=315360000;path=/;SameSite=Lax'}catch(e){}}};
+ let code=ls.get(K),fresh=false;if(!code&&ck.get()){code=ck.get();ls.set(K,code)}if(!code){code=gen('DL-',8);ls.set(K,code);fresh=true}ck.set(code);
+ try{const hh=JSON.parse(ls.get('lehnersyncHist')||'[]');if(!hh.includes(code)){hh.push(code);ls.set('lehnersyncHist',JSON.stringify(hh.slice(-6)))}}catch(e){}
  let dev=ls.get(KD);if(!dev){dev=gen('d',12);ls.set(KD,dev)}
- window.DLSA={code:()=>code,setCode:c=>{ls.set(K,String(c).trim().toUpperCase());location.href=location.pathname},key:()=>ls.get(KK)||'',setKey:k=>ls.set(KK,String(k||'').trim())};
+ window.DLSA={code:()=>code,fresh:()=>fresh,setCode:c=>{const v=String(c).trim().toUpperCase();ls.set(K,v);ck.set(v);location.href=location.pathname},key:()=>ls.get(KK)||'',setKey:k=>ls.set(KK,String(k||'').trim())};
  const base='data/users/'+code+'/lehners/';
- let ready=null;const init=()=>ready||(ready=(async()=>{if(!window.firebase)throw new Error('offline');firebase.initializeApp(cfg);await firebase.auth().signInAnonymously();const fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}return fs})());
+ let ready=null;const init=()=>ready||(ready=(async()=>{if(!window.firebase)throw new Error('offline');if(!firebase.apps.length)firebase.initializeApp(cfg);const au=firebase.auth();const cu=await new Promise(r=>{const t=setTimeout(()=>r(null),4000);const un=au.onAuthStateChanged(x=>{clearTimeout(t);un();r(x)})});if(!cu)await au.signInAnonymously();const fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}return fs})());
  const clean=o=>JSON.parse(JSON.stringify(o));
  const dsnap=s=>({id:s.id,exists:s.exists,data:()=>s.exists?s.data():undefined,metadata:{fromCache:s.metadata.fromCache,hasPendingWrites:s.metadata.hasPendingWrites}});
  const wrap=fs=>({doc:p=>({get:async()=>dsnap(await fs.doc(base+p).get()),set:d=>fs.doc(base+p).set(clean(d)),delete:()=>fs.doc(base+p).delete(),onSnapshot:(n,e)=>fs.doc(base+p).onSnapshot(s=>n(dsnap(s)),e)}),
@@ -534,7 +536,7 @@ main{padding-top:18px!important}
  const pj=t=>{const m=String(t||'').replace(/```(json)?/g,'').match(/[\[{][\s\S]*[\]}]/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){try{return JSON.parse(m[0].replace(/,\s*([}\]])/g,'$1'))}catch(e2){return null}}};
  const sample=Object.assign(ask,{json:async(i,o)=>{let err=null;for(let k=0;k<3;k++){const r=await ask(i+'\n\nAntworte ausschließlich mit gültigem, vollständigem JSON, ohne weiteren Text.',o);const v=pj(r.text);if(v)return v;err={code:'busy',message:'Die Antwort der KI war nicht lesbar – es wird nochmal versucht.'}}throw err},limits:async()=>({images:true})});
  const user={id:async()=>dev,me:async()=>({id:dev,name:'',isOwner:true,canEdit:true}),isOwner:async()=>true,canEdit:async()=>true,can:async()=>true};
- window.claude={use:async k=>{if(k==='db'){try{return wrap(await init())}catch(e){console.log('Sync aus',e);window.__syncState='Kein Sync: '+((e&&(e.code||e.message))||'Fehler');return null}}if(k==='sample')return sample;if(k==='user')return user;return null}};
+ window.claude={use:async k=>{if(k==='db'){try{return wrap(await init())}catch(e){ready=null;console.log('Sync aus',e);window.__syncState='Kein Sync: '+((e&&(e.code||e.message))||'Fehler');return null}}if(k==='sample')return sample;if(k==='user')return user;return null}};
  if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;try{if(sessionStorage.getItem('lhrl'))return;sessionStorage.setItem('lhrl','1')}catch(e){}location.reload()});
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{}))}
  window.DLSA_fresh=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.replace(location.pathname+'?v='+Date.now())};
@@ -583,6 +585,10 @@ function av(m,s=44){if(!m)return '';const img=safeImg(m.photo);const ini=h((m.na
 /* ---------- Speicher ---------- */
 const queue={};let batching=false;
 function saveLocal(){try{localStorage.setItem('lehners1',JSON.stringify(S))}catch(e){}}
+/* Sicherungskopie: letzter Stand bleibt auf dem Gerät – App startet nie leer */
+const bkCode=()=>window.DLSA?DLSA.code():'';let bkT=0;
+function saveBackup(){clearTimeout(bkT);bkT=setTimeout(()=>{try{if(!COLL.some(c=>Object.keys(S[c]||{}).length))return;localStorage.setItem('lehners1',JSON.stringify(S));localStorage.setItem('lehners1code',bkCode())}catch(e){}},1500)}
+function loadBackup(){try{const d=JSON.parse(localStorage.getItem('lehners1')||'{}');let n=0;COLL.forEach(c=>{if(d[c]&&Object.keys(d[c]).length){S[c]=d[c];n++}});if(n)DV++;return n}catch(e){return 0}}
 let DV=0,rq=0;const _m=new Map();let _mv='';
 function memo(k,f){const v=DV+'|'+iso(new Date());if(v!==_mv){_m.clear();_mv=v}let r=_m.get(k);if(r===undefined){r=f();_m.set(k,r)}return r}
 function renderSoon(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
@@ -591,11 +597,19 @@ function put(c,id,obj){DV++;const body={...obj};delete body.id;body._v=1;body.t=
 function del(c,id){DV++;delete S[c][id];if(!batching)renderSoon();const k=c+'/'+id;queue[k]=(queue[k]||Promise.resolve()).then(()=>db?db.collection(c).doc(id).delete():saveLocal()).catch(()=>status('Löschen fehlgeschlagen.'))}
 let stT=0;function status(t,keep){$('status').textContent=t||'';clearTimeout(stT);if(t&&!keep)stT=setTimeout(()=>{$('status').textContent=''},6000)}
 async function init(){
+ const bkc=(()=>{try{return localStorage.getItem('lehners1code')||''}catch(e){return ''}})(),sa=!!window.DLSA;
+ const sameBk=!sa||!bkc||bkc===bkCode();let hadBk=0;if(sameBk){hadBk=loadBackup();if(hadBk)render()}
  const timer=setTimeout(()=>status('Daten sind gerade nicht erreichbar – Anzeige evtl. nicht aktuell.'),10000);
  try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
- if(!db){clearTimeout(timer);local=true;try{const d=JSON.parse(localStorage.getItem('lehners1')||'{}');COLL.forEach(c=>{if(d[c]){S[c]=d[c];DV++}})}catch(e){}status(window.__syncState?window.__syncState+' – Daten nur auf diesem Gerät.':'Daten nur auf diesem Gerät.');render();todoCleanup();return}
- let ok=0;
- COLL.forEach(c=>db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]={...d.data(),id:d.id}});S[c]=o;DV++;if((c==='events'||c==='members')&&!snap.metadata.fromCache)setTimeout(kitaFix,300);if((c==='todos'||c==='events')&&!snap.metadata.fromCache){if(c==='todos')ldT=true;else ldE=true;setTimeout(todoCleanup,800)}if(!snap.metadata.fromCache&&++ok>=COLL.length){clearTimeout(timer);status('')}renderSoon()},e=>{clearTimeout(timer);status('Verbindung zur Datenbank unterbrochen.')}));
+ if(!db){clearTimeout(timer);
+  if(sa){status(hadBk?'Keine Verbindung – zeige den zuletzt gespeicherten Stand. Neuer Versuch läuft …':'Keine Verbindung – neuer Versuch läuft …',true);render();
+   const retry=async()=>{let d=null;try{d=await window.claude.use('db')}catch(e){}if(d)location.reload();else setTimeout(retry,15000)};setTimeout(retry,8000);addEventListener('online',()=>setTimeout(retry,800));return}
+  local=true;if(!hadBk)loadBackup();status(window.__syncState?window.__syncState+' – Daten nur auf diesem Gerät.':'Daten nur auf diesem Gerät.');render();todoCleanup();return}
+ let ok=0,srvN=0;
+ COLL.forEach(c=>db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]={...d.data(),id:d.id}});
+  if(!snap.docs.length&&snap.metadata.fromCache&&Object.keys(S[c]||{}).length)return;
+  if(!snap.metadata.fromCache)srvN+=snap.docs.length;S[c]=o;DV++;saveBackup();
+  if(sa&&!snap.metadata.fromCache&&ok+1>=COLL.length&&!srvN){setTimeout(()=>{if(bkc&&bkc!==bkCode()){$('status').innerHTML='Unter diesem Sync-Code sind keine Daten. <button class="btn ghostb" data-act="synback" data-c="'+h(bkc)+'">Eure Daten zurückholen ('+h(bkc)+')</button>'}else if(DLSA.fresh&&DLSA.fresh()){status('Neues Gerät: Bitte den Familien-Sync-Code eingeben – Zahnrad → „Daten, Sync & Sicherung“.',true)}},400)}if((c==='events'||c==='members')&&!snap.metadata.fromCache)setTimeout(kitaFix,300);if((c==='todos'||c==='events')&&!snap.metadata.fromCache){if(c==='todos')ldT=true;else ldE=true;setTimeout(todoCleanup,800)}if(!snap.metadata.fromCache&&++ok>=COLL.length){clearTimeout(timer);status('')}renderSoon()},e=>{clearTimeout(timer);status('Verbindung zur Datenbank unterbrochen.')}));
 }
 
 /* ---------- Bilder ---------- */
@@ -1098,7 +1112,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 15:34</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 23:00</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -1657,7 +1671,7 @@ function shopEdit(id){const it=S.shop[id];if(!it)return;const q=gQty(it.text);co
 function qtyFmt(n){return String(Math.round(n*100)/100).replace('.',',')}
 document.addEventListener('click',e=>{if(lpFired&&Date.now()-lpFired<900){lpFired=0;e.preventDefault();e.stopPropagation();return}if(e.target.matches&&e.target.matches('.tpick')){e.preventDefault();openTP(e.target);return}if(Date.now()-suppress<350&&e.target.closest('[data-mag]'))return;
  const dz=e.target.closest('[data-drop]');if(armed&&dz&&!e.target.closest('[data-act=unassign]')&&!(dz.dataset.drop==='sheet'&&e.target.closest('[data-act=pick]'))){e.preventDefault();assign(dz.dataset.drop,armed);return}
- const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,id=a.dataset.id;
+ const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,id=a.dataset.id;if(act==='synback'){if(window.DLSA)DLSA.setCode(a.dataset.c);return}
  if(act==='bg'&&e.target===a&&draft&&(draft.k==='fooddb'||draft.k==='meddb'))closeSheet();
  if(act==='tab'){if(a.dataset.t==='fam'&&tab!=='fam')prevTab=tab;if(a.dataset.t==='todo')todoToday();tab=a.dataset.t;armed=null;render(true);scrollTo(0,0)}
  if(act==='sel'){sel=a.dataset.d;if(sel.slice(0,7)!==month)month=sel.slice(0,7);render(true)}
