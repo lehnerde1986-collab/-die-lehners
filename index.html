@@ -654,14 +654,14 @@ function swFlip(dir,apply){const mn=$('main');if(swBusy||!mn)return;swBusy=true;
   a2.onfinish=()=>{mn.style.transformOrigin='';mn.style.transition='';swBusy=false}}}
 /* Essen: iOS-Schieben – neuer Tag schiebt rein, alter gleitet versetzt weg */
 function swPush(dir,apply,dx0){const mn=$('main');if(swBusy||!mn)return;swBusy=true;dx0=dx0||0;
- const r=mn.getBoundingClientRect(),W=r.width||innerWidth;const cl=mn.cloneNode(true);cl.removeAttribute('id');cl.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+ const r=mn.getBoundingClientRect(),W=Math.max(r.width,innerWidth-r.left)||innerWidth,S=Math.min(r.width,420)*.3;const cl=mn.cloneNode(true);cl.removeAttribute('id');cl.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
  Object.assign(cl.style,{position:'fixed',top:r.top+'px',left:r.left+'px',width:r.width+'px',margin:'0',pointerEvents:'none',background:'var(--bg)',zIndex:dir>0?'5':'7',transform:'',transition:'none',opacity:'1'});
  if(apply()===false){mn.style.transform='';swBusy=false;return}
  document.body.appendChild(cl);mn.style.transition='none';mn.style.transform='';mn.style.opacity='';render(true);
  mn.style.position='relative';mn.style.zIndex=dir>0?'7':'5';mn.style.background='var(--bg)';
  const D=440,E='cubic-bezier(.32,.72,0,1)',o={duration:D,easing:E,fill:'forwards'};let a,b;
- if(dir>0){a=cl.animate([{transform:`translateX(${dx0}px)`,opacity:1},{transform:`translateX(${-W*.3}px)`,opacity:.55}],o);b=mn.animate([{transform:`translateX(${W+dx0}px)`},{transform:'translateX(0)'}],o)}
- else{a=cl.animate([{transform:`translateX(${dx0}px)`},{transform:`translateX(${W}px)`}],o);const f=-W*.3*(1-dx0/W);b=mn.animate([{transform:`translateX(${f}px)`,opacity:.55},{transform:'translateX(0)',opacity:1}],o)}
+ if(dir>0){a=cl.animate([{transform:`translateX(${dx0}px)`,opacity:1},{transform:`translateX(${-S}px)`,opacity:.55}],o);b=mn.animate([{transform:`translateX(${W+dx0}px)`},{transform:'translateX(0)'}],o)}
+ else{a=cl.animate([{transform:`translateX(${dx0}px)`},{transform:`translateX(${W}px)`}],o);const f=-S*(1-dx0/W);b=mn.animate([{transform:`translateX(${f}px)`,opacity:.55},{transform:'translateX(0)',opacity:1}],o)}
  b.onfinish=()=>{cl.remove();b.cancel();mn.style.position='';mn.style.zIndex='';mn.style.background='';mn.style.transition='';swBusy=false}}
 function swGo(dir,dx0){if(tab==='food')swPush(dir,()=>swStep(dir),dx0);else swFlip(dir,()=>swStep(dir))}
 {let sx=null,sy=0,on=false,dx=0,sc=null;const mn=()=>$('main');
@@ -1098,7 +1098,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 15:21</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 15:22</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
