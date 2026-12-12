@@ -399,6 +399,9 @@ label{font-weight:600;font-size:13px;color:var(--mut)}
 .sheet{border-radius:20px 20px 0 0}
 .tile{border-radius:14px}
 </style><style>
+/* Einstellungen aufklappbar */
+.sfold{border-bottom:1px solid var(--line)}.sfh{display:flex;align-items:center;gap:10px;width:100%;padding:14px 2px;background:transparent;border:0;font:inherit;font-size:17px;font-weight:800;color:var(--ink);text-align:left;cursor:pointer}
+.sfb{display:none;padding:0 0 14px}.sfold.open .sfb{display:block}.sfh .arr{width:26px;height:26px;background:rgba(0,0,0,.07)}.sfold.open .sfh .arr{transform:rotate(180deg)}.sfb>.tile:first-child,.sfb>.card:first-child{margin-top:0}
 /* Essen: Balken Tageswertung / Vitamine, Vitamin-Kugeln */
 .fcol{container-type:inline-size}
 .gbr{margin:2px 0 6px}.gbl{display:flex;justify-content:space-between;align-items:baseline;gap:4px;white-space:nowrap;font-size:min(11.5px,6.2cqw);color:var(--mut)}.gbl b{font-weight:800}
@@ -591,7 +594,7 @@ function render(force){{const tf=document.getElementById('tdForm');if(tf){const 
  for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.t===tab);{const tb=$('trayBox');if(tb&&tb.hidden===trayOpen)tb.hidden=!trayOpen;const g=document.querySelector('header .gear');if(g)g.classList.toggle('on',tab==='fam')}
  pinHead();{const n=todayOpen();const cb=$('tabs').querySelector('[data-t=cal]');let bd=cb.querySelector('.badge');if(n){if(!bd){bd=document.createElement('span');bd.className='badge';cb.appendChild(bd)}bd.textContent=n}else if(bd)bd.remove()}
  const ae=document.activeElement;if(!force&&ae&&$('main').contains(ae)&&ae.matches('input:not([type=checkbox]):not([type=file]),textarea')){pending=true;return}
- checkHandoffs();pending=false;$('main').innerHTML=({cal:vCal,todo:vTodo,food:vFood,shop:vShop,money:vMoney,fam:vFam})[tab]();pinSync();
+ checkHandoffs();pending=false;$('main').innerHTML=({cal:vCal,todo:vTodo,food:vFood,shop:vShop,money:vMoney,fam:vFam})[tab]();if(tab==='fam')setFold();pinSync();
 }
 function hdInfo(){const td=iso(new Date());
  if(tab==='money'){const [y,m]=mmonth.split('-').map(Number);const d=new Date(y,m-1,1);const nw=mmonth===td.slice(0,7);return {s:String(y),b:d.toLocaleDateString('de-DE',{month:'short'}).replace('.',''),now:nw,key:mmonth,l:nw?hdLong(td):d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}}
@@ -996,6 +999,19 @@ if(window.LHApp){(function(){let cur=null;
  const bar=()=>{try{const hd=document.querySelector('header');if(hd)LHApp.setBar(getComputedStyle(hd).backgroundColor)}catch(e){}};
  window.__lhBar=bar;setTimeout(bar,400);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(bar,300)})})()}
 
+/* Einstellungen: aufklappbare Bereiche, nach 10 Minuten wieder zu */
+const SFOLD=[['fam','👨‍👩‍👧‍👦 Familie & Magnete',['h:Familie & Magnete']],['farb','🎨 Farbwelt',['h:Farbwelt']],['kat','🏷️ Kategorien',['a:catcfg','a:mccfg']],['essen','🍽️ Essen & Trinken',['a:fooddb','a:meddb','a:newglass']],['einkauf','🛒 Einkauf',['a:storecfg']],['allg','⚙️ Allgemein',['h:Allgemein','h:App-Version']],['sync','🔄 Daten & Sync',['h:Daten & Sync']],['ki','🤖 KI-Auswertung',['h:KI-Auswertung']],['backup','💾 Datensicherung',['h:Datensicherung']]];
+const SF_MS=600000;let sfOpen=new Set(),sfLast=Date.now();
+const ARR='<span class="arr"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>';
+function setFold(){const mn=$('main');if(!mn)return;if(Date.now()-sfLast>SF_MS)sfOpen.clear();sfLast=Date.now();
+ const kids=[...mn.children],top=[],byH={};let cur=null;
+ kids.forEach(e=>{if(e.tagName==='H3'){cur=e.textContent.replace(/^[^A-Za-zÄÖÜäöü]+/,'').trim();byH[cur]=byH[cur]||[];return}if(cur)byH[cur].push(e);else top.push(e)});
+ const used=new Set();const take=n=>{if(n&&!used.has(n)){used.add(n);return true}return false};
+ const secs=SFOLD.map(([k,t,src])=>{const nodes=[];src.forEach(x=>{if(x[0]==='h')(byH[x.slice(2)]||[]).forEach(n=>{if(take(n))nodes.push(n)});else{let n=mn.querySelector('[data-act="'+x.slice(2)+'"]');while(n&&n.parentElement!==mn)n=n.parentElement;if(take(n))nodes.push(n)}});return [k,t,nodes]});
+ const allg=secs.find(x=>x[0]==='allg');Object.values(byH).flat().forEach(n=>{if(take(n))allg[2].push(n)});
+ mn.textContent='';top.forEach(n=>mn.appendChild(n));
+ secs.forEach(([k,t,nodes])=>{if(!nodes.length)return;const w=document.createElement('div');w.className='sfold'+(sfOpen.has(k)?' open':'');w.innerHTML=`<button class="sfh" data-act="sfold" data-k="${k}" aria-expanded="${sfOpen.has(k)}"><span class="sp">${t}</span>${ARR}</button><div class="sfb"></div>`;const b=w.lastChild;nodes.forEach(n=>b.appendChild(n));mn.appendChild(w)})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='fam'&&Date.now()-sfLast>SF_MS){sfOpen.clear();render(true)}});
 function vFam(){
  const ms=members();const cc=cats(),mc=mcats();const dots=l=>l.slice(0,7).map(c=>`<i style="background:${h(c.color)}"></i>`).join('');
  return `<div class="row" style="margin-bottom:6px"><button class="icon" data-act="settings" aria-label="Zurück">‹</button><div class="sp"><h2 style="margin:0">Einstellungen</h2><div class="meta">Alles, was man einstellen kann – an einem Ort.</div></div></div>
@@ -1019,7 +1035,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 13:50</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 14:22</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -1703,6 +1719,7 @@ document.addEventListener('click',e=>{if(lpFired&&Date.now()-lpFired<900){lpFire
  if(act==='evtdadd'){readForm();const ds=addD(iso(new Date()),draft.tdDay||0);const wd='wd'+pd(ds).getDay();const tid='plan_'+draft.id+'_'+ds;put('todos',tid,{list:wd,due:ds,text:(draft.time?draft.time+' ':'')+(draft.title||'Termin'),who:'',whos:[...(draft.tdWho||[])],ev:draft.id,doneOn:'',weekly:false,order:-1});const m=$('evtdMsg');if(m)m.textContent='Hinzugefügt: '+((draft.tdDay||0)===0?'heute':pd(ds).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'short'}))+' in der To-Do-Liste.'}
  if(act==='holater'||act==='hogo'){hoAck(a.dataset.k);$('hand').innerHTML='';hoBusy=false;if(act==='hogo'){tab='todo';curTodo=a.dataset.l;render(true);scrollTo(0,0)}else checkHandoffs()}
  if(act==='notifyon'){try{Notification.requestPermission().then(r=>{status(r==='granted'?'Benachrichtigungen erlaubt.':'Benachrichtigungen nicht erlaubt.');render(true)})}catch(e){status('Benachrichtigungen werden hier nicht unterstützt.')}}
+ if(act==='sfold'){const k=a.dataset.k;const w=a.closest('.sfold');if(Date.now()-sfLast>SF_MS)sfOpen.clear();sfLast=Date.now();if(sfOpen.has(k)){sfOpen.delete(k);w.classList.remove('open')}else{sfOpen.add(k);w.classList.add('open')}a.setAttribute('aria-expanded',sfOpen.has(k));return}
  if(act==='settings'){if(tab==='fam')tab=prevTab||'cal';else{prevTab=tab;tab='fam'}armed=null;render(true);scrollTo(0,0);return}
  if(act==='settheme'){try{localStorage.setItem('lehnersTheme',a.dataset.v)}catch(e){}applyTheme();render(true);return}
  if(act==='traytog'){trayOpen=!trayOpen;try{localStorage.setItem('lehnersTray',trayOpen?'1':'0')}catch(e){}if(!trayOpen)armed=null;render(true);return}
