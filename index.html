@@ -652,14 +652,25 @@ function swFlip(dir,apply){const mn=$('main');if(swBusy||!mn)return;swBusy=true;
  a1.onfinish=()=>{if(apply()===false){a1.cancel();mn.style.transform='';mn.style.opacity='';mn.style.transformOrigin='';swBusy=false;return}render(true);mn.style.transform='';mn.style.opacity='';mn.style.transformOrigin=dir>0?'right center':'left center';a1.cancel();
   const a2=mn.animate([{transform:`perspective(1100px) rotateY(${dir*78}deg)`,opacity:.15},{transform:'perspective(1100px) rotateY(0deg)',opacity:1}],{duration:330,easing:'cubic-bezier(.2,.8,.3,1)'});
   a2.onfinish=()=>{mn.style.transformOrigin='';mn.style.transition='';swBusy=false}}}
-function swGo(dir){swFlip(dir,()=>swStep(dir))}
+/* Essen: iOS-Schieben – neuer Tag schiebt rein, alter gleitet versetzt weg */
+function swPush(dir,apply,dx0){const mn=$('main');if(swBusy||!mn)return;swBusy=true;dx0=dx0||0;
+ const r=mn.getBoundingClientRect(),W=r.width||innerWidth;const cl=mn.cloneNode(true);cl.removeAttribute('id');cl.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+ Object.assign(cl.style,{position:'fixed',top:r.top+'px',left:r.left+'px',width:r.width+'px',margin:'0',pointerEvents:'none',background:'var(--bg)',zIndex:dir>0?'5':'7',transform:'',transition:'none',opacity:'1'});
+ if(apply()===false){mn.style.transform='';swBusy=false;return}
+ document.body.appendChild(cl);mn.style.transition='none';mn.style.transform='';mn.style.opacity='';render(true);
+ mn.style.position='relative';mn.style.zIndex=dir>0?'7':'5';mn.style.background='var(--bg)';
+ const D=440,E='cubic-bezier(.32,.72,0,1)',o={duration:D,easing:E,fill:'forwards'};let a,b;
+ if(dir>0){a=cl.animate([{transform:`translateX(${dx0}px)`,opacity:1},{transform:`translateX(${-W*.3}px)`,opacity:.55}],o);b=mn.animate([{transform:`translateX(${W+dx0}px)`},{transform:'translateX(0)'}],o)}
+ else{a=cl.animate([{transform:`translateX(${dx0}px)`},{transform:`translateX(${W}px)`}],o);const f=-W*.3*(1-dx0/W);b=mn.animate([{transform:`translateX(${f}px)`,opacity:.55},{transform:'translateX(0)',opacity:1}],o)}
+ b.onfinish=()=>{cl.remove();b.cancel();mn.style.position='';mn.style.zIndex='';mn.style.background='';mn.style.transition='';swBusy=false}}
+function swGo(dir,dx0){if(tab==='food')swPush(dir,()=>swStep(dir),dx0);else swFlip(dir,()=>swStep(dir))}
 {let sx=null,sy=0,on=false,dx=0,sc=null;const mn=()=>$('main');
  document.addEventListener('touchstart',e=>{if(tab!=='food'&&tab!=='money'||e.touches.length>1||$('glPop')||document.querySelector('#sheet.open, .sheet.open')){sx=null;return}const t=e.target;if(t.closest&&t.closest('input,textarea,select,[data-mag],.tray')){sx=null;return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;on=false;dx=0;sc=t.closest?t.closest('.fcols'):null},{passive:true});
  document.addEventListener('touchmove',e=>{if(sx===null)return;const x=e.touches[0].clientX,y=e.touches[0].clientY;const ddx=x-sx,ddy=y-sy;
   if(!on){if(Math.abs(ddy)>12&&Math.abs(ddy)>Math.abs(ddx)){sx=null;return}if(Math.abs(ddx)<14)return;
    if(sc){const max=sc.scrollWidth-sc.clientWidth;if(max>2&&((ddx<0&&sc.scrollLeft<max-2)||(ddx>0&&sc.scrollLeft>2))){sx=null;return}}on=true;mn().style.transition='none'}
-  dx=ddx;const dr=dx<0?1:-1;mn().style.transformOrigin=dr>0?'left center':'right center';mn().style.transform=`perspective(1100px) rotateY(${-dr*Math.min(55,Math.abs(dx)*.16)}deg)`;mn().style.opacity=String(1-Math.min(.4,Math.abs(dx)/700))},{passive:true});
- document.addEventListener('touchend',()=>{if(sx===null)return;sx=null;if(!on)return;on=false;const m=mn();if(Math.abs(dx)>60){m.style.transition='';swGo(dx<0?1:-1)}else{m.style.transition='transform .35s cubic-bezier(.2,1.2,.4,1),opacity .3s';m.style.transform='';m.style.opacity='';setTimeout(()=>{m.style.transition='';m.style.transformOrigin=''},380)}},{passive:true});}
+  dx=ddx;if(tab==='food'){mn().style.transform=`translateX(${dx}px)`;return}const dr=dx<0?1:-1;mn().style.transformOrigin=dr>0?'left center':'right center';mn().style.transform=`perspective(1100px) rotateY(${-dr*Math.min(55,Math.abs(dx)*.16)}deg)`;mn().style.opacity=String(1-Math.min(.4,Math.abs(dx)/700))},{passive:true});
+ document.addEventListener('touchend',()=>{if(sx===null)return;sx=null;if(!on)return;on=false;const m=mn();if(Math.abs(dx)>60){m.style.transition='';swGo(dx<0?1:-1,tab==='food'?dx:0)}else{m.style.transition='transform .35s cubic-bezier(.2,1.2,.4,1),opacity .3s';m.style.transform='';m.style.opacity='';setTimeout(()=>{m.style.transition='';m.style.transformOrigin=''},380)}},{passive:true});}
 /* Fenster nach unten wegziehen (nur Info-Fenster, nicht Eingaben) */
 {let el=null,y0=0,dy=0,act=false;
  const closeEl=e=>{if(e.closest('#glPop')){const p=$('glPop');if(p)p.remove()}else if(e.closest('#sheet'))closeSheet()};
@@ -1087,7 +1098,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 15:12</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 15:21</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -1692,7 +1703,7 @@ document.addEventListener('click',e=>{if(lpFired&&Date.now()-lpFired<900){lpFire
  if(act==='newevd'){sel=a.dataset.d;openSheet({k:'events',isNew:true,title:'',date:sel,endDate:'',time:'',end:'',place:'',note:'',cat:'',members:[]});render(true)}
  if(act==='mon'){const [y,m]=month.split('-').map(Number);month=iso(new Date(y,m-1+ +a.dataset.n,1)).slice(0,7);render(true)}
  if(act==='mm'){const [y,m]=mmonth.split('-').map(Number);mmonth=iso(new Date(y,m-1+ +a.dataset.n,1)).slice(0,7);render(true)}
- if(act==='hdate'){const i=hdInfo();if(i.now){try{scrollTo({top:0,behavior:'smooth'})}catch(e){scrollTo(0,0)}return}setTimeout(()=>scrollTo(0,0),200);if(tab==='food'){const t=iso(new Date());swFlip(t>fdate?1:-1,()=>{fdate=t})}else if(tab==='money'){mmonth=iso(new Date()).slice(0,7);render(true)}else if(tab==='cal'){calAuto=true;calStart=iso(new Date());sel=calStart;month=sel.slice(0,7);render(true)}else if(tab==='todo'){todoToday();render(true)}return}
+ if(act==='hdate'){const i=hdInfo();if(i.now){try{scrollTo({top:0,behavior:'smooth'})}catch(e){scrollTo(0,0)}return}setTimeout(()=>scrollTo(0,0),200);if(tab==='food'){const t=iso(new Date());swPush(t>fdate?1:-1,()=>{fdate=t})}else if(tab==='money'){mmonth=iso(new Date()).slice(0,7);render(true)}else if(tab==='cal'){calAuto=true;calStart=iso(new Date());sel=calStart;month=sel.slice(0,7);render(true)}else if(tab==='todo'){todoToday();render(true)}return}
  if(act==='fd'){fdate=addD(fdate,+a.dataset.n);render(true)}
  if(act==='newev')openSheet({k:'events',isNew:true,title:'',date:sel,endDate:'',time:'',end:'',place:'',note:'',cat:'',members:[]});
  if(act==='scan')openSheet({k:'events',isNew:true,scan:true,kind:'frist',title:'',date:sel,endDate:'',time:'',end:'',place:'',note:'',cat:'Behörde / Post',members:[],reminders:[7,3,1],pages:[],sender:'',ref:''});
