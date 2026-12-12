@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "180258054248",
+    "project_id": "dart5-6abbc",
+    "storage_bucket": "dart5-6abbc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:180258054248:android:1430543775b079d8851bdd",
+        "android_client_info": {
+          "package_name": "de.lehner.familienapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDkIgCrigW8ECJKfZ17KHoJf7Hmlpkh9eo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
