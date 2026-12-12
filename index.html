@@ -199,7 +199,7 @@ html[data-theme] body{background:var(--bg)}
 .catp i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}.catp.on{background:var(--cc);color:#fff}.catp.on i{background:#fff!important}
 .catdot{width:32px;height:32px;border-radius:50%;flex:none;border:2px solid var(--line)}.catedit{background:var(--soft);border-radius:16px;padding:12px}
 .hint{background:var(--tom);color:#fff;font-weight:700;font-size:14px;padding:8px 16px;text-align:center}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--mut);min-height:60px}
 nav.tabs button[aria-current=true]{color:var(--ink)}
 nav.tabs button[aria-current=true] svg{background:var(--sun);color:var(--onsun);border-radius:12px}
@@ -456,6 +456,36 @@ main{padding-top:18px!important}
 .ghead{border-bottom:0!important}
 
 .femo{height:64px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:34px;line-height:1;background:var(--soft);border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
+
+/* Chat */
+.cxempty{text-align:center;padding:48px 18px}.cxempty b{display:block;font-size:19px;margin-bottom:6px}.cxempty .meta{max-width:330px;margin:0 auto 16px}.cxlock{font-size:44px;margin-bottom:8px}
+.cxlist{margin:-6px -4px 0}.cxrow{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:10px 4px;text-align:left;font:inherit;color:var(--ink);border-bottom:1px solid var(--line)}
+.cxrm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.cxr1,.cxr2{display:flex;align-items:center;gap:8px;min-width:0}.cxr1 b{flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cxt{font-size:12px;color:var(--mut);flex:none}.cxt.u{color:color-mix(in srgb,var(--hbar) 80%,#000);font-weight:700}
+.cxpre{flex:1;min-width:0;font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cxub{flex:none;min-width:20px;height:20px;border-radius:10px;background:color-mix(in srgb,var(--hbar) 85%,#000);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.cxga{position:relative;width:var(--s);height:var(--s);flex:none;display:block}.cxga .av{position:absolute;margin:0}.cxga .av:first-child{left:0;top:0}.cxga .av:nth-child(2){right:0;bottom:0}
+.cxv{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:color-mix(in srgb,var(--chc) 10%,#efeae2);transform:translateX(100%);transition:transform .26s cubic-bezier(.32,.72,0,1)}.cxv.in{transform:none}
+html.cxon body{overflow:hidden}
+.cxtop{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px 6px;background:var(--hbar);color:#fff}.cxback{border:0;background:none;color:inherit;padding:6px;display:grid;place-items:center}
+.cxtn{flex:1;min-width:0;border:0;background:none;color:inherit;text-align:left;font:inherit;padding:0}.cxtn b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cxtn span{display:block;font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cxmsgs{flex:1;overflow-y:auto;padding:10px 10px 6px;display:flex;flex-direction:column;gap:2px;-webkit-overflow-scrolling:touch}
+.cxm{max-width:min(80%,520px);padding:6px 9px 4px;border-radius:10px;font-size:15px;line-height:1.35;position:relative;word-wrap:break-word;overflow-wrap:anywhere;box-shadow:0 1px .5px rgba(11,20,26,.13)}
+.cxm.ot{align-self:flex-start;background:#fff;color:#111b21}.cxm.me{align-self:flex-end;background:color-mix(in srgb,var(--chc) 24%,#fff);color:#111b21}
+.cxm.f{margin-top:6px}.cxm.ot.f{border-top-left-radius:3px}.cxm.me.f{border-top-right-radius:3px}
+.cxwho{display:block;font-size:12.5px;font-weight:700;margin-bottom:1px}.cxmt{float:right;font-size:11px;color:#667781;margin:6px 0 -2px 10px;white-space:nowrap}
+.cxtk{color:#8696a0;letter-spacing:-3px;margin-right:3px}.cxtk.rd{color:color-mix(in srgb,var(--chc) 75%,#0a84ff)}
+.cxday{align-self:center;margin:10px 0 4px}.cxday span{background:#fff;color:#54656f;font-size:12px;padding:4px 10px;border-radius:8px;box-shadow:0 1px .5px rgba(11,20,26,.13)}
+.cxsys{align-self:center;max-width:90%;text-align:center;background:#fff8d6;color:#54656f;font-size:12.5px;padding:6px 12px;border-radius:8px;margin:6px 0}
+.cxin{display:flex;align-items:flex-end;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:transparent}
+.cxin textarea{flex:1;resize:none;border:0;border-radius:22px;padding:11px 16px;font:inherit;font-size:16px;line-height:1.3;background:#fff;color:#111b21;max-height:140px;box-shadow:0 1px .5px rgba(11,20,26,.13);outline:none}
+.cxsend{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:color-mix(in srgb,var(--chc) 88%,#000);color:#fff;display:grid;place-items:center}
+.cxmod{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,0);display:flex;align-items:flex-end;justify-content:center;transition:background .2s}.cxmod.in{background:rgba(0,0,0,.35)}
+.cxmb{background:var(--card);color:var(--ink);width:min(560px,100%);border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;transform:translateY(100%);transition:transform .26s cubic-bezier(.32,.72,0,1)}.cxmod.in .cxmb{transform:none}
+@media(min-width:620px){.cxmod{align-items:center}.cxmb{border-radius:20px}}
+.cxmb h2{margin:0 0 6px}.cxmb input[type=password],.cxmb input:not([type]){width:100%;box-sizing:border-box}.cxerr{color:var(--tom);font-size:13px;min-height:18px;margin:6px 0 0}
+.cxpick{display:flex;flex-direction:column;gap:4px;margin:8px 0}.cxpi{display:flex;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid var(--line)}.cxpi b{flex:1;min-width:0}
+.cxpi input{display:none}.cxck{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}.cxpi input:checked+.cxck{background:color-mix(in srgb,var(--hbar) 88%,#000);border-color:transparent}.cxpi input:checked+.cxck::after{content:'✓';color:#fff;font-size:14px;font-weight:800}
+.cxprev{margin-top:10px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--chc) 10%,#efeae2);display:flex;flex-direction:column;gap:4px}.cxprev .cxm{font-size:14px}
 </style></head><body>
 <header><div class="wrap"><div class="row" style="gap:12px;align-items:center"><img src="fam-logo-t.png" alt="" width="52" height="52" style="border-radius:14px;flex:none"><div><h1 id="appName">Familien APP</h1><p id="today"></p><button id="hdate" class="hdate" data-act="hdate" aria-label="Datum – antippen für heute"></button></div></div><button id="hpin" class="hpin" data-act="hpin" hidden aria-label="Angepinnte Erinnerungen"></button><span id="hwx" class="hwx" hidden></span><button class="gear" data-act="settings" aria-label="Einstellungen"><svg class="cog" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></div></header>
 <div class="tray" id="trayBox" hidden><div class="wrap" id="tray"></div></div>
@@ -463,6 +493,7 @@ main{padding-top:18px!important}
 <main class="wrap" id="main"></main>
 <p class="status" id="status"></p>
 <nav class="tabs" id="tabs">
+<button data-act="tab" data-t="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 20.5l1.6-5A8.4 8.4 0 1 1 21 11.5z"/></svg>Chat</button>
 <button data-act="tab" data-t="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalender</button>
 <button data-act="tab" data-t="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><path d="M10 6h11M10 12h11M10 18h11"/></svg>To-Do</button>
 <button data-act="tab" data-t="food"><svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 19.6C9.6 16.6 6.6 13.6 6.6 10.2A3.7 3.7 0 0 1 14 8.4a3.7 3.7 0 0 1 7.4 1.8c0 3.4-3 6.4-7.4 9.4z"/><path d="M8.6 12.6H11l1.3-2.6 2 4.6 1.3-2H19.4"/><path d="M1.6 4v5M3.4 4v5M1.6 9h1.8M2.5 9v11"/><path d="M26.4 4c-1.6 1-2 3-2 6h2M26.4 4v16"/></svg>Essen</button>
@@ -566,7 +597,7 @@ function mcats(){const c=S.settings&&S.settings.mcats&&Array.isArray(S.settings.
 function mcColor(n){const c=mcats().find(x=>x.name===n);return c?c.color:(CCOL[n]||'#999')}
 function appName(){return (S.settings&&S.settings.app&&S.settings.app.name)||'Familien APP'}
 const MEALS=['Frühstück','Mittagessen','Abendessen','Snack','Nahrungsergänzung'];
-const S={members:{},events:{},meals:{},lists:{},shop:{},money:{},accounts:{},todos:{},todolists:{},settings:{},archive:{},stores:{},glasses:{},foods:{},comps:{},meds:{}};
+const S={chats:{},cmsg:{},ckeys:{},members:{},events:{},meals:{},lists:{},shop:{},money:{},accounts:{},todos:{},todolists:{},settings:{},archive:{},stores:{},glasses:{},foods:{},comps:{},meds:{}};
 const COLL=Object.keys(S);
 let draftBlobs=[],db=null,tab='cal',sel=iso(new Date()),month=sel.slice(0,7),fdate=sel,mmonth=sel.slice(0,7),curList=null,armed=null,draft=null,draftBlob=null,draftX=[],suppress=0,local=false;
 const $=id=>document.getElementById(id);
@@ -632,6 +663,131 @@ const pnum=v=>{if(typeof v==='number')return v;const t=String(v??'').replace(/[^
 const n0=v=>Math.max(0,Math.round(pnum(v)*10)/10);
 function fuelCat(){const cs=mcats();const f=cs.find(x=>/tank|sprit|benzin|diesel/i.test(x.name))||cs.find(x=>/auto|kfz|fahrzeug/i.test(x.name));if(f)return f.name;const n=cs.map(x=>({...x}));n.push({name:'Tanken',color:'#f2542d'});put('settings','mcats',{list:n});return 'Tanken'}
 
+/* ---------- Chat (Ende-zu-Ende verschlüsselt) ---------- */
+const CX={open:null,dec:{},ck:{},priv:{},busy:{},seen:Date.now(),scrollEnd:true,drafts:{}};
+const cxE=new TextEncoder(),cxD=new TextDecoder();
+const cxB=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)};
+const cxU=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const cxSub=()=>window.crypto&&crypto.subtle;
+async function cxPw(pw,salt){const k=await crypto.subtle.importKey('raw',cxE.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function cxEnc(key,u8){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,u8);return{iv:cxB(iv),ct:cxB(ct)}}
+async function cxDec(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:cxU(o.iv)},key,cxU(o.ct)))}
+const ECP={name:'ECDH',namedCurve:'P-256'};
+async function cxKek(pubJwk,privKey){const pub=await crypto.subtle.importKey('jwk',pubJwk,ECP,false,[]);return crypto.subtle.deriveKey({name:'ECDH',public:pub},privKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function cxWrap(pubJwk,raw){const eph=await crypto.subtle.generateKey(ECP,true,['deriveKey']);const kek=await cxKek(pubJwk,eph.privateKey);const e=await crypto.subtle.exportKey('jwk',eph.publicKey);return{e:{kty:e.kty,crv:e.crv,x:e.x,y:e.y},fp:cxFp(pubJwk),...await cxEnc(kek,raw)}}
+async function cxUnwrap(priv,w){const kek=await cxKek(w.e,priv);return cxDec(kek,w)}
+const cxFp=j=>String((j&&j.x)||'').slice(0,16);
+const cxMe=()=>meNow();
+function cxCfg(){try{return JSON.parse(localStorage.getItem('lehnersChat')||'{}')}catch(e){return {}}}
+function cxSetCfg(o){try{localStorage.setItem('lehnersChat',JSON.stringify({...cxCfg(),...o}))}catch(e){}}
+function cxCol(){const c=cxCfg();return c.mode==='classic'?'#00a884':c.mode==='own'&&/^#[0-9a-f]{6}$/i.test(c.col||'')?c.col:'var(--hbar)'}
+/* Schlüssel der Person auf diesem Handy */
+function cxLocal(mid){try{const o=JSON.parse(localStorage.getItem('lhck_'+mid)||'null');return o&&o.fp&&S.ckeys[mid]&&S.ckeys[mid].fp===o.fp?o:null}catch(e){return null}}
+async function cxPriv(mid){if(CX.priv[mid])return CX.priv[mid];const o=cxLocal(mid);if(!o)return null;const k=await crypto.subtle.importKey('jwk',o.jwk,ECP,false,['deriveKey']);CX.priv[mid]=k;return k}
+async function cxCreateKey(mid,pw){const kp=await crypto.subtle.generateKey(ECP,true,['deriveKey']);const pub=await crypto.subtle.exportKey('jwk',kp.publicKey);const prv=await crypto.subtle.exportKey('jwk',kp.privateKey);const salt=crypto.getRandomValues(new Uint8Array(16));const enc=await cxEnc(await cxPw(pw,salt),cxE.encode(JSON.stringify(prv)));const pj={kty:pub.kty,crv:pub.crv,x:pub.x,y:pub.y},fp=cxFp(pj);
+ put('ckeys',mid,{pub:pj,fp,salt:cxB(salt),...enc});try{localStorage.setItem('lhck_'+mid,JSON.stringify({fp,jwk:prv}))}catch(e){}delete CX.priv[mid];CX.ck={};CX.dec={}}
+async function cxUnlock(mid,pw){const k=S.ckeys[mid];if(!k)return false;try{const raw=await cxDec(await cxPw(pw,cxU(k.salt)),k);const jwk=JSON.parse(cxD.decode(raw));localStorage.setItem('lhck_'+mid,JSON.stringify({fp:k.fp,jwk}));delete CX.priv[mid];CX.ck={};CX.dec={};return true}catch(e){return false}}
+async function cxChangePw(mid,pw){const o=cxLocal(mid);const k=S.ckeys[mid];if(!o||!k)return false;const salt=crypto.getRandomValues(new Uint8Array(16));const enc=await cxEnc(await cxPw(pw,salt),cxE.encode(JSON.stringify(o.jwk)));put('ckeys',mid,{...k,salt:cxB(salt),...enc});return true}
+/* Chat-Schlüssel */
+async function cxChatKey(c){if(CX.ck[c.id])return CX.ck[c.id];const me=cxMe();const w=me&&(c.keys||{})[me];if(!w)return null;const pr=await cxPriv(me);if(!pr)return null;try{const raw=await cxUnwrap(pr,w);const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',true,['encrypt','decrypt']);CX.ck[c.id]=k;return k}catch(e){return null}}
+async function cxShare(c,mid){const k=await cxChatKey(c);const pk=S.ckeys[mid];if(!k||!pk)return;const raw=new Uint8Array(await crypto.subtle.exportKey('raw',k));const cur=S.chats[c.id];if(!cur)return;put('chats',c.id,{...cur,keys:{...(cur.keys||{}),[mid]:await cxWrap(pk.pub,raw)}})}
+/* fehlende Schlüssel automatisch weitergeben (nur beim ersten Mal; neues Passwort braucht Freigabe) */
+async function cxAutoShare(c){const me=cxMe();if(!me||CX.busy['sh'+c.id])return;CX.busy['sh'+c.id]=1;try{for(const mid of c.members||[]){if(mid===me||!S.ckeys[mid])continue;const w=(c.keys||{})[mid];if(!w){await cxShare(S.chats[c.id]||c,mid)}}}finally{CX.busy['sh'+c.id]=0}}
+const cxNeedOk=c=>(c.members||[]).filter(mid=>mid!==cxMe()&&S.ckeys[mid]&&(c.keys||{})[mid]&&c.keys[mid].fp!==S.ckeys[mid].fp);
+/* Chats & Nachrichten */
+const cxMine=()=>{const me=cxMe();return Object.values(S.chats).filter(c=>me&&(c.members||[]).includes(me))};
+const cxMsgs=cid=>Object.values(S.cmsg).filter(m=>m.c===cid).sort((a,b)=>(a.ts||a.t||0)-(b.ts||b.t||0));
+const cxLast=cid=>{let l=null;for(const m of Object.values(S.cmsg))if(m.c===cid&&(!l||(m.ts||0)>(l.ts||0)))l=m;return l};
+const cxUnread=c=>{const me=cxMe(),r=((c.read||{})[me])||0;let n=0;for(const m of Object.values(S.cmsg))if(m.c===c.id&&m.f!==me&&(m.ts||0)>r)n++;return n};
+const cxName=c=>{if(c.name)return c.name;const me=cxMe();const o=(c.members||[]).filter(x=>x!==me);return o.map(x=>(M(x)||{}).name||'?').join(', ')||'Chat'};
+const cxAv=(c,s)=>{const me=cxMe();const o=(c.members||[]).filter(x=>x!==me);if(!c.group&&o.length===1)return av(M(o[0]),s);const a=o.slice(0,2).map(x=>M(x));return `<span class="cxga" style="--s:${s}px">${a.map(m=>av(m,Math.round(s*.68))).join('')}</span>`};
+function cxDecAll(list){const todo=list.filter(m=>!CX.dec[m.id]);if(!todo.length)return;(async()=>{let ch=false;for(const m of todo){if(CX.dec[m.id])continue;const c=S.chats[m.c];if(!c)continue;const k=await cxChatKey(c);if(!k){continue}try{CX.dec[m.id]=JSON.parse(cxD.decode(await cxDec(k,m)));ch=true}catch(e){CX.dec[m.id]={x:'',err:1};ch=true}}if(ch){DV++;renderSoon()}})()}
+const cxTime=ts=>new Date(ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+function cxDay(ts){const d=new Date(ts),t=new Date();const k=x=>x.toDateString();if(k(d)===k(t))return 'Heute';t.setDate(t.getDate()-1);if(k(d)===k(t))return 'Gestern';return d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}
+function cxListTime(ts){const d=new Date(ts),t=new Date();if(d.toDateString()===t.toDateString())return cxTime(ts);const y=new Date();y.setDate(y.getDate()-1);if(d.toDateString()===y.toDateString())return 'Gestern';return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}
+function cxBadge(){const n=cxMine().reduce((s,c)=>s+(cxUnread(c)?1:0),0);const b=$('tabs')&&$('tabs').querySelector('[data-t=chat]');if(!b)return;let bd=b.querySelector('.badge');if(n){if(!bd){bd=document.createElement('span');bd.className='badge';b.appendChild(bd)}bd.textContent=n}else if(bd)bd.remove()}
+/* Übersicht */
+function vChat(){const me=cxMe();
+ if(!me)return `<div class="cxempty"><b>Wer bist du?</b><p class="meta">Damit der Chat weiß, wer schreibt, lege zuerst fest, wer dieses Handy benutzt.</p><button class="btn sun" data-act="whoami">Festlegen</button></div>`;
+ if(!cxSub())return `<div class="cxempty"><b>Chat nicht verfügbar</b><p class="meta">Dieser Browser unterstützt keine Verschlüsselung.</p></div>`;
+ const keyOk=!!cxLocal(me);
+ if(!keyOk)return `<div class="cxempty"><div class="cxlock">🔒</div><b>${S.ckeys[me]?'Chat entsperren':'Chat-Passwort festlegen'}</b><p class="meta">${S.ckeys[me]?'Gib dein Chat-Passwort ein, damit dieses Handy deine Nachrichten lesen kann.':'Deine Chats sind verschlüsselt. Mit dem Passwort kommst du auch auf einem neuen Handy wieder an deine Nachrichten.'}</p><button class="btn sun" data-act="cxpw" data-m="${S.ckeys[me]?'unlock':'create'}">${S.ckeys[me]?'Entsperren':'Passwort festlegen'}</button></div>`;
+ const list=cxMine().map(c=>({c,l:cxLast(c.id)})).sort((a,b)=>((b.l&&b.l.ts)||b.c.ts||0)-((a.l&&a.l.ts)||a.c.ts||0));
+ cxDecAll(list.map(x=>x.l).filter(Boolean));list.forEach(x=>cxAutoShare(x.c));
+ const fab=`<div class="cfab" id="cfab"><div class="cfdim" data-act="fabx"></div><button class="cfi i1" data-act="cxnew" tabindex="-1"><span class="l">Chat starten</span><span class="c"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M12 9v6M9 12h6"/></svg></span></button><button class="cfb" data-act="fab" aria-label="Neu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
+ if(!list.length)return `<div class="cxempty"><div class="cxlock">💬</div><b>Noch keine Chats</b><p class="meta">Tippe unten rechts auf ＋ und dann auf „Chat starten“.</p></div>${fab}`;
+ return `<div class="cxlist">${list.map(({c,l})=>{const d=l&&CX.dec[l.id];const u=cxUnread(c);const who=l&&c.group&&l.f!==me?((M(l.f)||{}).name||'')+': ':'';const pre=!l?'<i>Noch keine Nachrichten</i>':d?(d.err?'<i>🔒 Nachricht</i>':h(who+(d.x||(d.img?'📷 Foto':d.au?'🎤 Sprachnachricht':'')))):'<i>🔒 …</i>';
+  return `<button class="cxrow" data-act="cxopen" data-id="${h(c.id)}">${cxAv(c,50)}<span class="cxrm"><span class="cxr1"><b>${h(cxName(c))}</b><span class="cxt${u?' u':''}">${l?cxListTime(l.ts):''}</span></span><span class="cxr2"><span class="cxpre">${l&&l.f===me?'<span class="cxtk">✓✓</span> ':''}${pre}</span>${u?`<span class="cxub">${u}</span>`:''}</span></span></button>`}).join('')}</div>${fab}`}
+/* Gesprächsansicht */
+function cxOpen(id){CX.open=id;CX.scrollEnd=true;let v=$('chatView');if(!v){v=document.createElement('div');v.id='chatView';v.className='cxv';document.body.appendChild(v)}
+ v.innerHTML=`<div class="cxtop"></div><div class="cxmsgs" id="cxMsgs"></div><div class="cxin"><textarea id="cxTxt" rows="1" placeholder="Nachricht"></textarea><button class="cxsend" data-act="cxsend" aria-label="Senden"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button></div>`;
+ const t=$('cxTxt');t.value=CX.drafts[id]||'';t.addEventListener('input',()=>{CX.drafts[id]=t.value;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'});
+ $('cxMsgs').addEventListener('scroll',e=>{const m=e.target;CX.scrollEnd=m.scrollHeight-m.scrollTop-m.clientHeight<60},{passive:true});
+ document.documentElement.classList.add('cxon');requestAnimationFrame(()=>v.classList.add('in'));cxRender()}
+function cxClose(){const v=$('chatView');CX.open=null;document.documentElement.classList.remove('cxon');if(v){v.classList.remove('in');setTimeout(()=>{if(!CX.open)v.remove()},260)}render(true)}
+function cxRender(){const v=$('chatView');if(!v||!CX.open)return;const c=S.chats[CX.open];if(!c){cxClose();return}const me=cxMe();v.style.setProperty('--chc',cxCol());
+ const o=(c.members||[]).filter(x=>x!==me);
+ v.querySelector('.cxtop').innerHTML=`<button class="cxback" data-act="cxback" aria-label="Zurück"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>${cxAv(c,38)}<button class="cxtn" data-act="cxinfo"><b>${h(cxName(c))}</b><span>${c.group?h(o.map(x=>(M(x)||{}).name||'').join(', ')):'🔒 verschlüsselt'}</span></button>`;
+ const ms=cxMsgs(c.id);cxDecAll(ms);cxAutoShare(c);
+ const hasKey=!!CX.ck[c.id];if(!hasKey)cxChatKey(c).then(k=>{if(k){CX.dec={...CX.dec};renderSoon()}});
+ const need=cxNeedOk(c);let html='';
+ if(!(c.keys||{})[me])html+=`<div class="cxsys">🔒 Warte auf Freigabe – sobald jemand aus dem Chat die App öffnet, kannst du mitlesen.</div>`;
+ need.forEach(mid=>{html+=`<div class="cxsys">🔑 ${h((M(mid)||{}).name||'')} hat ein neues Chat-Passwort. <button class="linkb" data-act="cxok" data-m="${h(mid)}">Zugriff erlauben</button></div>`});
+ let day='';const rd=c.read||{};
+ ms.forEach((m,i)=>{const ts=m.ts||m.t||0;const dy=cxDay(ts);if(dy!==day){day=dy;html+=`<div class="cxday"><span>${dy}</span></div>`}
+  const d=CX.dec[m.id];const mine=m.f===me;const prev=ms[i-1];const first=!prev||prev.f!==m.f||cxDay(prev.ts||0)!==dy;
+  const allRead=mine&&o.length&&o.every(x=>(rd[x]||0)>=ts);
+  const body=d?(d.err?'<i>🔒 Nachricht kann nicht entschlüsselt werden</i>':h(d.x||'').replace(/\n/g,'<br>')):'<i>🔒 …</i>';
+  html+=`<div class="cxm ${mine?'me':'ot'}${first?' f':''}">${!mine&&c.group&&first?`<span class="cxwho" style="color:${h((M(m.f)||{}).color||'#888')}">${h((M(m.f)||{}).name||'')}</span>`:''}<span class="cxtx">${body}</span><span class="cxmt">${cxTime(ts)}${mine?` <span class="cxtk${allRead?' rd':''}">✓✓</span>`:''}</span></div>`});
+ const box=$('cxMsgs');const end=CX.scrollEnd;box.innerHTML=html||'<div class="cxsys">Schreib die erste Nachricht 👋</div>';if(end)box.scrollTop=box.scrollHeight;
+ const last=ms[ms.length-1];if(last&&!document.hidden&&(last.ts||0)>((rd[me])||0)&&last.f!==me){clearTimeout(CX.rt);CX.rt=setTimeout(()=>{const cc=S.chats[c.id];if(cc)put('chats',c.id,{...cc,read:{...(cc.read||{}),[me]:Date.now()}})},400)}}
+async function cxSend(){const c=S.chats[CX.open];const t=$('cxTxt');if(!c||!t)return;const x=t.value.trim();if(!x)return;const me=cxMe();const k=await cxChatKey(c);if(!k){status('Noch kein Schlüssel für diesen Chat – bitte kurz warten.');return}
+ const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);const ts=Date.now();const enc=await cxEnc(k,cxE.encode(JSON.stringify({x})));CX.dec[id]={x};t.value='';CX.drafts[c.id]='';t.style.height='auto';CX.scrollEnd=true;
+ put('cmsg',id,{c:c.id,f:me,ts,...enc});put('chats',c.id,{...S.chats[c.id],ts,read:{...((S.chats[c.id]||{}).read||{}),[me]:ts}});t.focus()}
+async function cxStart(sel){const me=cxMe();const mem=[me,...sel];if(!sel.length)return;
+ if(sel.length===1){const ex=cxMine().find(c=>!c.group&&(c.members||[]).length===2&&c.members.includes(sel[0]));if(ex){cxOpen(ex.id);return}}
+ const all=members().map(m=>m.id);const grp=sel.length>1;const name=grp?(all.every(x=>mem.includes(x))?'Familienchat':''):'';
+ const raw=crypto.getRandomValues(new Uint8Array(32));const keys={};for(const mid of mem){const pk=S.ckeys[mid];if(pk)keys[mid]=await cxWrap(pk.pub,raw)}
+ const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);put('chats',id,{members:mem,group:grp,name,keys,by:me,ts:Date.now(),read:{}});CX.ck[id]=await crypto.subtle.importKey('raw',raw,'AES-GCM',true,['encrypt','decrypt']);cxOpen(id)}
+/* Fenster: Passwort, Chat starten, Gruppeninfo */
+function cxModal(html){let w=$('cxModal');if(!w){w=document.createElement('div');w.id='cxModal';w.className='cxmod';document.body.appendChild(w)}w.innerHTML=`<div class="cxmb">${html}</div>`;requestAnimationFrame(()=>w.classList.add('in'));const f=w.querySelector('input');if(f)setTimeout(()=>f.focus(),120)}
+function cxModalClose(){const w=$('cxModal');if(w){w.classList.remove('in');setTimeout(()=>w.remove(),200)}}
+function cxPwModal(mode,mid){mid=mid||cxMe();const nm=(M(mid)||{}).name||'';
+ const t={create:['Chat-Passwort festlegen',`Für ${h(nm)}. Merk es dir gut – ohne Passwort lassen sich alte Nachrichten auf einem neuen Handy nicht mehr öffnen.`],unlock:['Chat entsperren',`Chat-Passwort von ${h(nm)} eingeben.`],change:['Passwort ändern','Neues Chat-Passwort eingeben.'],reset:['Passwort vergessen?','Du legst ein neues Passwort an. Die anderen im Chat müssen dir danach einmal den Zugriff erlauben, dann siehst du alle Nachrichten wieder.']}[mode];
+ const two=mode!=='unlock';cxModal(`<h2>${t[0]}</h2><p class="note">${t[1]}</p><input type="password" id="cxP1" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="new-password">${two?'<input type="password" id="cxP2" placeholder="Passwort wiederholen" autocomplete="new-password" style="margin-top:8px">':''}<p class="cxerr" id="cxPe"></p>${mode==='unlock'?'<button class="linkb" data-act="cxpw" data-m="reset" style="margin:2px 0 10px">Passwort vergessen?</button>':''}<div class="row sfoot"><button class="btn ghostb" data-act="cxmx">Abbrechen</button><button class="btn sun" data-act="cxpwok" data-m="${mode}" data-mid="${h(mid)}">Speichern</button></div>`)}
+function cxNewModal(){const me=cxMe();const ms=members().filter(m=>m.id!==me);cxModal(`<h2>Chat starten</h2><p class="note">Mit wem möchtest du schreiben?</p><div class="cxpick">${ms.map(m=>`<label class="cxpi">${av(m,40)}<b>${h(m.name)}</b><input type="checkbox" value="${h(m.id)}"><span class="cxck"></span></label>`).join('')||'<p class="meta">Lege zuerst weitere Familienmitglieder an.</p>'}</div><div class="row sfoot"><button class="btn ghostb" data-act="cxmx">Abbrechen</button><button class="btn sun" data-act="cxgo">Chat starten</button></div>`)}
+function cxInfoModal(){const c=S.chats[CX.open];if(!c)return;cxModal(`<h2>${c.group?'Gruppe':'Chat'}</h2>${c.group?`<label class="meta">Name</label><input id="cxGn" value="${h(cxName(c))}" style="margin:4px 0 10px">`:''}<div class="cxpick">${(c.members||[]).map(x=>M(x)).filter(Boolean).map(m=>`<div class="cxpi">${av(m,36)}<b>${h(m.name)}</b>${S.ckeys[m.id]?'<span class="meta">🔒</span>':'<span class="meta">noch kein Passwort</span>'}</div>`).join('')}</div><p class="note">Nachrichten sind Ende-zu-Ende verschlüsselt: Nur die Mitglieder dieses Chats können sie lesen.</p><div class="row sfoot"><button class="btn ghostb" data-act="cxmx">${c.group?'Abbrechen':'Schließen'}</button>${c.group?'<button class="btn sun" data-act="cxgn">Speichern</button>':''}</div>`)}
+/* Einstellungen */
+function chatSettings(){const me=cxMe();const cf=cxCfg();const md=cf.mode||'theme';
+ return ` <h3 class="seth">💬 Chat</h3>
+ <div class="tile" style="margin-top:0"><b>Farbe der Chats</b><div class="segsw" style="margin-top:8px">${[['theme','Wie Farbwelt'],['classic','Klassisch'],['own','Eigene']].map(([k,l])=>`<button class="${md===k?'on':''}" data-act="cxmode" data-v="${k}">${l}</button>`).join('')}</div>${md==='own'?`<div class="row" style="margin-top:10px"><span class="meta sp">Farbe wählen</span><input type="color" id="cxColIn" value="${h(cf.col||'#5b6470')}" style="width:64px;height:40px;padding:2px;flex:none"></div>`:''}<div class="cxprev" style="--chc:${cxCol()}"><span class="cxm ot"><span class="cxtx">Hallo 👋</span></span><span class="cxm me"><span class="cxtx">So sieht dein Chat aus</span></span></div></div>
+ <div class="tile row" style="margin-top:8px"><div class="sp"><b>Chat-Passwort</b><div class="meta">${!me?'Erst festlegen, wer dieses Handy benutzt.':!S.ckeys[me]?'Noch nicht festgelegt.':cxLocal(me)?'Eingerichtet ✓ · auf diesem Handy entsperrt':'Eingerichtet – auf diesem Handy noch gesperrt'}</div></div>${!me?'':!S.ckeys[me]?'<button class="btn ghostb" style="flex:none" data-act="cxpw" data-m="create">Festlegen</button>':cxLocal(me)?'<button class="btn ghostb" style="flex:none" data-act="cxpw" data-m="change">Ändern</button>':'<button class="btn ghostb" style="flex:none" data-act="cxpw" data-m="unlock">Entsperren</button>'}</div>`}
+/* Klicks */
+function chatAct(act,a){
+ if(act==='cxopen'){cxOpen(a.dataset.id);return true}
+ if(act==='cxback'){cxClose();return true}
+ if(act==='cxsend'){cxSend();return true}
+ if(act==='cxinfo'){cxInfoModal();return true}
+ if(act==='cxmx'){cxModalClose();return true}
+ if(act==='cxnew'){const f=$('cfab');if(f)f.classList.remove('open');cxNewModal();return true}
+ if(act==='cxgo'){const sel=[...document.querySelectorAll('#cxModal input[type=checkbox]:checked')].map(x=>x.value);if(!sel.length){status('Bitte mindestens eine Person auswählen.');return true}cxModalClose();cxStart(sel);return true}
+ if(act==='cxgn'){const c=S.chats[CX.open];const n=($('cxGn')||{}).value||'';if(c)put('chats',c.id,{...c,name:n.trim().slice(0,40)});cxModalClose();return true}
+ if(act==='cxpw'){cxPwModal(a.dataset.m);return true}
+ if(act==='cxpwok'){const m=a.dataset.m,mid=a.dataset.mid;const p1=($('cxP1')||{}).value||'',p2=($('cxP2')||{}).value;const er=t=>{$('cxPe').textContent=t};
+  if(p1.length<6){er('Mindestens 6 Zeichen.');return true}if(p2!==undefined&&p1!==p2){er('Die Passwörter sind nicht gleich.');return true}a.disabled=true;a.textContent='…';
+  (async()=>{let ok=true;if(m==='unlock')ok=await cxUnlock(mid,p1);else if(m==='change')ok=await cxChangePw(mid,p1);else await cxCreateKey(mid,p1);
+   if(!ok){a.disabled=false;a.textContent='Speichern';er(m==='unlock'?'Passwort falsch.':'Hat nicht geklappt.');return}cxModalClose();status(m==='change'?'Passwort geändert.':'Chat ist bereit 🔒');render(true)})();return true}
+ if(act==='cxok'){const c=S.chats[CX.open];if(c)cxShare(c,a.dataset.m);return true}
+ if(act==='cxmode'){cxSetCfg({mode:a.dataset.v});render(true);return true}
+ return false}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='cxColIn'){cxSetCfg({mode:'own',col:e.target.value});render(true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='cxP1'||e.key==='Enter'&&e.target&&e.target.id==='cxP2'){const b=document.querySelector('#cxModal [data-act=cxpwok]');if(b)b.click()}});
+/* neue Nachrichten melden, solange die App offen ist */
+let cxKnown=null;function cxNotify(){const me=cxMe();if(!me)return;const ids=new Set(Object.keys(S.cmsg));if(cxKnown===null){cxKnown=ids;return}
+ for(const id of ids){if(cxKnown.has(id))continue;const m=S.cmsg[id];if(!m||m.f===me||(m.ts||0)<CX.seen)continue;const c=S.chats[m.c];if(!c||!(c.members||[]).includes(me))continue;if(CX.open===c.id&&!document.hidden)continue;
+  (async()=>{const k=await cxChatKey(c);let x='Neue Nachricht';if(k){try{const d=JSON.parse(cxD.decode(await cxDec(k,m)));x=d.x||x}catch(e){}}const t=(c.group?cxName(c)+' · ':'')+((M(m.f)||{}).name||'');try{if(window.LHApp&&LHApp.notify)LHApp.notify(t,x,'cx'+c.id);else if('Notification' in window&&Notification.permission==='granted')new Notification(t,{body:x,tag:'cx'+c.id})}catch(e){}})()}
+ cxKnown=ids}
+
 /* ---------- Rendern ---------- */
 function render(force){{const tf=document.getElementById('tdForm');if(tf){const g=id=>(document.getElementById(id)||{}).value;todoF={...todoF,txt:g('tdTxt')||'',time:g('tdTime')||'',link:g('tdLink')||'',first:g('tdFirst')||''}}}if(rq){cancelAnimationFrame(rq);rq=0}
 {const n=appName();if($('appName').textContent!==n)$('appName').textContent=n;if(document.title!==n)document.title=n}
@@ -642,7 +798,7 @@ function render(force){{const tf=document.getElementById('tdForm');if(tf){const 
  for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.t===tab);{const tb=$('trayBox');if(tb&&tb.hidden===trayOpen)tb.hidden=!trayOpen;const g=document.querySelector('header .gear');if(g)g.classList.toggle('on',tab==='fam')}
  pinHead();{const n=todayOpen();const cb=$('tabs').querySelector('[data-t=cal]');let bd=cb.querySelector('.badge');if(n){if(!bd){bd=document.createElement('span');bd.className='badge';cb.appendChild(bd)}bd.textContent=n}else if(bd)bd.remove()}
  const ae=document.activeElement;if(!force&&ae&&$('main').contains(ae)&&ae.matches('input:not([type=checkbox]):not([type=file]),textarea')){pending=true;return}
- checkHandoffs();pending=false;$('main').innerHTML=({cal:vCal,todo:vTodo,food:vFood,shop:vShop,money:vMoney,fam:vFam})[tab]();if(tab==='fam')setFold();pinSync();
+ checkHandoffs();pending=false;$('main').innerHTML=({chat:vChat,cal:vCal,todo:vTodo,food:vFood,shop:vShop,money:vMoney,fam:vFam})[tab]();if(tab==='fam')setFold();pinSync();cxBadge();cxNotify();if(CX.open)cxRender();
 }
 function hdInfo(){const td=iso(new Date());
  if(tab==='money'){const [y,m]=mmonth.split('-').map(Number);const d=new Date(y,m-1,1);const nw=mmonth===td.slice(0,7);return {s:String(y),b:d.toLocaleDateString('de-DE',{month:'short'}).replace('.',''),now:nw,key:mmonth,l:nw?hdLong(td):d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}}
@@ -1066,6 +1222,8 @@ if(window.LHApp){(function(){let cur=null;
  let pr=null;N.requestPermission=()=>new Promise(r=>{pr=r;try{LHApp.askNotif()}catch(e){r('denied')}});window.__lhPerm=v=>{if(pr){pr(v);pr=null}};
  window.Notification=N;try{ServiceWorkerRegistration.prototype.showNotification=function(t,o){N(t,o);return Promise.resolve()}}catch(e){}
  window.lvBack=()=>{const gp=document.querySelectorAll('.glpop');if(gp.length){gp[gp.length-1].remove();return true}
+  if($('cxModal')){cxModalClose();return true}
+  if(CX.open){cxClose();return true}
   if(draft){if(draft.k==='fooddb'||draft.k==='meddb')closeSheet();return true}
   if(tab==='fam'){tab=prevTab||'cal';render(true);scrollTo(0,0);return true}
   if(tab!=='cal'){tab='cal';render(true);scrollTo(0,0);return true}
@@ -1074,7 +1232,7 @@ if(window.LHApp){(function(){let cur=null;
  window.__lhBar=bar;setTimeout(bar,400);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(bar,300)})})()}
 
 /* Einstellungen: aufklappbare Bereiche, nach 10 Minuten wieder zu */
-const SFI={fam:['#0a84ff','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'],
+const SFI={chat:['#34c759','<path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 20.5l1.6-5A8.4 8.4 0 1 1 21 11.5z"/>'],fam:['#0a84ff','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'],
  design:['#af52de','<circle cx="13.5" cy="6.5" r="1.3"/><circle cx="17.5" cy="10.5" r="1.3"/><circle cx="8.5" cy="7.5" r="1.3"/><circle cx="6.5" cy="12.5" r="1.3"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.56C22 6.04 17.5 2 12 2z"/>'],
  kal:['#ff3b30','<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'],
  kasse:['#ff9500','<path d="M4 10h12M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/>'],
@@ -1084,7 +1242,7 @@ const SFI={fam:['#0a84ff','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
  sync:['#5856d6','<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>'],
  ki:['#ff2d55','<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.13 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0z"/>'],
  backup:['#a2845e','<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>']};
-const SFOLD=[['allg','Allgemein',['a:whoami','q:.set-notify','h:App-Version']],['design','Aussehen & Design',['h:Farbwelt','q:.set-hdr','a:traytog']],['fam','Familie',['h:Familie & Magnete']],['kal','Kalender',['a:catcfg']],['essen','Essen & Trinken',['a:fooddb','a:meddb','a:newglass']],['einkauf','Einkauf',['a:storecfg']],['kasse','Kasse',['a:mccfg']],['sync','Daten, Sync & Sicherung',['h:Daten & Sync','h:Datensicherung']],['ki','KI-Auswertung',['h:KI-Auswertung']]];
+const SFOLD=[['allg','Allgemein',['a:whoami','q:.set-notify','h:App-Version']],['design','Aussehen & Design',['h:Farbwelt','q:.set-hdr','a:traytog']],['fam','Familie',['h:Familie & Magnete']],['chat','Chat',['h:Chat']],['kal','Kalender',['a:catcfg']],['essen','Essen & Trinken',['a:fooddb','a:meddb','a:newglass']],['einkauf','Einkauf',['a:storecfg']],['kasse','Kasse',['a:mccfg']],['sync','Daten, Sync & Sicherung',['h:Daten & Sync','h:Datensicherung']],['ki','KI-Auswertung',['h:KI-Auswertung']]];
 const SF_MS=600000;let sfOpen=new Set(),sfLast=Date.now();
 const ARR='<span class="sfc"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></span>';
 function setFold(){const mn=$('main');if(!mn)return;if(Date.now()-sfLast>SF_MS)sfOpen.clear();sfLast=Date.now();
@@ -1105,6 +1263,7 @@ function vFam(){
  <div class="tile row" style="margin-top:12px">${meNow()?av(M(meNow()),40):''}<div class="sp"><b>Auf diesem Handy bin ich: ${h(meNow()?M(meNow()).name:'noch nicht festgelegt')}</b><div class="meta">Wird beim Abhaken von Aufgaben angezeigt.</div></div><button class="btn ghostb" style="flex:none" data-act="whoami">Ändern</button></div>
  <div class="tile row" style="margin-top:8px"><div class="sp"><b>Magnetleiste anzeigen</b></div><button class="tgl${trayOpen?' on':''}" data-act="traytog" role="switch" aria-checked="${trayOpen}" aria-label="Magnetleiste anzeigen"><i></i></button></div>
  <h3 class="seth">🎨 Farbwelt</h3><div class="thg">${THEMES.map(t=>`<button class="thc${curTheme()===t.id?' on':''}" data-act="settheme" data-v="${t.id}" style="background:${t.bg}"><span class="thh" style="background:url(rk-l.png) left top/auto 260% no-repeat,${t.hbar}"><i style="background:${t.acc}"></i><i style="background:${t.dk}"></i></span><span class="thb"><i style="background:${t.acc}"></i><i style="background:${t.soft}"></i><i style="background:${t.soft}"></i></span><b style="color:${t.ink}">${t.id} · ${h(t.name)}${curTheme()===t.id?' ✓':''}</b></button>`).join('')}</div>
+${chatSettings()}
  <h3 class="seth">⚙️ Allgemein</h3>
  <div class="tile set-hdr" style="margin-top:0"><b>Obere Leiste</b><div class="segsw" style="margin-top:8px">${[['dyn','Dynamisch'],['fix','Fest']].map(([k,l])=>`<button class="${hdrMode()===k?'on':''}" data-act="sethdr" data-v="${k}">${l}</button>`).join('')}</div></div>
  <div class="tile row set-notify" style="margin-top:8px"><div class="sp"><b>Benachrichtigungen</b><div class="meta">Für „Jetzt bist du dran“ bei verknüpften Aufgaben.</div></div>${'Notification' in window&&Notification.permission==='granted'?'<span class="meta" style="font-weight:800;color:var(--ok)">aktiv ✓</span>':'<button class="btn ghostb" style="flex:none" data-act="notifyon">Erlauben</button>'}</div>
@@ -1120,7 +1279,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 23:10</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 23:30</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -1679,7 +1838,7 @@ function shopEdit(id){const it=S.shop[id];if(!it)return;const q=gQty(it.text);co
 function qtyFmt(n){return String(Math.round(n*100)/100).replace('.',',')}
 document.addEventListener('click',e=>{if(lpFired&&Date.now()-lpFired<900){lpFired=0;e.preventDefault();e.stopPropagation();return}if(e.target.matches&&e.target.matches('.tpick')){e.preventDefault();openTP(e.target);return}if(Date.now()-suppress<350&&e.target.closest('[data-mag]'))return;
  const dz=e.target.closest('[data-drop]');if(armed&&dz&&!e.target.closest('[data-act=unassign]')&&!(dz.dataset.drop==='sheet'&&e.target.closest('[data-act=pick]'))){e.preventDefault();assign(dz.dataset.drop,armed);return}
- const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,id=a.dataset.id;if(act==='synback'){if(window.DLSA)DLSA.setCode(a.dataset.c);return}
+ const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,id=a.dataset.id;if(act&&act.startsWith('cx')&&chatAct(act,a))return;if(act==='synback'){if(window.DLSA)DLSA.setCode(a.dataset.c);return}
  if(act==='bg'&&e.target===a&&draft&&(draft.k==='fooddb'||draft.k==='meddb'))closeSheet();
  if(act==='tab'){if(a.dataset.t==='fam'&&tab!=='fam')prevTab=tab;if(a.dataset.t==='todo')todoToday();tab=a.dataset.t;armed=null;render(true);scrollTo(0,0)}
  if(act==='sel'){sel=a.dataset.d;if(sel.slice(0,7)!==month)month=sel.slice(0,7);render(true)}
