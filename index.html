@@ -415,7 +415,7 @@ html body header .wrap::before{background-position:left calc(-24px*var(--hp))!im
 html body header .wrap>.row>img{width:calc(78px - 40px*var(--hp))!important;height:calc(78px - 40px*var(--hp))!important;border-radius:calc(16px - 6px*var(--hp))!important}
 html body header .wrap>.row>div{height:calc(80px - 40px*var(--hp))!important}
 html body header .hwx{grid-row:1/3!important;align-self:center!important;transform:translateY(calc(-20px*(1 - var(--hp))))}
-html body header .gear{grid-row:1/3!important;grid-column:3!important;align-self:center!important;transform:translateY(calc(20px*(1 - var(--hp)))) scale(calc(1 - .35*var(--hp)));opacity:calc(1 - var(--hp))}
+html body header .gear{grid-row:1/3!important;grid-column:3!important;align-self:center!important;transform:translateY(calc(20px*(1 - var(--hp)))) scale(calc(1 - .6*var(--hp)));opacity:max(0,calc(1 - 2*var(--hp)))}
 html body header.hsm .gear{pointer-events:none}
 html body header .h10a{font-size:calc(13px - 2px*var(--hp))}html body header .h10b{font-size:calc((20px - 4px*var(--hp))*var(--hf,1))}
 /* Vitamin-Info: angetipptes Vitamin hervorheben */
@@ -631,9 +631,9 @@ function hdInfo(){const td=iso(new Date());
  const dd=pd(d);return {s:dd.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','').slice(0,2).toUpperCase(),b:String(dd.getDate()),now:d===td,key:d,l:hdLong(d)}}
 function hdLong(d){const dd=pd(d);return dd.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','').slice(0,2)+' '+dd.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}
 function hdrMode(){try{return localStorage.getItem('lehnersHdr')==='fix'?'fix':'dyn'}catch(e){return 'dyn'}}
-{let hsm=false,anc=0,lock=0,hp=0,raf=0;const setH=on=>{const hd=document.querySelector('header');if(!hd)return;hsm=on;hd.classList.toggle('hsm',on);lock=Date.now()+560;
-  const from=hp,to=on?1:0,t0=performance.now(),D=Math.max(260,560*Math.abs((on?1:0)-hp));cancelAnimationFrame(raf);
-  const step=t=>{const k=Math.min(1,(t-t0)/D);const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;hp=from+(to-from)*e;hd.style.setProperty('--hp',hp.toFixed(3));if(k<1)raf=requestAnimationFrame(step);else{anc=scrollY;hdFit();if(typeof hdrH==='function')hdrH()}};raf=requestAnimationFrame(step)};
+{let hsm=false,anc=0,lock=0,hp=0,raf=0;const setH=on=>{const hd=document.querySelector('header');if(!hd)return;hsm=on;hd.classList.toggle('hsm',on);lock=Date.now()+340;
+  const from=hp,to=on?1:0,t0=performance.now(),D=280;cancelAnimationFrame(raf);
+  const step=t=>{const k=Math.min(1,(t-t0)/D);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;hp=from+(to-from)*e;hd.style.setProperty('--hp',hp.toFixed(3));if(k<1)raf=requestAnimationFrame(step);else{anc=scrollY;hdFit();if(typeof hdrH==='function')hdrH()}};raf=requestAnimationFrame(step)};
  window.__hdrReset=()=>{if(hsm)setH(false)};
  addEventListener('scroll',()=>{const y=scrollY;if(hdrMode()==='fix'){if(hsm)setH(false);return}if(Date.now()<lock)return;
   if(!hsm){if(y>90&&y-anc>24)setH(true);else if(y<anc)anc=y}else{if(y<20||anc-y>36)setH(false);else if(y>anc)anc=y}},{passive:true})}
@@ -1087,7 +1087,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 15:03</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 15:06</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
