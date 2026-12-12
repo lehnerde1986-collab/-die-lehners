@@ -6,30 +6,30 @@
  "scope": "./",
  "display": "standalone",
  "orientation": "any",
- "background_color": "#F1EFE8",
+ "background_color": "#FFFFFF",
  "theme_color": "#ffffff",
  "lang": "de",
  "icons": [
   {
-   "src": "herz-192.png",
+   "src": "fam-192.png",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "herz-512.png",
+   "src": "fam-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "herz-m192.png",
+   "src": "fam-m192.png",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "maskable"
   },
   {
-   "src": "herz-m512.png",
+   "src": "fam-m512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
@@ -42,7 +42,7 @@
    "url": "./#todo",
    "icons": [
     {
-     "src": "herz-192.png",
+     "src": "fam-192.png",
      "sizes": "192x192",
      "type": "image/png"
     }
@@ -54,7 +54,7 @@
    "url": "./#kalender",
    "icons": [
     {
-     "src": "herz-192.png",
+     "src": "fam-192.png",
      "sizes": "192x192",
      "type": "image/png"
     }
