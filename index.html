@@ -949,8 +949,25 @@ function vMoney(){
 }
 const THEMES=[{id:'1',name:'Salbei & Creme',hdr:'#7fa88f',acc:'#4b765d',dk:'#3d6b51',bg:'#f6f4ee',soft:'#e3e0d6',ink:'#2b2b2b'},{id:'2',name:'Petrol & Pfirsich',hdr:'#1f7a8c',acc:'#1f7a8c',dk:'#0f4c58',bg:'#f3f7f9',soft:'#dde6ea',ink:'#1d2a30'},{id:'3',name:'Lavendel & Minze',hdr:'#6f62d2',acc:'#6456c6',dk:'#4b3fae',bg:'#f7f6fc',soft:'#e4e1f0',ink:'#25213a'},{id:'4',name:'Koralle & Marine',hdr:'#ef7f61',acc:'#ef7f61',dk:'#2c3550',bg:'#fff7f2',soft:'#efe2da',ink:'#2b2422'},{id:'5',name:'Mitternacht & Mint',hdr:'#1f2636',acc:'#3ecf9a',dk:'#3ecf9a',bg:'#161b26',soft:'#2f394d',ink:'#eef0f6'},{id:'6',name:'Taubenblau hell',hdr:'#ffffff',acc:'#3f6d96',dk:'#3f6d96',bg:'#f4f7fa',soft:'#e2e8ef',ink:'#1f2b3a'},{id:'7',name:'Sand & Terrakotta',hdr:'#e9dccb',acc:'#ad512b',dk:'#ad512b',bg:'#faf6f0',soft:'#e8ddcf',ink:'#2e2620'},{id:'8',name:'Himmel & Sonne',hdr:'#5aa9e6',acc:'#ffc93c',dk:'#1f5f99',bg:'#f2f8fd',soft:'#d8e6f1',ink:'#1b2b3a'},{id:'9',name:'Rosé & Pflaume',hdr:'#f3d6e2',acc:'#9c4f7c',dk:'#9c4f7c',bg:'#fbf5f7',soft:'#ecdbe3',ink:'#2e1f28'},{id:'10',name:'Ozean dunkel',hdr:'#132a46',acc:'#5cc8ff',dk:'#5cc8ff',bg:'#0e1a2b',soft:'#24364f',ink:'#eaf2fb'},{id:'11',name:'Pistazie & Grau',hdr:'#ffffff',acc:'#8db255',dk:'#4e5b45',bg:'#f6f8f3',soft:'#dfe5d6',ink:'#252b22'},{id:'12',name:'Graphit & Orange',hdr:'#2a2a31',acc:'#ff7a29',dk:'#ff7a29',bg:'#f5f5f6',soft:'#e0e0e3',ink:'#1d1d22'}];
 function curTheme(){try{return localStorage.getItem('lehnersTheme')||'6'}catch(e){return '6'}}
-function applyTheme(){const t=curTheme();document.documentElement.dataset.theme=t;const th=THEMES.find(x=>x.id===t);const m=document.querySelector('meta[name=theme-color]');if(m&&th)m.setAttribute('content',th.hdr)}
+function applyTheme(){const t=curTheme();document.documentElement.dataset.theme=t;const th=THEMES.find(x=>x.id===t);const m=document.querySelector('meta[name=theme-color]');if(m&&th)m.setAttribute('content',th.hdr);if(window.__lhBar)setTimeout(window.__lhBar,60)}
 setTimeout(applyTheme,0);
+/* Android-App (Hülle): Spracheingabe, Benachrichtigungen, Zurück-Taste, Statusleiste */
+if(window.LHApp){(function(){let cur=null;
+ class LSR{constructor(){this.lang='de-DE'}start(){cur=this;try{this.onstart&&this.onstart()}catch(e){}try{LHApp.listen(this.lang||'de-DE')}catch(e){window.__lhSpeech('','not-allowed')}}stop(){}abort(){}}
+ window.SpeechRecognition=window.webkitSpeechRecognition=LSR;
+ window.__lhSpeech=(t,err)=>{const r=cur;cur=null;if(!r)return;try{if(err){r.onerror&&r.onerror({error:err})}else{const res=[{transcript:String(t||''),confidence:1}];res.isFinal=true;r.onresult&&r.onresult({results:[res],resultIndex:0})}}catch(e){}try{r.onend&&r.onend()}catch(e){}};
+ const N=function(title,o){o=o||{};try{LHApp.notify(String(title||''),String(o.body||''),String(o.tag||''))}catch(e){}};
+ Object.defineProperty(N,'permission',{get:()=>{try{return LHApp.notifPerm()}catch(e){return 'default'}}});
+ let pr=null;N.requestPermission=()=>new Promise(r=>{pr=r;try{LHApp.askNotif()}catch(e){r('denied')}});window.__lhPerm=v=>{if(pr){pr(v);pr=null}};
+ window.Notification=N;try{ServiceWorkerRegistration.prototype.showNotification=function(t,o){N(t,o);return Promise.resolve()}}catch(e){}
+ window.lvBack=()=>{const gp=document.querySelectorAll('.glpop');if(gp.length){gp[gp.length-1].remove();return true}
+  if(draft){if(draft.k==='fooddb'||draft.k==='meddb')closeSheet();return true}
+  if(tab==='fam'){tab=prevTab||'cal';render(true);scrollTo(0,0);return true}
+  if(tab!=='cal'){tab='cal';render(true);scrollTo(0,0);return true}
+  return false};
+ const bar=()=>{try{const hd=document.querySelector('header');if(hd)LHApp.setBar(getComputedStyle(hd).backgroundColor)}catch(e){}};
+ window.__lhBar=bar;setTimeout(bar,400);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(bar,300)})})()}
+
 function vFam(){
  const ms=members();const cc=cats(),mc=mcats();const dots=l=>l.slice(0,7).map(c=>`<i style="background:${h(c.color)}"></i>`).join('');
  return `<div class="row" style="margin-bottom:6px"><button class="icon" data-act="settings" aria-label="Zurück">‹</button><div class="sp"><h2 style="margin:0">Einstellungen</h2><div class="meta">Alles, was man einstellen kann – an einem Ort.</div></div></div>
@@ -976,7 +993,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 11:03</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 11:14</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }

@@ -1,0 +1,252 @@
+package de.lehner.familienapp;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.speech.RecognizerIntent;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.util.ArrayList;
+
+public class MainActivity extends Activity {
+    static final String HOME = "https://lehnerde1986-collab.github.io/-die-lehners/";
+    static final String HOST = "lehnerde1986-collab.github.io";
+    static final String PATH = "/-die-lehners";
+    static final String CH = "erinnerungen";
+    static final int REQ_FILE = 11, REQ_CAM = 12, REQ_SPEECH = 13, REQ_NOTIF = 14;
+
+    WebView web;
+    ValueCallback<Uri[]> fileCb;
+    Uri camUri;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        makeChannel();
+        web = new WebView(this);
+        web.setBackgroundColor(Color.WHITE);
+        setContentView(web);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setSupportMultipleWindows(false);
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setUserAgentString(s.getUserAgentString() + " FamilienApp/" + version());
+        web.addJavascriptInterface(new Bridge(), "LHApp");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                String p = u.getPath() == null ? "" : u.getPath();
+                if ("https".equals(u.getScheme()) && HOST.equals(u.getHost()) && p.startsWith(PATH)) return false;
+                openExternal(u.toString());
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                boolean images = true;
+                for (String t : p.getAcceptTypes()) if (t != null && t.length() > 0 && !t.startsWith("image")) images = false;
+                if (images && p.isCaptureEnabled() && openCamera()) return true;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType(images ? "image/*" : "*/*");
+                if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                try { startActivityForResult(Intent.createChooser(i, images ? "Foto wählen" : "Datei wählen"), REQ_FILE); }
+                catch (ActivityNotFoundException e) { fileCb = null; return false; }
+                return true;
+            }
+        });
+        if (b != null) web.restoreState(b); else web.loadUrl(HOME);
+    }
+
+    boolean openCamera() {
+        try {
+            File dir = new File(getCacheDir(), "cam");
+            dir.mkdirs();
+            File f = new File(dir, "foto_" + System.currentTimeMillis() + ".jpg");
+            camUri = FileProvider.getUriForFile(this, "de.lehner.familienapp.files", f);
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            i.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+            i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(i, REQ_CAM);
+            return true;
+        } catch (Exception e) {
+            camUri = null;
+            return false;
+        }
+    }
+
+    String version() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "1"; }
+    }
+
+    void openExternal(String url) {
+        try {
+            Intent i = url.startsWith("intent:") ? Intent.parseUri(url, Intent.URI_INTENT_SCHEME) : new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "Konnte den Link nicht öffnen", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
+
+    void makeChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel c = new NotificationChannel(CH, "Erinnerungen", NotificationManager.IMPORTANCE_HIGH);
+            c.enableVibration(true);
+            ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(c);
+        }
+    }
+
+    boolean notifAllowed() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false;
+        return ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).areNotificationsEnabled();
+    }
+
+    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
+
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("(window.lvBack&&window.lvBack())?1:0", r -> {
+            if ("1".equals(r)) return;
+            if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == REQ_NOTIF) js("window.__lhPerm&&window.__lhPerm('" + (notifAllowed() ? "granted" : "denied") + "')");
+        else super.onRequestPermissionsResult(req, perms, res);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == REQ_CAM && fileCb != null) {
+            fileCb.onReceiveValue(res == RESULT_OK && camUri != null ? new Uri[]{camUri} : null);
+            fileCb = null;
+            return;
+        }
+        if (req == REQ_FILE && fileCb != null) {
+            Uri[] out = null;
+            if (res == RESULT_OK && data != null) {
+                ClipData cd = data.getClipData();
+                if (cd != null && cd.getItemCount() > 0) {
+                    ArrayList<Uri> l = new ArrayList<>();
+                    for (int i = 0; i < cd.getItemCount(); i++) l.add(cd.getItemAt(i).getUri());
+                    out = l.toArray(new Uri[0]);
+                } else if (data.getData() != null) out = new Uri[]{data.getData()};
+            }
+            fileCb.onReceiveValue(out);
+            fileCb = null;
+            return;
+        }
+        if (req == REQ_SPEECH) {
+            String t = "";
+            if (res == RESULT_OK && data != null) {
+                ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                if (r != null && !r.isEmpty()) t = r.get(0);
+            }
+            if (t.length() > 0) js("window.__lhSpeech&&window.__lhSpeech(" + JSONObject.quote(t) + ")");
+            else js("window.__lhSpeech&&window.__lhSpeech('','no-speech')");
+            return;
+        }
+        super.onActivityResult(req, res, data);
+    }
+
+    class Bridge {
+        @JavascriptInterface public String version() { return MainActivity.this.version(); }
+        @JavascriptInterface public void openUrl(String url) { runOnUiThread(() -> openExternal(url)); }
+
+        @JavascriptInterface public void listen(String lang) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang == null || lang.isEmpty() ? "de-DE" : lang);
+                i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Sprich jetzt …");
+                try { startActivityForResult(i, REQ_SPEECH); }
+                catch (ActivityNotFoundException e) { js("window.__lhSpeech&&window.__lhSpeech('','service-not-allowed')"); }
+            });
+        }
+
+        @JavascriptInterface public String notifPerm() { return notifAllowed() ? "granted" : "default"; }
+
+        @JavascriptInterface public void askNotif() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+                else js("window.__lhPerm&&window.__lhPerm('" + (notifAllowed() ? "granted" : "denied") + "')");
+            });
+        }
+
+        @JavascriptInterface public void notify(String title, String body, String tag) {
+            if (!notifAllowed()) return;
+            Intent open = new Intent(MainActivity.this, MainActivity.class);
+            open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pi = PendingIntent.getActivity(MainActivity.this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(MainActivity.this, CH) : new Notification.Builder(MainActivity.this);
+            nb.setSmallIcon(R.drawable.ic_stat).setContentTitle(title).setContentText(body)
+              .setStyle(new Notification.BigTextStyle().bigText(body)).setAutoCancel(true).setContentIntent(pi);
+            int id = (tag == null || tag.isEmpty()) ? (int) (System.currentTimeMillis() & 0xfffffff) : tag.hashCode();
+            ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(id, nb.build());
+        }
+
+        @JavascriptInterface public void setBar(String css) {
+            runOnUiThread(() -> {
+                try {
+                    int c;
+                    String v = css == null ? "" : css.trim();
+                    if (v.startsWith("rgb")) {
+                        String[] p = v.substring(v.indexOf('(') + 1, v.indexOf(')')).split(",");
+                        if (p.length >= 4 && Float.parseFloat(p[3].trim()) < 0.5f) return;
+                        c = Color.rgb(Math.round(Float.parseFloat(p[0].trim())), Math.round(Float.parseFloat(p[1].trim())), Math.round(Float.parseFloat(p[2].trim())));
+                    } else c = Color.parseColor(v);
+                    getWindow().setStatusBarColor(c);
+                    getWindow().setNavigationBarColor(c);
+                    double lum = (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) / 255.0;
+                    View d = getWindow().getDecorView();
+                    int f = d.getSystemUiVisibility();
+                    if (lum > 0.6) f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    else f &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                    d.setSystemUiVisibility(f);
+                } catch (Exception ignored) {}
+            });
+        }
+    }
+}
