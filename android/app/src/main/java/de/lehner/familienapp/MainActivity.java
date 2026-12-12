@@ -19,6 +19,13 @@ import android.provider.MediaStore;
 import android.speech.RecognizerIntent;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.content.ContentValues;
+import android.content.SharedPreferences;
+import android.os.Environment;
+import android.util.Base64;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -39,7 +46,12 @@ public class MainActivity extends Activity {
     static final String HOST = "lehnerde1986-collab.github.io";
     static final String PATH = "/-die-lehners";
     static final String CH = "erinnerungen";
-    static final int REQ_FILE = 11, REQ_CAM = 12, REQ_SPEECH = 13, REQ_NOTIF = 14;
+    static final int REQ_FILE = 11, REQ_CAM = 12, REQ_SPEECH = 13, REQ_NOTIF = 14, REQ_MIC = 15;
+    static volatile boolean resumed = false;
+    static volatile String openChat = "";
+    PermissionRequest micReq;
+    String pendingOpen;
+    boolean loaded = false;
 
     WebView web;
     ValueCallback<Uri[]> fileCb;
@@ -49,6 +61,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         makeChannel();
+        Push.makeChannel(this);
+        Push.fetchToken(this);
+        pendingOpen = getIntent() != null ? getIntent().getStringExtra("open") : null;
         web = new WebView(this);
         web.setBackgroundColor(Color.WHITE);
         setContentView(web);
@@ -71,8 +86,27 @@ public class MainActivity extends Activity {
                 openExternal(u.toString());
                 return true;
             }
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                loaded = true;
+                deliverOpen();
+            }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest r) {
+                runOnUiThread(() -> {
+                    boolean audio = false;
+                    for (String res : r.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) audio = true;
+                    if (!audio) { r.deny(); return; }
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                    } else {
+                        micReq = r;
+                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+                    }
+                });
+            }
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
@@ -138,8 +172,22 @@ public class MainActivity extends Activity {
         return ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).areNotificationsEnabled();
     }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); resumed = true; web.onResume(); js("window.__lhResume&&window.__lhResume()"); }
+    @Override protected void onPause() { resumed = false; web.onPause(); super.onPause(); }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String o = i != null ? i.getStringExtra("open") : null;
+        if (o != null) { pendingOpen = o; deliverOpen(); }
+    }
+
+    void deliverOpen() {
+        if (!loaded || pendingOpen == null) return;
+        final String o = pendingOpen;
+        pendingOpen = null;
+        web.postDelayed(() -> web.evaluateJavascript("(function t(n){if(window.lhOpen){lhOpen(" + JSONObject.quote(o) + ")}else if(n<40)setTimeout(function(){t(n+1)},250)})(0)", null), 400);
+    }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
 
     @Override
@@ -152,6 +200,14 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == REQ_MIC) {
+            if (micReq != null) {
+                if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) micReq.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                else micReq.deny();
+                micReq = null;
+            }
+            return;
+        }
         if (req == REQ_NOTIF) js("window.__lhPerm&&window.__lhPerm('" + (notifAllowed() ? "granted" : "denied") + "')");
         else super.onRequestPermissionsResult(req, perms, res);
     }
@@ -225,6 +281,31 @@ public class MainActivity extends Activity {
               .setStyle(new Notification.BigTextStyle().bigText(body)).setAutoCancel(true).setContentIntent(pi);
             int id = (tag == null || tag.isEmpty()) ? (int) (System.currentTimeMillis() & 0xfffffff) : tag.hashCode();
             ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(id, nb.build());
+        }
+
+        @JavascriptInterface public String pushToken() { return Push.prefs(MainActivity.this).getString("tok", ""); }
+        @JavascriptInterface public void setPushKey(String jwk) { Push.prefs(MainActivity.this).edit().putString("pk", jwk == null ? "" : jwk).apply(); }
+        @JavascriptInterface public void setOpen(String chat) { openChat = chat == null ? "" : chat; }
+        @JavascriptInterface public void clearNotif(String tag) { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(tag.hashCode()); }
+        @JavascriptInterface public void setBadge(int n) { Push.setBadge(MainActivity.this, n); }
+        @JavascriptInterface public boolean saveFile(String b64, String name, String mime) {
+            try {
+                byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Familien APP");
+                    Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                    if (u == null) return false;
+                    try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(data); }
+                } else {
+                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Familien APP");
+                    dir.mkdirs();
+                    try (FileOutputStream o = new FileOutputStream(new File(dir, name))) { o.write(data); }
+                }
+                return true;
+            } catch (Exception e) { return false; }
         }
 
         @JavascriptInterface public void setBar(String css) {

@@ -1,0 +1,19 @@
+package de.lehner.familienapp;
+
+import com.google.firebase.messaging.FirebaseMessagingService;
+import com.google.firebase.messaging.RemoteMessage;
+
+import java.util.Map;
+
+public class PushService extends FirebaseMessagingService {
+    @Override
+    public void onNewToken(String t) { Push.prefs(this).edit().putString("tok", t).apply(); }
+
+    @Override
+    public void onMessageReceived(RemoteMessage m) {
+        Map<String, String> d = m.getData();
+        if (d == null || !"chat".equals(d.get("k"))) return;
+        Push.makeChannel(this);
+        Push.show(this, d.get("chat"), d.get("pv"));
+    }
+}

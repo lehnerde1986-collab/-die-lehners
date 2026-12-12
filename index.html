@@ -631,7 +631,7 @@ function mcats(){const c=S.settings&&S.settings.mcats&&Array.isArray(S.settings.
 function mcColor(n){const c=mcats().find(x=>x.name===n);return c?c.color:(CCOL[n]||'#999')}
 function appName(){return (S.settings&&S.settings.app&&S.settings.app.name)||'Familien APP'}
 const MEALS=['Frühstück','Mittagessen','Abendessen','Snack','Nahrungsergänzung'];
-const S={chats:{},cmsg:{},ckeys:{},members:{},events:{},meals:{},lists:{},shop:{},money:{},accounts:{},todos:{},todolists:{},settings:{},archive:{},stores:{},glasses:{},foods:{},comps:{},meds:{}};
+const S={chats:{},cmsg:{},ckeys:{},ptok:{},members:{},events:{},meals:{},lists:{},shop:{},money:{},accounts:{},todos:{},todolists:{},settings:{},archive:{},stores:{},glasses:{},foods:{},comps:{},meds:{}};
 const COLL=Object.keys(S);
 let draftBlobs=[],db=null,tab='cal',sel=iso(new Date()),month=sel.slice(0,7),fdate=sel,mmonth=sel.slice(0,7),curList=null,armed=null,draft=null,draftBlob=null,draftX=[],suppress=0,local=false;
 const $=id=>document.getElementById(id);
@@ -739,9 +739,9 @@ function cxDecAll(list){const todo=list.filter(m=>!CX.dec[m.id]);if(!todo.length
 const cxTime=ts=>new Date(ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 function cxDay(ts){const d=new Date(ts),t=new Date();const k=x=>x.toDateString();if(k(d)===k(t))return 'Heute';t.setDate(t.getDate()-1);if(k(d)===k(t))return 'Gestern';return d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}
 function cxListTime(ts){const d=new Date(ts),t=new Date();if(d.toDateString()===t.toDateString())return cxTime(ts);const y=new Date();y.setDate(y.getDate()-1);if(d.toDateString()===y.toDateString())return 'Gestern';return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}
-function cxBadge(){const n=cxMine().reduce((s,c)=>s+(cxUnread(c)?1:0),0);const b=$('tabs')&&$('tabs').querySelector('[data-t=chat]');if(!b)return;let bd=b.querySelector('.badge');if(n){if(!bd){bd=document.createElement('span');bd.className='badge';b.appendChild(bd)}bd.textContent=n}else if(bd)bd.remove()}
+function cxBadge(){const mine=cxMine();const n=mine.reduce((s,c)=>s+(cxUnread(c)?1:0),0);const tot=mine.reduce((s,c)=>s+cxUnread(c),0);if(CX.lastTot!==tot){CX.lastTot=tot;try{if(window.LHApp&&LHApp.setBadge)LHApp.setBadge(tot);else if(navigator.setAppBadge){tot?navigator.setAppBadge(tot):navigator.clearAppBadge()}}catch(e){}}const b=$('tabs')&&$('tabs').querySelector('[data-t=chat]');if(!b)return;let bd=b.querySelector('.badge');if(n){if(!bd){bd=document.createElement('span');bd.className='badge';b.appendChild(bd)}bd.textContent=n}else if(bd)bd.remove()}
 /* Übersicht */
-function vChat(){const me=cxMe();
+function vChat(){const me=cxMe();if(me&&!CX.pinit){CX.pinit=1;setTimeout(cxPushInit,1500)}
  if(!me)return `<div class="cxempty"><b>Wer bist du?</b><p class="meta">Damit der Chat weiß, wer schreibt, lege zuerst fest, wer dieses Handy benutzt.</p><button class="btn sun" data-act="whoami">Festlegen</button></div>`;
  if(!cxSub())return `<div class="cxempty"><b>Chat nicht verfügbar</b><p class="meta">Dieser Browser unterstützt keine Verschlüsselung.</p></div>`;
  const keyOk=!!cxLocal(me);
@@ -753,13 +753,13 @@ function vChat(){const me=cxMe();
  return `<div class="cxlist">${list.map(({c,l})=>{const d=l&&CX.dec[l.id];const u=cxUnread(c);const who=l&&c.group&&l.f!==me?((M(l.f)||{}).name||'')+': ':'';const pre=!l?'<i>Noch keine Nachrichten</i>':d?(d.err?'<i>🔒 Nachricht</i>':h(who+(d.x||(d.img?'📷 Foto':d.au?'🎤 Sprachnachricht':'')))):'<i>🔒 …</i>';
   return `<button class="cxrow" data-act="cxopen" data-id="${h(c.id)}">${cxAv(c,50)}<span class="cxrm"><span class="cxr1"><b>${h(cxName(c))}</b><span class="cxt${u?' u':''}">${l?cxListTime(l.ts):''}</span></span><span class="cxr2"><span class="cxpre">${l&&l.f===me?'<span class="cxtk">✓✓</span> ':''}${pre}</span>${u?`<span class="cxub">${u}</span>`:''}</span></span></button>`}).join('')}</div>${fab}`}
 /* Gesprächsansicht */
-function cxOpen(id){CX.open=id;CX.scrollEnd=true;let v=$('chatView');if(!v){v=document.createElement('div');v.id='chatView';v.className='cxv';document.body.appendChild(v)}
+function cxOpen(id){CX.open=id;CX.scrollEnd=true;try{if(window.LHApp&&LHApp.setOpen){LHApp.setOpen(id);LHApp.clearNotif('cx'+id)}}catch(e){}let v=$('chatView');if(!v){v=document.createElement('div');v.id='chatView';v.className='cxv';document.body.appendChild(v)}
  v.innerHTML=`<div class="cxtop"></div><div class="cxmsgs" id="cxMsgs"></div><div class="cxin" id="cxIn"><div class="cxfield"><button class="cxemb" data-act="cxemo" aria-label="Emojis"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg></button><textarea id="cxTxt" rows="1" placeholder="Nachricht"></textarea><button class="cxatt" data-act="cxatt" aria-label="Foto"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div><button class="cxsend" data-act="cxsend" aria-label="Senden"><svg class="cxsi" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg><svg class="cxmi" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><input type="file" id="cxFile" accept="image/*" hidden></div>`;
  const t=$('cxTxt');t.value=CX.drafts[id]||'';const fit=()=>{t.style.height='auto';const mx=Math.max(120,innerHeight-170);t.style.height=Math.min(mx,t.scrollHeight)+'px';t.style.overflowY=t.scrollHeight>mx?'auto':'hidden';$('cxIn').classList.toggle('hastx',!!t.value.trim())};t.addEventListener('input',()=>{CX.drafts[id]=t.value;fit()});setTimeout(fit,0);
  $('cxFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)cxSendImg(f)});
  $('cxMsgs').addEventListener('scroll',e=>{const m=e.target;CX.scrollEnd=m.scrollHeight-m.scrollTop-m.clientHeight<60},{passive:true});
  document.documentElement.classList.add('cxon');cxEmoFont();t.addEventListener('focus',()=>{const p=$('cxEmo');if(p){p.remove();v.classList.remove('emo')}});cxPlace();setTimeout(cxPlace,320);requestAnimationFrame(()=>v.classList.add('in'));cxRender()}
-function cxClose(){const v=$('chatView');CX.open=null;document.documentElement.classList.remove('cxon');if(v){v.classList.remove('in');setTimeout(()=>{if(!CX.open)v.remove()},260)}render(true)}
+function cxClose(){const v=$('chatView');CX.open=null;try{if(window.LHApp&&LHApp.setOpen)LHApp.setOpen('')}catch(e){}document.documentElement.classList.remove('cxon');if(v){v.classList.remove('in');setTimeout(()=>{if(!CX.open)v.remove()},260)}render(true)}
 function cxRender(){const v=$('chatView');if(!v||!CX.open)return;const c=S.chats[CX.open];if(!c){cxClose();return}const me=cxMe();v.style.setProperty('--chc',cxCol());
  const o=(c.members||[]).filter(x=>x!==me);
  v.querySelector('.cxtop').innerHTML=`<button class="cxback" data-act="cxback" aria-label="Zurück"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>${cxAv(c,38)}<button class="cxtn" data-act="cxinfo"><b>${h(cxName(c))}</b><span>${c.group?h(o.map(x=>(M(x)||{}).name||'').join(', ')):'🔒 verschlüsselt'}</span></button>`;
@@ -780,7 +780,7 @@ function cxRender(){const v=$('chatView');if(!v||!CX.open)return;const c=S.chats
  const last=ms[ms.length-1];if(last&&!document.hidden&&(last.ts||0)>((rd[me])||0)&&last.f!==me){clearTimeout(CX.rt);CX.rt=setTimeout(()=>{const cc=S.chats[c.id];if(cc)put('chats',c.id,{...cc,read:{...(cc.read||{}),[me]:Date.now()}})},400)}}
 async function cxSend(){const c=S.chats[CX.open];const t=$('cxTxt');if(!c||!t)return;const x=t.value.trim();if(!x){cxRecStart();return}const me=cxMe();const k=await cxChatKey(c);if(!k){status('Noch kein Schlüssel für diesen Chat – bitte kurz warten.');return}
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);const ts=Date.now();const enc=await cxEnc(k,cxE.encode(JSON.stringify({x})));CX.dec[id]={x};t.value='';CX.drafts[c.id]='';t.style.height='auto';CX.scrollEnd=true;
- put('cmsg',id,{c:c.id,f:me,ts,...enc});put('chats',c.id,{...S.chats[c.id],ts,read:{...((S.chats[c.id]||{}).read||{}),[me]:ts}});$('cxIn').classList.remove('hastx');t.style.height='';t.focus();cxDetect(id,x)}
+ const pv=await cxPreviews(c,{x});put('cmsg',id,{c:c.id,f:me,ts,...enc,...(pv?{pv}:{})});put('chats',c.id,{...S.chats[c.id],ts,read:{...((S.chats[c.id]||{}).read||{}),[me]:ts}});$('cxIn').classList.remove('hastx');t.style.height='';t.focus();cxDetect(id,x)}
 async function cxStart(sel){const me=cxMe();const mem=[me,...sel];if(!sel.length)return;
  if(sel.length===1){const ex=cxMine().find(c=>!c.group&&(c.members||[]).length===2&&c.members.includes(sel[0]));if(ex){cxOpen(ex.id);return}}
  const all=members().map(m=>m.id);const grp=sel.length>1;const name=grp?(all.every(x=>mem.includes(x))?'Familienchat':''):'';
@@ -799,6 +799,7 @@ function chatSettings(){const me=cxMe();const cf=cxCfg();const md=cf.mode||'them
  return ` <h3 class="seth">💬 Chat</h3>
  <div class="tile" style="margin-top:0"><b>Farbe der Chats</b><div class="segsw" style="margin-top:8px">${[['theme','Wie Farbwelt'],['classic','Klassisch'],['own','Eigene']].map(([k,l])=>`<button class="${md===k?'on':''}" data-act="cxmode" data-v="${k}">${l}</button>`).join('')}</div>${md==='own'?`<div class="row" style="margin-top:10px"><span class="meta sp">Farbe wählen</span><input type="color" id="cxColIn" value="${h(cf.col||'#5b6470')}" style="width:64px;height:40px;padding:2px;flex:none"></div>`:''}<div class="cxprev" style="--chc:${cxCol()}"><span class="cxm ot"><span class="cxtx">Hallo 👋</span></span><span class="cxm me"><span class="cxtx">So sieht dein Chat aus</span></span></div></div>
  <div class="tile" style="margin-top:8px"><b>Abschrift von Sprachnachrichten</b><div class="segsw" style="margin-top:8px">${[['tap','Auf Tippen'],['always','Immer zeigen']].map(([k,l])=>`<button class="${(cf.tr||'tap')===k?'on':''}" data-act="cxtrm" data-v="${k}">${l}</button>`).join('')}</div></div>
+ <div class="tile row" style="margin-top:8px"><div class="sp"><b>Benachrichtigungen bei geschlossener App</b><div class="meta">${cxPushOn()?(Object.values(S.ptok).some(t=>t.member===me)?'Aktiv ✓ – auch wenn die App zu ist':'Wird eingerichtet …'):window.LHApp&&!LHApp.pushToken?'Bitte die neue Android-App installieren':window.LHApp?'Noch nicht verfügbar – Push-Dienst wird eingerichtet':'Nur in der Android-App'}</div></div></div>
  <div class="tile row" style="margin-top:8px"><div class="sp"><b>Chat-Passwort</b><div class="meta">${!me?'Erst festlegen, wer dieses Handy benutzt.':!S.ckeys[me]?'Noch nicht festgelegt.':cxLocal(me)?'Eingerichtet ✓ · auf diesem Handy entsperrt':'Eingerichtet – auf diesem Handy noch gesperrt'}</div></div>${!me?'':!S.ckeys[me]?'<button class="btn ghostb" style="flex:none" data-act="cxpw" data-m="create">Festlegen</button>':cxLocal(me)?'<button class="btn ghostb" style="flex:none" data-act="cxpw" data-m="change">Ändern</button>':'<button class="btn ghostb" style="flex:none" data-act="cxpw" data-m="unlock">Entsperren</button>'}</div>`}
 /* Klicks */
 function chatAct(act,a){
@@ -839,7 +840,7 @@ function chatAct(act,a){
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='cxColIn'){cxSetCfg({mode:'own',col:e.target.value});render(true)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='cxP1'||e.key==='Enter'&&e.target&&e.target.id==='cxP2'){const b=document.querySelector('#cxModal [data-act=cxpwok]');if(b)b.click()}});
 /* neue Nachrichten melden, solange die App offen ist */
-let cxKnown=null;function cxNotify(){const me=cxMe();if(!me)return;const ids=new Set(Object.keys(S.cmsg));if(cxKnown===null){cxKnown=ids;return}
+let cxKnown=null;function cxNotify(){const me=cxMe();if(!me)return;if(cxPushOn()){cxKnown=null;return}const ids=new Set(Object.keys(S.cmsg));if(cxKnown===null){cxKnown=ids;return}
  for(const id of ids){if(cxKnown.has(id))continue;const m=S.cmsg[id];if(!m||m.f===me||(m.ts||0)<CX.seen)continue;const c=S.chats[m.c];if(!c||!(c.members||[]).includes(me))continue;if(CX.open===c.id&&!document.hidden)continue;
   (async()=>{const k=await cxChatKey(c);let x='Neue Nachricht';if(k){try{const d=JSON.parse(cxD.decode(await cxDec(k,m)));x=d.x||x}catch(e){}}const t=(c.group?cxName(c)+' · ':'')+((M(m.f)||{}).name||'');try{if(window.LHApp&&LHApp.notify)LHApp.notify(t,x,'cx'+c.id);else if('Notification' in window&&Notification.permission==='granted')new Notification(t,{body:x,tag:'cx'+c.id})}catch(e){}})()}
  cxKnown=ids}
@@ -847,7 +848,7 @@ let cxKnown=null;function cxNotify(){const me=cxMe();if(!me)return;const ids=new
 /* --- Chat: Senden allgemein, Medien, Sprache, Erkennen --- */
 async function cxSendPayload(c,pl,opt){const me=cxMe();const k=await cxChatKey(c);if(!k){status('Noch kein Schlüssel für diesen Chat – bitte kurz warten.');return null}
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);const ts=Date.now();const enc=await cxEnc(k,cxE.encode(JSON.stringify(pl)));CX.dec[id]=pl;CX.scrollEnd=true;
- put('cmsg',id,{c:c.id,f:me,ts,...enc,...(opt||{})});const cc=S.chats[c.id]||c;put('chats',c.id,{...cc,ts,read:{...(cc.read||{}),[me]:ts}});return id}
+ const pv=await cxPreviews(c,pl);put('cmsg',id,{c:c.id,f:me,ts,...enc,...(pv?{pv}:{}),...(opt||{})});const cc=S.chats[c.id]||c;put('chats',c.id,{...cc,ts,read:{...(cc.read||{}),[me]:ts}});return id}
 async function cxUpdate(id,pl){const m=S.cmsg[id];if(!m)return;const c=S.chats[m.c];const k=c&&await cxChatKey(c);if(!k)return;const enc=await cxEnc(k,cxE.encode(JSON.stringify(pl)));CX.dec[id]=pl;const o={...m,...enc};delete o.id;put('cmsg',id,o)}
 /* Medien verschlüsselt in Stücken ablegen (nicht live synchronisiert, nur bei Bedarf geladen) */
 const CXCH=600000;
@@ -947,6 +948,26 @@ async function cxEmoToggle(){const v=$('chatView');if(!v)return;let p=$('cxEmo')
 function cxPlace(){const v=$('chatView');const hd=document.querySelector('header');if(v&&hd){const b=Math.max(0,hd.getBoundingClientRect().bottom);v.style.top=b+'px'}}
 addEventListener('resize',()=>{if(CX.open)cxPlace()});
 
+
+/* Push: dieses Handy anmelden, Vorschau pro Empfänger-Handy verschlüsseln */
+const cxPushOn=()=>{try{return !!(window.LHApp&&LHApp.pushToken&&LHApp.pushToken())}catch(e){return false}};
+async function cxSha(t){const b=await crypto.subtle.digest('SHA-256',cxE.encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function cxPushInit(){if(!window.LHApp||!LHApp.pushToken||!cxSub())return;const me=cxMe();if(!me)return;let tok='';try{tok=LHApp.pushToken()||''}catch(e){}if(!tok){clearTimeout(CX.pt);CX.pt=setTimeout(cxPushInit,10000);return}
+ let kp=null;try{kp=JSON.parse(localStorage.getItem('lhpk')||'null')}catch(e){}
+ if(!kp||!kp.prv){const k=await crypto.subtle.generateKey(ECP,true,['deriveKey']);const pub=await crypto.subtle.exportKey('jwk',k.publicKey),prv=await crypto.subtle.exportKey('jwk',k.privateKey);kp={pub:{kty:'EC',crv:'P-256',x:pub.x,y:pub.y},prv};try{localStorage.setItem('lhpk',JSON.stringify(kp))}catch(e){}}
+ try{LHApp.setPushKey(JSON.stringify(kp.prv))}catch(e){}
+ const tid='t'+(await cxSha(tok)).slice(0,24);const cur=S.ptok[tid];
+ if(!cur||cur.member!==me||cur.token!==tok||cxFp(cur.pub)!==cxFp(kp.pub))put('ptok',tid,{member:me,token:tok,pub:kp.pub,ua:'android'});
+ try{if(LHApp.notifPerm&&LHApp.notifPerm()!=='granted'&&!CX.askedN){CX.askedN=1;LHApp.askNotif()}}catch(e){}}
+function cxPvText(pl,c){const me=cxMe();const nm=(M(me)||{}).name||'';
+ if(pl.sys)return pl.sys==='shop'?`🛒 ${nm} hat die Einkaufsliste für dich ergänzt · ${pl.n} Artikel`:pl.sys==='todo'?`✓ ${nm} hat eine Aufgabe angelegt: ${pl.info||''}`:`📅 ${nm} hat einen Termin eingetragen: ${pl.info||''}`;
+ if(pl.ask)return `${nm} fragt dich: ${cxSgLabel(pl.sg||{t:'shop',items:[]}).replace(/ – .*$/,'')}`;
+ return pl.x||(pl.img?'📷 Foto':pl.au?'🎤 Sprachnachricht':'Neue Nachricht')}
+async function cxPreviews(c,pl){try{const me=cxMe();const ts=Object.entries(S.ptok).filter(([,t])=>t&&t.pub&&t.member!==me&&(c.members||[]).includes(t.member));if(!ts.length)return null;
+ const nm=(M(me)||{}).name||'';const title=c.group?`${cxName(c)} · ${nm}`:nm;const body=cxPvText(pl,c).slice(0,300);const raw=cxE.encode(JSON.stringify({t:title,b:body}));const out={};
+ for(const [id,t] of ts){try{const w=await cxWrap(t.pub,raw);delete w.fp;out[id]=w}catch(e){}}return Object.keys(out).length?out:null}catch(e){return null}}
+window.lhOpen=s=>{if(String(s).startsWith('chat:')){const id=String(s).slice(5);const go=()=>{if(S.chats[id]){tab='chat';render(true);cxOpen(id);return true}return false};if(!go()){let n=0;const t=setInterval(()=>{if(go()||++n>30)clearInterval(t)},300)}}};
+window.__lhResume=()=>{cxBadge()};
 /* Einkauf fertig: Erinnerung an Kasse / Kassenbon */
 function shopDoneCheck(list){const open=Object.values(S.shop).filter(i=>i.list===list&&!i.done).length;const any=Object.values(S.shop).some(i=>i.list===list&&i.done);if(open||!any)return;shopRemind(list)}
 function shopRemind(list){
@@ -963,7 +984,7 @@ function render(force){{const tf=document.getElementById('tdForm');if(tf){const 
  for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.t===tab);{const tb=$('trayBox');if(tb&&tb.hidden===trayOpen)tb.hidden=!trayOpen;const g=document.querySelector('header .gear');if(g)g.classList.toggle('on',tab==='fam')}
  pinHead();{const n=todayOpen();const cb=$('tabs').querySelector('[data-t=cal]');let bd=cb.querySelector('.badge');if(n){if(!bd){bd=document.createElement('span');bd.className='badge';cb.appendChild(bd)}bd.textContent=n}else if(bd)bd.remove()}
  const ae=document.activeElement;if(!force&&ae&&$('main').contains(ae)&&ae.matches('input:not([type=checkbox]):not([type=file]),textarea')){pending=true;return}
- checkHandoffs();pending=false;$('main').innerHTML=({chat:vChat,cal:vCal,todo:vTodo,food:vFood,shop:vShop,money:vMoney,fam:vFam})[tab]();if(tab==='fam')setFold();pinSync();cxBadge();cxNotify();if(CX.open)cxRender();
+ checkHandoffs();pending=false;$('main').innerHTML=({chat:vChat,cal:vCal,todo:vTodo,food:vFood,shop:vShop,money:vMoney,fam:vFam})[tab]();if(tab==='fam')setFold();pinSync();cxBadge();cxNotify();if(!CX.pinit&&cxMe()){CX.pinit=1;setTimeout(cxPushInit,3000)}if(CX.open)cxRender();
 }
 function hdInfo(){const td=iso(new Date());
  if(tab==='money'){const [y,m]=mmonth.split('-').map(Number);const d=new Date(y,m-1,1);const nw=mmonth===td.slice(0,7);return {s:String(y),b:d.toLocaleDateString('de-DE',{month:'short'}).replace('.',''),now:nw,key:mmonth,l:nw?hdLong(td):d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}}
@@ -1444,7 +1465,7 @@ ${chatSettings()}
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 23:48</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 23:52</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
