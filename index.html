@@ -402,15 +402,16 @@ label{font-weight:600;font-size:13px;color:var(--mut)}
 /* Umschalter */
 .segsw{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:3px}.segsw button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font:inherit;font-weight:700;color:var(--mut)}.segsw button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 html{overflow-anchor:none}
-/* Kopfzeile schrumpft beim Runterscrollen */
-header .wrap{transition:padding .22s ease}header .wrap>.row>img{transition:width .22s ease,height .22s ease}header .wrap>.row>div{transition:height .22s ease}
-header.hsm .wrap{padding-top:8px!important;padding-bottom:8px!important;background-position:left center,right center}
-header.hsm .wrap::before{background-position:left center}
-header.hsm .wrap>.row>img{width:38px!important;height:38px!important;border-radius:10px!important}
-header.hsm .wrap>.row>div{height:40px;border-radius:12px}
-header.hsm .gear{display:none!important}
-header.hsm .hwx{grid-row:1/3!important;align-self:center!important}
-header.hsm .hdate{flex-direction:row!important;align-items:baseline!important;gap:8px}header.hsm .h10b{font-size:18px}
+/* Kopfzeile schrumpft beim Runterscrollen – stufenlos über --hp (0 = groß, 1 = schmal) */
+html body header{--hp:0}
+html body header .wrap{padding-top:calc(12px - 4px*var(--hp))!important;padding-bottom:calc(12px - 4px*var(--hp))!important;background-position:left calc(-24px*var(--hp)),right calc(-24px*var(--hp))}
+html body header .wrap::before{background-position:left calc(-24px*var(--hp))!important}
+html body header .wrap>.row>img{width:calc(78px - 40px*var(--hp))!important;height:calc(78px - 40px*var(--hp))!important;border-radius:calc(16px - 6px*var(--hp))!important}
+html body header .wrap>.row>div{height:calc(80px - 40px*var(--hp))!important}
+html body header .hwx{grid-row:1/3!important;align-self:center!important;transform:translateY(calc(-20px*(1 - var(--hp))))}
+html body header .gear{grid-row:1/3!important;grid-column:3!important;align-self:center!important;transform:translateY(calc(20px*(1 - var(--hp)))) scale(calc(1 - .6*var(--hp)));opacity:max(0,calc(1 - 2*var(--hp)))}
+html body header.hsm .gear{pointer-events:none}
+html body header .h10a{font-size:calc(13px - 2px*var(--hp))}html body header .h10b{font-size:calc((20px - 4px*var(--hp))*var(--hf,1))}
 /* Vitamin-Info: angetipptes Vitamin hervorheben */
 .vpr{transition:background-color .7s,box-shadow .7s;border-radius:12px}.vpr.vhl{background:color-mix(in srgb,var(--sun) 14%,var(--card));box-shadow:0 0 0 2px var(--sun) inset}
 /* Einstellungen aufklappbar */
@@ -427,13 +428,13 @@ header.hsm .hdate{flex-direction:row!important;align-items:baseline!important;ga
 /* Kopfzeile: Logo + Datum mit Ranken (Farbe je Thema) */
 :root{--hbar:#999999;--hlbl:#111111}html[data-theme="1"]{--hbar:#6b917a;--hlbl:#10231a}html[data-theme="2"]{--hbar:#4f8d99;--hlbl:#0c2b33}html[data-theme="3"]{--hbar:#8a80d6;--hlbl:#1d1740}html[data-theme="4"]{--hbar:#d77a5f;--hlbl:#2b140c}html[data-theme="5"]{--hbar:#3a465e;--hlbl:#d9e0ee}html[data-theme="6"]{--hbar:#7895b2;--hlbl:#0f2236}html[data-theme="13"]{--hbar:#999999;--hlbl:#111111}html[data-theme="7"]{--hbar:#a3906f;--hlbl:#2b1f14}html[data-theme="8"]{--hbar:#579dd3;--hlbl:#0b2a45}html[data-theme="9"]{--hbar:#b57d99;--hlbl:#3a1830}html[data-theme="10"]{--hbar:#2d4b70;--hlbl:#d6e6f7}html[data-theme="11"]{--hbar:#879a72;--hlbl:#1c2414}html[data-theme="12"]{--hbar:#6b6b73;--hlbl:#0f0f12}
 header{background:var(--hbar)!important;border-bottom:0!important;padding:0!important}
-header .wrap{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;align-items:center;column-gap:8px!important;row-gap:6px;padding:12px 10px 12px 12px!important;background:url(rk-l.png) left top/300px 104px no-repeat,url(rk-r.png) right top/122px 104px no-repeat}
+header .wrap{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;align-items:center;column-gap:0!important;row-gap:6px;padding:12px 10px 12px 12px!important;background:url(rk-l.png) left top/300px 104px no-repeat,url(rk-r.png) right top/122px 104px no-repeat}
 header .wrap{position:relative;max-width:none!important}header .wrap>*{position:relative;z-index:1}
 @media(min-width:620px){header .wrap::before{content:'';position:absolute;z-index:0;top:0;bottom:0;left:300px;right:122px;background:url(rk-m.png) left top/240px 104px space no-repeat;pointer-events:none}}
-header .wrap>.row{grid-column:1;grid-row:1/3;gap:28px!important;min-width:0;align-items:stretch!important}
+header .wrap>.row{grid-column:1;grid-row:1/3;gap:16px!important;margin-right:16px;min-width:0;align-items:stretch!important}
 header .wrap>.row>img{width:78px!important;height:78px!important;border-radius:16px!important;background:#fff;padding:1px;box-sizing:content-box;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 header .wrap>.row>div{flex:1 1 auto;display:flex!important;flex-direction:column;justify-content:center;background:transparent;border:2.5px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:none;padding:0 8px;box-sizing:border-box;height:80px}
-header #hpin{grid-column:2;grid-row:1/3}
+header #hpin{grid-column:2;grid-row:1/3}header #hpin:not([hidden]){margin-right:16px}
 header .hwx{grid-column:3;grid-row:1;justify-self:center;align-self:end;background:rgba(255,255,255,.55)!important;border:0!important;height:30px!important;margin:0!important}header .hwx>*{border:0!important;background:transparent!important;color:#1d2433!important}
 header .gear{grid-column:3;grid-row:2;justify-self:center;align-self:start;width:34px!important;height:34px!important;background:rgba(255,255,255,.55)!important;color:#1d2433!important}
 header .hdate{border:0!important;background:transparent!important;box-shadow:none!important;padding:2px 4px}header .hdate:active{background:rgba(255,255,255,.15)!important}
@@ -616,11 +617,13 @@ function hdInfo(){const td=iso(new Date());
  const dd=pd(d);return {s:dd.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','').slice(0,2).toUpperCase(),b:String(dd.getDate()),now:d===td,key:d,l:hdLong(d)}}
 function hdLong(d){const dd=pd(d);return dd.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','').slice(0,2)+' '+dd.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}
 function hdrMode(){try{return localStorage.getItem('lehnersHdr')==='fix'?'fix':'dyn'}catch(e){return 'dyn'}}
-{let hsm=false,anc=0,lock=0;const setH=on=>{const hd=document.querySelector('header');if(!hd)return;hsm=on;hd.classList.toggle('hsm',on);lock=Date.now()+380;setTimeout(()=>{anc=scrollY;hdFit();if(typeof hdrH==='function')hdrH()},400)};
+{let hsm=false,anc=0,lock=0,hp=0,raf=0;const setH=on=>{const hd=document.querySelector('header');if(!hd)return;hsm=on;hd.classList.toggle('hsm',on);lock=Date.now()+340;
+  const from=hp,to=on?1:0,t0=performance.now(),D=280;cancelAnimationFrame(raf);
+  const step=t=>{const k=Math.min(1,(t-t0)/D);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;hp=from+(to-from)*e;hd.style.setProperty('--hp',hp.toFixed(3));if(k<1)raf=requestAnimationFrame(step);else{anc=scrollY;hdFit();if(typeof hdrH==='function')hdrH()}};raf=requestAnimationFrame(step)};
  window.__hdrReset=()=>{if(hsm)setH(false)};
  addEventListener('scroll',()=>{const y=scrollY;if(hdrMode()==='fix'){if(hsm)setH(false);return}if(Date.now()<lock)return;
   if(!hsm){if(y>90&&y-anc>24)setH(true);else if(y<anc)anc=y}else{if(y<20||anc-y>36)setH(false);else if(y>anc)anc=y}},{passive:true})}
-function hdFit(){const e=document.querySelector('.h10b');if(!e)return;e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize)||20;let n=0;while(e.scrollWidth>e.clientWidth&&f>12){f-=.5;e.style.fontSize=f+'px';n++}if(n){f-=.5;e.style.fontSize=f+'px'}}
+function hdFit(){const e=document.querySelector('.h10b');if(!e)return;e.style.fontSize='';e.style.setProperty('--hf','1');let f=1;let n=0;while(e.scrollWidth>e.clientWidth&&f>.6&&n<40){f-=.025;n++;e.style.setProperty('--hf',f.toFixed(3))}if(n){e.style.setProperty('--hf',(f-.02).toFixed(3))}}
 addEventListener('resize',()=>requestAnimationFrame(hdFit));
 let hdKey='',hdTab='';function hdateSet(dir){const b=$('hdate');if(!b)return;setTimeout(hdFit,0);setTimeout(hdFit,200);const i=hdInfo();const past=String(i.key)<(tab==='money'?iso(new Date()).slice(0,7):iso(new Date()));const html=`<span class="h10a">${i.now?'Heute':'<svg class="'+(past?'hfl':'')+'" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>zurück zu heute'}</span><span class="h10b">${h(i.l)}</span>`;
  if(hdKey===i.key&&hdTab===tab&&b.innerHTML)return;const anim=hdTab===tab&&hdKey&&hdKey!==i.key;const fw=dir!=null?dir>0:i.key>hdKey;hdKey=i.key;hdTab=tab;b.title=i.now?'Heute':'Zurück zu heute';b.classList.toggle('nt',!i.now);
@@ -1071,7 +1074,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 14:33</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 14:39</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
