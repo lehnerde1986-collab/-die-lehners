@@ -399,11 +399,23 @@ label{font-weight:600;font-size:13px;color:var(--mut)}
 .sheet{border-radius:20px 20px 0 0}
 .tile{border-radius:14px}
 </style><style>
+/* Umschalter */
+.segsw{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:3px}.segsw button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font:inherit;font-weight:700;color:var(--mut)}.segsw button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+html{overflow-anchor:none}
+/* Kopfzeile schrumpft beim Runterscrollen */
+header .wrap{transition:padding .22s ease}header .wrap>.row>img{transition:width .22s ease,height .22s ease}header .wrap>.row>div{transition:height .22s ease}
+header.hsm .wrap{padding-top:8px!important;padding-bottom:8px!important;background-position:left center,right center}
+header.hsm .wrap::before{background-position:left center}
+header.hsm .wrap>.row>img{width:38px!important;height:38px!important;border-radius:10px!important}
+header.hsm .wrap>.row>div{height:40px;border-radius:12px}
+header.hsm .gear{display:none!important}
+header.hsm .hwx{grid-row:1/3!important;align-self:center!important}
+header.hsm .hdate{flex-direction:row!important;align-items:baseline!important;gap:8px}header.hsm .h10b{font-size:18px}
 /* Vitamin-Info: angetipptes Vitamin hervorheben */
 .vpr{transition:background-color .7s,box-shadow .7s;border-radius:12px}.vpr.vhl{background:color-mix(in srgb,var(--sun) 14%,var(--card));box-shadow:0 0 0 2px var(--sun) inset}
 /* Einstellungen aufklappbar */
 .sfold{border-bottom:1px solid var(--line)}.sfh{display:flex;align-items:center;gap:10px;width:100%;padding:14px 2px;background:transparent;border:0;font:inherit;font-size:17px;font-weight:800;color:var(--ink);text-align:left;cursor:pointer}
-.sfb{display:none;padding:0 0 14px}.sfold.open .sfb{display:block}.sfh .arr{width:26px;height:26px;background:rgba(0,0,0,.07)}.sfold.open .sfh .arr{transform:rotate(180deg)}.sfb>.tile:first-child,.sfb>.card:first-child{margin-top:0}
+.sfb{display:none;padding:0 0 14px}.sfold.open .sfb{display:block}.sfh{font-size:16.5px;font-weight:700;padding:11px 2px}.sfi{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}.sfc{color:#b8b8bd;display:grid;place-items:center;transition:transform .22s ease;flex:none}.sfold.open .sfc{transform:rotate(90deg)}.sfb>.tile:first-child,.sfb>.card:first-child{margin-top:0}
 /* Essen: Balken Tageswertung / Vitamine, Vitamin-Kugeln */
 .fcol{container-type:inline-size}
 .gbr{margin:2px 0 6px}.gbl{display:flex;justify-content:space-between;align-items:baseline;gap:4px;white-space:nowrap;font-size:min(11.5px,6.2cqw);color:var(--mut)}.gbl b{font-weight:800}
@@ -603,6 +615,11 @@ function hdInfo(){const td=iso(new Date());
  let d=td;if(tab==='food')d=fdate;else if(tab==='cal')d=calStart||td;else if(tab==='todo'){const l=curTodo&&tlist(curTodo);if(l&&l.occ)d=l.occ}
  const dd=pd(d);return {s:dd.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','').slice(0,2).toUpperCase(),b:String(dd.getDate()),now:d===td,key:d,l:hdLong(d)}}
 function hdLong(d){const dd=pd(d);return dd.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','').slice(0,2)+' '+dd.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}
+function hdrMode(){try{return localStorage.getItem('lehnersHdr')==='fix'?'fix':'dyn'}catch(e){return 'dyn'}}
+{let hsm=false,anc=0,lock=0;const setH=on=>{const hd=document.querySelector('header');if(!hd)return;hsm=on;hd.classList.toggle('hsm',on);lock=Date.now()+380;setTimeout(()=>{anc=scrollY;hdFit();if(typeof hdrH==='function')hdrH()},400)};
+ window.__hdrReset=()=>{if(hsm)setH(false)};
+ addEventListener('scroll',()=>{const y=scrollY;if(hdrMode()==='fix'){if(hsm)setH(false);return}if(Date.now()<lock)return;
+  if(!hsm){if(y>90&&y-anc>24)setH(true);else if(y<anc)anc=y}else{if(y<20||anc-y>36)setH(false);else if(y>anc)anc=y}},{passive:true})}
 function hdFit(){const e=document.querySelector('.h10b');if(!e)return;e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize)||20;let n=0;while(e.scrollWidth>e.clientWidth&&f>12){f-=.5;e.style.fontSize=f+'px';n++}if(n){f-=.5;e.style.fontSize=f+'px'}}
 addEventListener('resize',()=>requestAnimationFrame(hdFit));
 let hdKey='',hdTab='';function hdateSet(dir){const b=$('hdate');if(!b)return;setTimeout(hdFit,0);setTimeout(hdFit,200);const i=hdInfo();const past=String(i.key)<(tab==='money'?iso(new Date()).slice(0,7):iso(new Date()));const html=`<span class="h10a">${i.now?'Heute':'<svg class="'+(past?'hfl':'')+'" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>zurück zu heute'}</span><span class="h10b">${h(i.l)}</span>`;
@@ -610,16 +627,22 @@ let hdKey='',hdTab='';function hdateSet(dir){const b=$('hdate');if(!b)return;set
  if(!anim){b.innerHTML=html;return}b.classList.remove('in');b.classList.add(fw?'outl':'outr');setTimeout(()=>{b.innerHTML=html;b.classList.remove('outl','outr');b.classList.add(fw?'inr':'inl');requestAnimationFrame(()=>requestAnimationFrame(()=>{b.classList.remove('inr','inl')}))},150)}
 /* Wischen: Tag/Monat wechseln */
 function swStep(dir){if(tab==='food'){fdate=addD(fdate,dir);return true}if(tab==='money'){const [y,m]=mmonth.split('-').map(Number);mmonth=iso(new Date(y,m-1+dir,1)).slice(0,7);return true}return false}
-function swGo(dir){const mn=$('main');mn.classList.add('swo');mn.style.transform=`translateX(${-dir*38}%) scale(.96) rotate(${-dir*1.2}deg)`;mn.style.opacity='0';
- setTimeout(()=>{if(!swStep(dir))return;render(true);mn.classList.remove('swo');mn.style.transition='none';mn.style.transform=`translateX(${dir*38}%) scale(.96)`;mn.style.opacity='0';
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{mn.style.transition='';mn.classList.add('swi');mn.style.transform='';mn.style.opacity='';setTimeout(()=>mn.classList.remove('swi'),520)}))},170)}
+/* Kalenderblatt-Animation: alte Seite dreht weg, neue dreht sich herein */
+let swBusy=false;
+function swFlip(dir,apply){const mn=$('main');if(swBusy||!mn)return;swBusy=true;const from=mn.style.transform||'perspective(1100px) rotateY(0deg)';
+ mn.style.transition='none';mn.style.transformOrigin=dir>0?'left center':'right center';
+ const a1=mn.animate([{transform:from,opacity:mn.style.opacity||1},{transform:`perspective(1100px) rotateY(${-dir*78}deg)`,opacity:.15}],{duration:240,easing:'ease-in',fill:'forwards'});
+ a1.onfinish=()=>{if(apply()===false){a1.cancel();mn.style.transform='';mn.style.opacity='';mn.style.transformOrigin='';swBusy=false;return}render(true);mn.style.transform='';mn.style.opacity='';mn.style.transformOrigin=dir>0?'right center':'left center';a1.cancel();
+  const a2=mn.animate([{transform:`perspective(1100px) rotateY(${dir*78}deg)`,opacity:.15},{transform:'perspective(1100px) rotateY(0deg)',opacity:1}],{duration:330,easing:'cubic-bezier(.2,.8,.3,1)'});
+  a2.onfinish=()=>{mn.style.transformOrigin='';mn.style.transition='';swBusy=false}}}
+function swGo(dir){swFlip(dir,()=>swStep(dir))}
 {let sx=null,sy=0,on=false,dx=0,sc=null;const mn=()=>$('main');
  document.addEventListener('touchstart',e=>{if(tab!=='food'&&tab!=='money'||e.touches.length>1||$('glPop')||document.querySelector('#sheet.open, .sheet.open')){sx=null;return}const t=e.target;if(t.closest&&t.closest('input,textarea,select,[data-mag],.tray')){sx=null;return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;on=false;dx=0;sc=t.closest?t.closest('.fcols'):null},{passive:true});
  document.addEventListener('touchmove',e=>{if(sx===null)return;const x=e.touches[0].clientX,y=e.touches[0].clientY;const ddx=x-sx,ddy=y-sy;
   if(!on){if(Math.abs(ddy)>12&&Math.abs(ddy)>Math.abs(ddx)){sx=null;return}if(Math.abs(ddx)<14)return;
    if(sc){const max=sc.scrollWidth-sc.clientWidth;if(max>2&&((ddx<0&&sc.scrollLeft<max-2)||(ddx>0&&sc.scrollLeft>2))){sx=null;return}}on=true;mn().style.transition='none'}
-  dx=ddx;mn().style.transform=`translateX(${dx*.55}px) rotate(${dx*.012}deg)`;mn().style.opacity=String(1-Math.min(.35,Math.abs(dx)/900))},{passive:true});
- document.addEventListener('touchend',()=>{if(sx===null)return;sx=null;if(!on)return;on=false;const m=mn();if(Math.abs(dx)>60){m.style.transition='';swGo(dx<0?1:-1)}else{m.style.transition='transform .4s cubic-bezier(.2,1.3,.4,1),opacity .3s';m.style.transform='';m.style.opacity='';setTimeout(()=>m.style.transition='',420)}},{passive:true});}
+  dx=ddx;const dr=dx<0?1:-1;mn().style.transformOrigin=dr>0?'left center':'right center';mn().style.transform=`perspective(1100px) rotateY(${-dr*Math.min(55,Math.abs(dx)*.16)}deg)`;mn().style.opacity=String(1-Math.min(.4,Math.abs(dx)/700))},{passive:true});
+ document.addEventListener('touchend',()=>{if(sx===null)return;sx=null;if(!on)return;on=false;const m=mn();if(Math.abs(dx)>60){m.style.transition='';swGo(dx<0?1:-1)}else{m.style.transition='transform .35s cubic-bezier(.2,1.2,.4,1),opacity .3s';m.style.transform='';m.style.opacity='';setTimeout(()=>{m.style.transition='';m.style.transformOrigin=''},380)}},{passive:true});}
 /* Fenster nach unten wegziehen (nur Info-Fenster, nicht Eingaben) */
 {let el=null,y0=0,dy=0,act=false;
  const closeEl=e=>{if(e.closest('#glPop')){const p=$('glPop');if(p)p.remove()}else if(e.closest('#sheet'))closeSheet()};
@@ -1002,9 +1025,18 @@ if(window.LHApp){(function(){let cur=null;
  window.__lhBar=bar;setTimeout(bar,400);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(bar,300)})})()}
 
 /* Einstellungen: aufklappbare Bereiche, nach 10 Minuten wieder zu */
-const SFOLD=[['fam','👨‍👩‍👧‍👦 Familie & Magnete',['h:Familie & Magnete']],['farb','🎨 Farbwelt',['h:Farbwelt']],['kat','🏷️ Kategorien',['a:catcfg','a:mccfg']],['essen','🍽️ Essen & Trinken',['a:fooddb','a:meddb','a:newglass']],['einkauf','🛒 Einkauf',['a:storecfg']],['allg','⚙️ Allgemein',['h:Allgemein','h:App-Version']],['sync','🔄 Daten & Sync',['h:Daten & Sync']],['ki','🤖 KI-Auswertung',['h:KI-Auswertung']],['backup','💾 Datensicherung',['h:Datensicherung']]];
+const SFI={fam:['#0a84ff','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'],
+ farb:['#af52de','<circle cx="13.5" cy="6.5" r="1.3"/><circle cx="17.5" cy="10.5" r="1.3"/><circle cx="8.5" cy="7.5" r="1.3"/><circle cx="6.5" cy="12.5" r="1.3"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.56C22 6.04 17.5 2 12 2z"/>'],
+ kat:['#ff9500','<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.4"/>'],
+ essen:['#34c759','<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>'],
+ einkauf:['#30b0c7','<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'],
+ allg:['#8e8e93','<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'],
+ sync:['#5856d6','<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>'],
+ ki:['#ff2d55','<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.13 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0z"/>'],
+ backup:['#a2845e','<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>']};
+const SFOLD=[['fam','Familie & Magnete',['h:Familie & Magnete']],['farb','Farbwelt',['h:Farbwelt']],['kat','Kategorien',['a:catcfg','a:mccfg']],['essen','Essen & Trinken',['a:fooddb','a:meddb','a:newglass']],['einkauf','Einkauf',['a:storecfg']],['allg','Allgemein',['h:Allgemein','h:App-Version']],['sync','Daten & Sync',['h:Daten & Sync']],['ki','KI-Auswertung',['h:KI-Auswertung']],['backup','Datensicherung',['h:Datensicherung']]];
 const SF_MS=600000;let sfOpen=new Set(),sfLast=Date.now();
-const ARR='<span class="arr"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>';
+const ARR='<span class="sfc"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></span>';
 function setFold(){const mn=$('main');if(!mn)return;if(Date.now()-sfLast>SF_MS)sfOpen.clear();sfLast=Date.now();
  const kids=[...mn.children],top=[],byH={};let cur=null;
  kids.forEach(e=>{if(e.tagName==='H3'){cur=e.textContent.replace(/^[^A-Za-zÄÖÜäöü]+/,'').trim();byH[cur]=byH[cur]||[];return}if(cur)byH[cur].push(e);else top.push(e)});
@@ -1012,7 +1044,7 @@ function setFold(){const mn=$('main');if(!mn)return;if(Date.now()-sfLast>SF_MS)s
  const secs=SFOLD.map(([k,t,src])=>{const nodes=[];src.forEach(x=>{if(x[0]==='h')(byH[x.slice(2)]||[]).forEach(n=>{if(take(n))nodes.push(n)});else{let n=mn.querySelector('[data-act="'+x.slice(2)+'"]');while(n&&n.parentElement!==mn)n=n.parentElement;if(take(n))nodes.push(n)}});return [k,t,nodes]});
  const allg=secs.find(x=>x[0]==='allg');Object.values(byH).flat().forEach(n=>{if(take(n))allg[2].push(n)});
  mn.textContent='';top.forEach(n=>mn.appendChild(n));
- secs.forEach(([k,t,nodes])=>{if(!nodes.length)return;const w=document.createElement('div');w.className='sfold'+(sfOpen.has(k)?' open':'');w.innerHTML=`<button class="sfh" data-act="sfold" data-k="${k}" aria-expanded="${sfOpen.has(k)}"><span class="sp">${t}</span>${ARR}</button><div class="sfb"></div>`;const b=w.lastChild;nodes.forEach(n=>b.appendChild(n));mn.appendChild(w)})}
+ secs.forEach(([k,t,nodes])=>{if(!nodes.length)return;const w=document.createElement('div');w.className='sfold'+(sfOpen.has(k)?' open':'');const ic=SFI[k];w.innerHTML=`<button class="sfh" data-act="sfold" data-k="${k}" aria-expanded="${sfOpen.has(k)}">${ic?`<span class="sfi" style="background:${ic[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[1]}</svg></span>`:''}<span class="sp">${t}</span>${ARR}</button><div class="sfb"></div>`;const b=w.lastChild;nodes.forEach(n=>b.appendChild(n));mn.appendChild(w)})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='fam'&&Date.now()-sfLast>SF_MS){sfOpen.clear();render(true)}});
 function vFam(){
  const ms=members();const cc=cats(),mc=mcats();const dots=l=>l.slice(0,7).map(c=>`<i style="background:${h(c.color)}"></i>`).join('');
@@ -1024,7 +1056,8 @@ function vFam(){
  <div class="tile row" style="margin-top:8px"><div class="sp"><b>Magnetleiste anzeigen</b><div class="meta">Die runden Familien-Magnete oben zum Ziehen auf Termine, Aufgaben und Ausgaben.</div></div><button class="tgl${trayOpen?' on':''}" data-act="traytog" role="switch" aria-checked="${trayOpen}" aria-label="Magnetleiste anzeigen"><i></i></button></div>
  <h3 class="seth">🎨 Farbwelt</h3><div class="thg">${THEMES.map(t=>`<button class="thc${curTheme()===t.id?' on':''}" data-act="settheme" data-v="${t.id}" style="background:${t.bg}"><span class="thh" style="background:url(rk-l.png) left top/auto 260% no-repeat,${t.hbar}"><i style="background:${t.acc}"></i><i style="background:${t.dk}"></i></span><span class="thb"><i style="background:${t.acc}"></i><i style="background:${t.soft}"></i><i style="background:${t.soft}"></i></span><b style="color:${t.ink}">${t.id} · ${h(t.name)}${curTheme()===t.id?' ✓':''}</b></button>`).join('')}</div>
  <h3 class="seth">⚙️ Allgemein</h3>
- <div class="tile row" style="margin-top:0"><div class="sp"><b>Benachrichtigungen</b><div class="meta">Für „Jetzt bist du dran“ bei verknüpften Aufgaben.</div></div>${'Notification' in window&&Notification.permission==='granted'?'<span class="meta" style="font-weight:800;color:var(--ok)">aktiv ✓</span>':'<button class="btn ghostb" style="flex:none" data-act="notifyon">Erlauben</button>'}</div>
+ <div class="tile" style="margin-top:0"><b>Obere Leiste</b><div class="meta">Dynamisch: wird beim Runterscrollen schmaler, beim Hochscrollen wieder groß. Nur für dieses Handy.</div><div class="segsw" style="margin-top:8px">${[['dyn','Dynamisch'],['fix','Fest']].map(([k,l])=>`<button class="${hdrMode()===k?'on':''}" data-act="sethdr" data-v="${k}">${l}</button>`).join('')}</div></div>
+ <div class="tile row" style="margin-top:8px"><div class="sp"><b>Benachrichtigungen</b><div class="meta">Für „Jetzt bist du dran“ bei verknüpften Aufgaben.</div></div>${'Notification' in window&&Notification.permission==='granted'?'<span class="meta" style="font-weight:800;color:var(--ok)">aktiv ✓</span>':'<button class="btn ghostb" style="flex:none" data-act="notifyon">Erlauben</button>'}</div>
  <h3 class="seth">🏷️ Kategorien</h3>
  <button class="card setrow" data-act="catcfg"><div class="sp"><b>Kalender-Kategorien</b><div class="meta">${cc.length} Kategorien · Farben und Namen für Termine</div></div><span class="setdots">${dots(cc)}</span><span class="meta">›</span></button>
  <button class="card setrow" data-act="storecfg"><div class="sp"><b>Läden & Grundrisse</b><div class="meta">${Object.keys(S.stores).length?Object.values(S.stores).map(x=>h(x.name)).join(', '):'Noch kein Laden – für das Markt-Navi'}</div></div><span class="meta">›</span></button>
@@ -1037,7 +1070,7 @@ function vFam(){
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 14:23</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 12.12.2026 14:27</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -1642,7 +1675,7 @@ document.addEventListener('click',e=>{if(lpFired&&Date.now()-lpFired<900){lpFire
  if(act==='newevd'){sel=a.dataset.d;openSheet({k:'events',isNew:true,title:'',date:sel,endDate:'',time:'',end:'',place:'',note:'',cat:'',members:[]});render(true)}
  if(act==='mon'){const [y,m]=month.split('-').map(Number);month=iso(new Date(y,m-1+ +a.dataset.n,1)).slice(0,7);render(true)}
  if(act==='mm'){const [y,m]=mmonth.split('-').map(Number);mmonth=iso(new Date(y,m-1+ +a.dataset.n,1)).slice(0,7);render(true)}
- if(act==='hdate'){const i=hdInfo();if(i.now){try{scrollTo({top:0,behavior:'smooth'})}catch(e){scrollTo(0,0)}return}setTimeout(()=>scrollTo(0,0),200);if(tab==='food'){const t=iso(new Date());const dir=t>fdate?1:-1;const mn=$('main');mn.style.opacity='0';mn.style.transform=`translateX(${-dir*30}%)`;setTimeout(()=>{fdate=t;render(true);mn.style.transition='none';mn.style.transform=`translateX(${dir*30}%)`;requestAnimationFrame(()=>requestAnimationFrame(()=>{mn.style.transition='';mn.classList.add('swi');mn.style.transform='';mn.style.opacity='';setTimeout(()=>mn.classList.remove('swi'),520)}))},170)}else if(tab==='money'){mmonth=iso(new Date()).slice(0,7);render(true)}else if(tab==='cal'){calAuto=true;calStart=iso(new Date());sel=calStart;month=sel.slice(0,7);render(true)}else if(tab==='todo'){todoToday();render(true)}return}
+ if(act==='hdate'){const i=hdInfo();if(i.now){try{scrollTo({top:0,behavior:'smooth'})}catch(e){scrollTo(0,0)}return}setTimeout(()=>scrollTo(0,0),200);if(tab==='food'){const t=iso(new Date());swFlip(t>fdate?1:-1,()=>{fdate=t})}else if(tab==='money'){mmonth=iso(new Date()).slice(0,7);render(true)}else if(tab==='cal'){calAuto=true;calStart=iso(new Date());sel=calStart;month=sel.slice(0,7);render(true)}else if(tab==='todo'){todoToday();render(true)}return}
  if(act==='fd'){fdate=addD(fdate,+a.dataset.n);render(true)}
  if(act==='newev')openSheet({k:'events',isNew:true,title:'',date:sel,endDate:'',time:'',end:'',place:'',note:'',cat:'',members:[]});
  if(act==='scan')openSheet({k:'events',isNew:true,scan:true,kind:'frist',title:'',date:sel,endDate:'',time:'',end:'',place:'',note:'',cat:'Behörde / Post',members:[],reminders:[7,3,1],pages:[],sender:'',ref:''});
@@ -1724,6 +1757,7 @@ document.addEventListener('click',e=>{if(lpFired&&Date.now()-lpFired<900){lpFire
  if(act==='evtdadd'){readForm();const ds=addD(iso(new Date()),draft.tdDay||0);const wd='wd'+pd(ds).getDay();const tid='plan_'+draft.id+'_'+ds;put('todos',tid,{list:wd,due:ds,text:(draft.time?draft.time+' ':'')+(draft.title||'Termin'),who:'',whos:[...(draft.tdWho||[])],ev:draft.id,doneOn:'',weekly:false,order:-1});const m=$('evtdMsg');if(m)m.textContent='Hinzugefügt: '+((draft.tdDay||0)===0?'heute':pd(ds).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'short'}))+' in der To-Do-Liste.'}
  if(act==='holater'||act==='hogo'){hoAck(a.dataset.k);$('hand').innerHTML='';hoBusy=false;if(act==='hogo'){tab='todo';curTodo=a.dataset.l;render(true);scrollTo(0,0)}else checkHandoffs()}
  if(act==='notifyon'){try{Notification.requestPermission().then(r=>{status(r==='granted'?'Benachrichtigungen erlaubt.':'Benachrichtigungen nicht erlaubt.');render(true)})}catch(e){status('Benachrichtigungen werden hier nicht unterstützt.')}}
+ if(act==='sethdr'){try{localStorage.setItem('lehnersHdr',a.dataset.v)}catch(e){}if(a.dataset.v==='fix'&&window.__hdrReset)__hdrReset();a.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===a));return}
  if(act==='sfold'){const k=a.dataset.k;const w=a.closest('.sfold');if(Date.now()-sfLast>SF_MS)sfOpen.clear();sfLast=Date.now();if(sfOpen.has(k)){sfOpen.delete(k);w.classList.remove('open')}else{sfOpen.add(k);w.classList.add('open')}a.setAttribute('aria-expanded',sfOpen.has(k));return}
  if(act==='settings'){if(tab==='fam')tab=prevTab||'cal';else{prevTab=tab;tab='fam'}armed=null;render(true);scrollTo(0,0);return}
  if(act==='settheme'){try{localStorage.setItem('lehnersTheme',a.dataset.v)}catch(e){}applyTheme();render(true);return}
