@@ -147,7 +147,6 @@ html[data-theme] body{background:var(--bg)}
 .wok{flex:none;width:30px;height:30px;border-radius:50%;background:var(--sun);color:var(--onsun);font-weight:800;font-size:15px}.wok.undo{background:var(--soft);color:var(--ink)}
 .wi .tag{display:inline-block;font-size:10px;padding:0 6px;margin:0 4px 0 0;vertical-align:1px}.wi .meta{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wi .avs{margin-top:2px!important}
 .wt{font-family:'Plus Jakarta Sans',system-ui,sans-serif;min-width:38px;font-size:14px;white-space:nowrap;align-self:flex-start;padding-top:1px}
-.mini{min-height:34px;padding:4px 10px;font-size:13px;flex:none;border-radius:10px}
 .wadd{width:30px;height:30px;border-radius:50%;background:var(--soft);font-weight:800;font-size:16px}
 .tl{padding:4px 12px;margin:0 0 5px;min-height:0;align-items:center;border-radius:14px;gap:10px}.tl .tag{font-size:10px;padding:0 6px;vertical-align:2px}
 .tl.tod{background:var(--sun);color:var(--onsun);border-color:var(--sun)}
@@ -233,7 +232,7 @@ header #today:empty{display:none}header #appName{display:none!important}
 .h10a{font-size:12px;font-weight:700;color:#E24B4A;display:flex;align-items:center;gap:3px;line-height:1.15;white-space:nowrap}
 .h10b{font-size:clamp(15px,4.3vw,22px);font-weight:800;line-height:1.15;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:var(--ink)}
 html,body{overscroll-behavior-x:none}
-#main{transition:transform .17s ease-in,opacity .17s}#main.swi{transition:transform .5s cubic-bezier(.2,1.25,.4,1),opacity .3s}
+#main{transition:transform .17s ease-in,opacity .17s}
 .upg{background:color-mix(in srgb,var(--sun) 12%,var(--card));border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:600;margin-bottom:10px}
 .sheet h2{margin:0 0 8px;font-size:20px}.sheet label{margin:9px 0 3px}
 .sheet .photo{padding:8px 10px;border-radius:14px}.sheet .photo .ptxt{font-size:13px;margin-bottom:6px}.sheet .photo img{max-height:150px;margin-bottom:6px}.sheet .photo.has{display:flex;align-items:center;gap:10px;text-align:left}.sheet .photo.has img{width:88px;height:88px;object-fit:cover;margin:0;flex:none}.sheet .photo.has .pbtns{flex-direction:column;align-items:stretch;flex:1}
@@ -259,7 +258,6 @@ html,body{overscroll-behavior-x:none}
 .vtag{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#27500A;background:#EAF3DE;border-radius:6px;padding:1px 6px}
 .vpr{cursor:pointer;border-radius:10px;padding:2px 4px;margin-left:-4px;margin-right:-4px}.vpr.open{background:var(--soft)}
 .vnr{display:inline-flex;align-items:center;gap:8px}.vpr .arr{width:24px;height:24px;border-radius:7px;background:var(--soft);display:grid;place-items:center;color:var(--mut);transition:transform .2s;flex:none}.vpr.open .arr{transform:rotate(180deg);background:var(--card)}
-.vi{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1.3px solid var(--mut);color:var(--mut);font-style:normal;font-size:10px;font-weight:800;vertical-align:1px;margin-left:2px}
 .vinf>div{margin-bottom:4px}.vinf>div:last-child{margin-bottom:0}
 .vinf{display:none;position:relative;margin:8px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.45;box-shadow:0 4px 14px rgba(16,24,40,.12);animation:vpop .18s cubic-bezier(.2,1.4,.4,1)}.vinf::before{content:'';position:absolute;top:-6px;left:18px;width:10px;height:10px;background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}.vpr.open .vinf{display:block}
 @keyframes vpop{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
@@ -287,9 +285,7 @@ html:has(.glpop),html:has(.sheetbg){overscroll-behavior-y:none}html:has(.glpop) 
 @media(min-width:600px){.glpop{align-items:center}.glpop .glc{border-radius:22px}}
 .glc h3{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:8px}.glg{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}
 .glg .fg{filter:none;opacity:1;background:var(--soft);border-radius:16px;padding:12px 6px;color:var(--ink);gap:4px}.glg .fg svg{width:var(--gs,44px);height:var(--gs,44px);color:var(--mut)}.glg .fg b{font-size:13px;text-align:center;overflow-wrap:anywhere}.glg .fg span{font-size:12px;color:var(--mut)}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-
-.fgl{display:flex;flex-wrap:wrap;gap:6px}.fg{position:relative;border:0;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 3px;cursor:pointer;filter:blur(.9px);opacity:.55;transition:filter .3s,opacity .3s,transform .2s}.fg span{font-size:10px;font-weight:700}.fg.on{filter:none;opacity:1;color:var(--ink)}.fg i{position:absolute;top:-4px;right:-4px;background:#3b9eff;color:#fff;font-style:normal;font-size:10px;font-weight:800;border-radius:9px;min-width:16px;height:16px;display:grid;place-items:center;padding:0 3px}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}.fg{position:relative;border:0;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 3px;cursor:pointer;filter:blur(.9px);opacity:.55;transition:filter .3s,opacity .3s,transform .2s}.fg span{font-size:10px;font-weight:700}.fg.on{filter:none;opacity:1;color:var(--ink)}.fg i{position:absolute;top:-4px;right:-4px;background:#3b9eff;color:#fff;font-style:normal;font-size:10px;font-weight:800;border-radius:9px;min-width:16px;height:16px;display:grid;place-items:center;padding:0 3px}
 .fg .gwat{transition:y .6s ease}.fg.pour{filter:none;opacity:1;transform:scale(1.15);color:var(--ink)}
 .fdrink{display:flex;align-items:center;gap:6px;font-size:12.5px;background:color-mix(in srgb,#3b9eff 10%,var(--card));border-radius:10px;padding:4px 4px 4px 6px;min-width:0}.fdrink .sp{min-width:0;overflow-wrap:anywhere}.fdi{color:var(--mut);display:grid}.fdi svg{width:20px;height:20px}.fdx{flex:none;border:0;background:transparent;color:var(--mut);font-size:18px;width:28px;height:28px;cursor:pointer}
 .fpend{font-weight:700;color:var(--mut)}
@@ -303,7 +299,6 @@ html:has(.glpop),html:has(.sheetbg){overscroll-behavior-y:none}html:has(.glpop) 
 .fnote{font-size:11.5px;color:var(--mut)}
 .fml{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:8px}
 .fmeal{background:var(--card);border-radius:12px;overflow:hidden;cursor:pointer;border:1px solid var(--line)}.fmeal img{width:100%;height:78px;object-fit:cover;display:block}.fmb{padding:7px 9px;min-width:0}.fmb>b{display:block;overflow-wrap:anywhere;font-size:14px;line-height:1.25;margin:2px 0}.fmb .meta{font-size:11.5px}
-.fmo{display:flex;gap:3px;margin-top:4px}
 .ffree{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:10px}
 .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0}.bar b{display:block;height:100%;background:var(--c,var(--ink));border-radius:6px}
 
@@ -473,7 +468,6 @@ html.cxon body{overflow:hidden}
 .cxm.ot{align-self:flex-start;background:#fff;color:#111b21}.cxm.me{align-self:flex-end;background:color-mix(in srgb,var(--chc) 24%,#fff);color:#111b21}
 .cxm.f{margin-top:6px}.cxm.ot.f{border-top-left-radius:3px}.cxm.me.f{border-top-right-radius:3px}
 .cxwho{display:block;font-size:12.5px;font-weight:700;margin-bottom:1px}.cxmt{float:right;font-size:11px;color:#667781;margin:6px 0 -2px 10px;white-space:nowrap}
-.cxtk{color:#8696a0;letter-spacing:-3px;margin-right:3px}.cxtk.rd{color:color-mix(in srgb,var(--chc) 75%,#0a84ff)}
 .cxday{align-self:center;margin:10px 0 4px}.cxday span{background:#fff;color:#54656f;font-size:12px;padding:4px 10px;border-radius:8px;box-shadow:0 1px .5px rgba(11,20,26,.13)}
 .cxsys{align-self:center;max-width:90%;text-align:center;background:#fff8d6;color:#54656f;font-size:12.5px;padding:6px 12px;border-radius:8px;margin:6px 0}
 .cxin{display:flex;align-items:flex-end;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:transparent}
@@ -507,8 +501,7 @@ html.cxon body{overflow:hidden}
 .cxrt{font-variant-numeric:tabular-nums;color:#54656f;flex:none;font-size:15px}.cxrl{flex:1;display:flex;align-items:center;gap:2px;height:24px;overflow:hidden;justify-content:flex-end}.cxrl i{width:3px;border-radius:2px;background:#8696a0;flex:none}
 .cxrh{font-size:12px;color:#f15c6d;flex:none;white-space:nowrap}
 .cxm.pic{padding:3px 3px 4px}.cximg{display:block;max-width:260px;width:100%;border-radius:7px;cursor:pointer}
-.cxau{display:flex;align-items:center;gap:10px;min-width:210px}.cxpb{width:36px;height:36px;border-radius:50%;border:0;background:color-mix(in srgb,var(--chc) 85%,#000);color:#fff;font-size:13px;flex:none}
-.cxwf{flex:1;display:flex;align-items:center;gap:2px;height:26px}.cxwf i{flex:1;max-width:4px;border-radius:2px;background:#b3bfc6}.cxwf i.on{background:color-mix(in srgb,var(--chc) 80%,#000)}.cxdur{font-size:12px;color:#667781;flex:none}
+.cxau{display:flex;align-items:center;gap:10px;min-width:210px}.cxpb{width:36px;height:36px;border-radius:50%;border:0;background:color-mix(in srgb,var(--chc) 85%,#000);color:#fff;font-size:13px;flex:none}.cxdur{font-size:12px;color:#667781;flex:none}
 .cxtrb{display:block;border:0;background:none;padding:4px 0 0;font:inherit;font-size:12.5px;font-weight:700;color:color-mix(in srgb,var(--chc) 70%,#000)}.cxtrt{display:block;font-size:14px;margin-top:3px;padding-top:4px;border-top:1px solid rgba(0,0,0,.08)}
 .cxsg{max-width:min(86%,520px);background:#fff;border-radius:12px;padding:9px 11px;margin:4px 0 2px;box-shadow:0 1px .5px rgba(11,20,26,.13);color:#111b21}.cxsg.me{align-self:flex-end}.cxsg.ot{align-self:flex-start}
 .cxsg b{display:block;font-size:14px}.cxsgd{display:block;font-size:13px;color:#54656f;margin:3px 0 8px}.cxsgb{display:flex;flex-wrap:wrap;gap:6px}.cxsgb button{border:0;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700}
@@ -563,7 +556,6 @@ html.cxon body{overflow:hidden}
 .cxv.thm,.cxprev.thm{background:var(--bg)}
 .thm .cxm.ot{background:var(--card);color:var(--ink)}.thm .cxm.me{background:color-mix(in srgb,var(--hbar) 22%,var(--card));color:var(--ink)}
 .thm .cxm{box-shadow:0 1px 1px rgba(0,0,0,.08)}
-.thm .cxmt,.thm .cxdur,.thm .cxtk{color:var(--mut)}.thm .cxtk.rd{color:color-mix(in srgb,var(--hbar) 80%,#0a84ff)}
 .thm .cxday span{background:var(--card);color:var(--mut)}.thm .cxsys{background:var(--soft);color:var(--mut)}
 .thm .cxfield,.thm .cxrec,.thm .cxsg,.thm .cxidea,.thm .cxtagb:not(.on),.thm .cxemo,.thm .cxed{background:var(--card);color:var(--ink)}
 .thm .cxfield textarea{color:var(--ink)!important}.thm .cxfield textarea::placeholder{color:var(--mut)}
@@ -573,6 +565,17 @@ html.cxon body{overflow:hidden}
 
 .cxtk2{display:inline-flex;vertical-align:-2px;margin-left:2px}.cxrdav{display:inline-flex;align-items:center;vertical-align:-3px;margin-left:6px}.cxrdav .av{margin-left:-5px;border-width:1.5px;box-shadow:0 0 0 1px #fff;font-size:8px}.cxrdav b{font-size:10px;margin-left:3px;color:#667781}
 .cxpre .cxtk2,.cxpre .cxrdav{vertical-align:-2px;margin:0 2px 0 0}
+
+.cxselt{flex:1;font-size:17px;padding-left:4px}.cxback.dim{opacity:.4}.cxback small{font-size:11px;margin-left:2px}
+#cxMsgs .cxm.sel{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--chc,var(--hbar)) 85%,#000)}
+#cxMsgs .cxm.sel::before{content:'✓';position:absolute;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--chc,var(--hbar)) 85%,#000);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+#cxMsgs .cxm.me.sel::before{left:-28px}#cxMsgs .cxm.ot.sel::before{right:-28px}
+
+.thm .cxmt,.thm .cxdur{color:var(--mut)}
+
+.cxeq{margin:0 8px -4px;padding:8px 12px 7px;background:#fff;border-radius:12px 12px 0 0;color:#3a4250}.thm .cxeq{background:var(--card);color:var(--ink)}
+.cxeqb{display:flex;gap:4px;margin-bottom:6px}.cxeqb i{flex:1;height:4px;border-radius:2px;background:#d3d6da}.cxeqb i.on{background:color-mix(in srgb,var(--chc,var(--hbar)) 85%,#000)}.cxeqb i.cur{background:color-mix(in srgb,var(--chc,var(--hbar)) 45%,#d3d6da)}
+.cxeqr{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600}.cxeqr span{flex:1;min-width:0}.cxeqr button{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--tom);flex:none}
 </style></head><body>
 <header><div class="wrap"><div class="row" style="gap:12px;align-items:center"><img src="fam-logo-t.png" alt="" width="52" height="52" style="border-radius:14px;flex:none"><div><h1 id="appName">Familien APP</h1><p id="today"></p><button id="hdate" class="hdate" data-act="hdate" aria-label="Datum – antippen für heute"></button></div></div><button id="hpin" class="hpin" data-act="hpin" hidden aria-label="Angepinnte Erinnerungen"></button><span id="hwx" class="hwx" hidden></span><button class="gear" data-act="settings" aria-label="Einstellungen"><svg class="cog" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></div></header>
 <div class="tray" id="trayBox" hidden><div class="wrap" id="tray"></div></div>
@@ -813,10 +816,10 @@ function cxOpen(id){CX.open=id;CX.scrollEnd=true;try{if(window.LHApp&&LHApp.setO
  $('cxFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)cxSendImg(f)});
  $('cxMsgs').addEventListener('scroll',e=>{const m=e.target;CX.scrollEnd=m.scrollHeight-m.scrollTop-m.clientHeight<60},{passive:true});
  document.documentElement.classList.add('cxon');cxEmoFont();t.addEventListener('focus',()=>{const p=$('cxEmo');if(p){p.remove();v.classList.remove('emo')}});cxPlace();setTimeout(cxPlace,320);requestAnimationFrame(()=>v.classList.add('in'));cxRender()}
-function cxClose(){const v=$('chatView');cxTypStop();CX.open=null;CX.edit=null;CX.sOpen=false;CX.q='';CX.ans=null;CX.tag='';try{if(window.LHApp&&LHApp.setOpen)LHApp.setOpen('')}catch(e){}document.documentElement.classList.remove('cxon');if(v){v.classList.remove('in');setTimeout(()=>{if(!CX.open)v.remove()},260)}render(true)}
+function cxClose(){const v=$('chatView');cxTypStop();CX.open=null;CX.sel=null;CX.eq=null;CX.edit=null;CX.sOpen=false;CX.q='';CX.ans=null;CX.tag='';try{if(window.LHApp&&LHApp.setOpen)LHApp.setOpen('')}catch(e){}document.documentElement.classList.remove('cxon');if(v){v.classList.remove('in');setTimeout(()=>{if(!CX.open)v.remove()},260)}render(true)}
 function cxRender(){const v=$('chatView');if(!v||!CX.open)return;const c=S.chats[CX.open];if(!c){cxClose();return}const me=cxMe();v.style.setProperty('--chc',cxCol());v.classList.toggle('thm',(cxCfg().mode||'theme')==='theme');
  const o=(c.members||[]).filter(x=>x!==me);
- v.querySelector('.cxtop').innerHTML=`<button class="cxback" data-act="cxback" aria-label="Zurück"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>${cxAv(c,38)}<button class="cxtn" data-act="cxinfo"><b>${h(cxName(c))}</b><span>${cxStatus(c)}</span></button><button class="cxback" data-act="cxsearch" aria-label="Suchen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>`+(CX.sOpen?cxSearchBar():'');
+ v.querySelector('.cxtop').innerHTML=CX.sel?cxSelBar():`<button class="cxback" data-act="cxback" aria-label="Zurück"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>${cxAv(c,38)}<button class="cxtn" data-act="cxinfo"><b>${h(cxName(c))}</b><span>${cxStatus(c)}</span></button><button class="cxback" data-act="cxsearch" aria-label="Suchen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>`+(CX.sOpen?cxSearchBar():'');
  const ms=cxMsgs(c.id);cxDecAll(ms);cxAutoShare(c);$('chatView').classList.toggle('ideas',c.kind==='ideas');if(c.kind==='ideas'){cxIdeasRender(c,ms);return}{const t=$('cxTxt');if(t)t.placeholder='Nachricht'}
  const hasKey=!!CX.ck[c.id];if(!hasKey)cxChatKey(c).then(k=>{if(k){CX.dec={...CX.dec};renderSoon()}});
  const need=cxNeedOk(c);let html='';
@@ -825,15 +828,15 @@ function cxRender(){const v=$('chatView');if(!v||!CX.open)return;const c=S.chats
  let day='';const rd=c.read||{};
  ms.forEach((m,i)=>{const ts=m.ts||m.t||0;const dy=cxDay(ts);if(dy!==day){day=dy;html+=`<div class="cxday"><span>${dy}</span></div>`}
   const d=CX.dec[m.id];const mine=m.f===me;const prev=ms[i-1];const first=!prev||prev.f!==m.f||cxDay(prev.ts||0)!==dy;
-  const allRead=mine&&o.length&&o.every(x=>(rd[x]||0)>=ts);
+  
   if(d&&d.sys){html+=`<div class="cxsys">${h(cxSysTxt(d,m))}</div>`;return}
   if(d&&d.ask){html+=cxAskCard(m,d,c);return}
   const body=!d?'<i>🔒 …</i>':d.err?'<i>🔒 Nachricht kann nicht entschlüsselt werden</i>':d.img?`<img class="cximg" src="${h(d.th||'')}" data-act="cxview" data-id="${h(m.id)}" alt="Foto">${d.x?'<br>'+h(d.x):''}`:d.au?cxAudioHtml(m,d):cxLong(m.id,d.x||'');
-  html+=`<div class="cxm ${mine?'me':'ot'}${first?' f':''}${d&&d.img?' pic':''}${CX.jmp===m.id?' jhl':''}" data-mid="${h(m.id)}">${!mine&&c.group&&first?`<span class="cxwho" style="color:${h((M(m.f)||{}).color||'#888')}">${h((M(m.f)||{}).name||'')}</span>`:''}<span class="cxtx">${body}</span><span class="cxmt">${d&&d.ed?'bearbeitet · ':''}${cxTime(ts)}${mine?' '+cxTick(m,c):''}</span></div>`;if(d&&d.sg)html+=cxSgCard(m,d,c)});
+  html+=`<div class="cxm ${mine?'me':'ot'}${first?' f':''}${d&&d.img?' pic':''}${CX.jmp===m.id?' jhl':''}${CX.sel&&CX.sel.has(m.id)?' sel':''}" data-mid="${h(m.id)}">${!mine&&c.group&&first?`<span class="cxwho" style="color:${h((M(m.f)||{}).color||'#888')}">${h((M(m.f)||{}).name||'')}</span>`:''}<span class="cxtx">${body}</span><span class="cxmt">${d&&d.ed?'bearbeitet · ':''}${cxTime(ts)}${mine?' '+cxTick(m,c):''}</span></div>`;if(d&&d.sg)html+=cxSgCard(m,d,c)});
  const box=$('cxMsgs');const end=CX.scrollEnd;box.innerHTML=html||'<div class="cxsys">Schreib die erste Nachricht 👋</div>';if(end)box.scrollTop=box.scrollHeight;
  const last=ms[ms.length-1];if(last&&!document.hidden&&(last.ts||0)>((rd[me])||0)&&last.f!==me){clearTimeout(CX.rt);CX.rt=setTimeout(()=>{const cc=S.chats[c.id];if(cc)put('chats',c.id,{...cc,read:{...(cc.read||{}),[me]:Date.now()}})},400)}}
 async function cxSend(){const c=S.chats[CX.open];const t=$('cxTxt');if(!c||!t)return;const x=t.value.trim();
- if(CX.edit){const id=CX.edit;const d=CX.dec[id];cxEditEnd();if(d&&x&&x!==d.x){await cxUpdate(id,{...d,x,ed:Date.now()});cxRender()}return}
+ if(CX.edit){const id=CX.edit;const d=CX.dec[id];const q=CX.eq;cxEditEnd();if(d&&x&&x!==d.x){await cxUpdate(id,{...d,x,ed:Date.now()});if(q)CX.eqn=(CX.eqn||0)+1;cxRender()}if(q){CX.eq=q;cxEqNext()}return}
  if(!x){cxRecStart();return}
  if(c.kind==='ideas'){t.value='';CX.drafts[c.id]='';t.style.height='';$('cxIn').classList.remove('hastx');let tag='Allgemein';if(cxAiOk()){try{const s=await window.claude.use('sample');const r=await s.json(`Ordne diese Familien-Idee einem Thema zu (ein Wort, z. B. Weihnachten, Urlaub, Haus, Kinder, Geschenke, Ausflug): "${x.slice(0,300)}". Antworte als JSON {"thema":"..."}`,{free:true,low:true});if(r&&r.thema)tag=String(r.thema).slice(0,24)}catch(e){}}await cxSendPayload(c,{idea:1,text:x.slice(0,500),tag,by:cxMe()});cxRender();return}const me=cxMe();const k=await cxChatKey(c);if(!k){status('Noch kein Schlüssel für diesen Chat – bitte kurz warten.');return}
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);const ts=Date.now();const enc=await cxEnc(k,cxE.encode(JSON.stringify({x})));CX.dec[id]={x};t.value='';CX.drafts[c.id]='';t.style.height='auto';CX.scrollEnd=true;
@@ -889,6 +892,12 @@ function chatAct(act,a){
  if(act==='cxedx'){cxEditEnd();return true}
  if(act==='cxdel'){cxModalClose();cxDelete(a.dataset.id);return true}
  if(act==='cxmore'){CX.more=CX.more||{};CX.more[a.dataset.id]=!CX.more[a.dataset.id];CX.scrollEnd=false;cxRender();return true}
+ if(act==='cxselstart'){cxModalClose();CX.sel=new Set([a.dataset.id]);CX.scrollEnd=false;cxRender();return true}
+ if(act==='cxselx'){CX.sel=null;cxRender();return true}
+ if(act==='cxselcopy'){const t=cxMsgs(CX.open).filter(m=>CX.sel.has(m.id)).map(m=>{const d=CX.dec[m.id]||{};return d.x||d.tr||(d.img?'[Foto]':d.au?'[Sprachnachricht]':'')}).filter(Boolean).join('\n');try{navigator.clipboard.writeText(t).then(()=>status('Kopiert ✓'),()=>{})}catch(e){}CX.sel=null;cxRender();return true}
+ if(act==='cxseldel'){cxSelDelete();return true}
+ if(act==='cxseledit'){cxEqStart();return true}
+ if(act==='cxeqx'){const n=CX.eqn||0;cxEqStop();status(n?'Bis hier gespeichert ✓':'Bearbeiten beendet');return true}
  if(act==='cxshopdone'){shopRemind(curList);return true}
  if(act==='cxkasse'){cxModalClose();openSheet({k:'money',isNew:true,date:iso(new Date()),amount:'',store:'',category:'Lebensmittel',note:((S.lists[a.dataset.l]||{}).name||''),payer:null,photo:''});return true}
  if(act==='cxview'){cxModalClose();cxViewer(a.dataset.id,a.tagName==='IMG'?a:null);return true}
@@ -1086,11 +1095,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.i
 
 /* Gedrückt halten: Kopieren, Bearbeiten, Löschen (Löschen nur, solange es noch niemand gelesen hat) */
 function cxUnreadByAll(m){const c=S.chats[m.c];if(!c)return false;const me=cxMe();const rd=c.read||{};return (c.members||[]).filter(x=>x!==me).every(x=>(rd[x]||0)<(m.ts||0))}
-function cxMenu(id){const m=S.cmsg[id],d=CX.dec[id];if(!m||!d||d.sys||d.ask)return;const me=cxMe();const mine=m.f===me;const txt=d.x||d.tr||d.text||'';const canDel=mine&&cxUnreadByAll(m);
+function cxMenu(id){if(CX.sel){if(CX.sel.has(id))CX.sel.delete(id);else CX.sel.add(id);if(!CX.sel.size)CX.sel=null;cxRender();return}const m=S.cmsg[id],d=CX.dec[id];if(!m||!d||d.sys||d.ask)return;const me=cxMe();const mine=m.f===me;const txt=d.x||d.tr||d.text||'';const canDel=mine&&cxUnreadByAll(m);
  if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
  cxModal(`<div class="cxmp">${d.img?'📷 Foto':d.au?'🎤 Sprachnachricht'+(d.tr?' – '+h(d.tr.slice(0,80)):''):h(txt.slice(0,160))}</div><div class="cxmn">
  ${txt?`<button data-act="cxcopy" data-id="${h(id)}"><span>📋</span>Kopieren</button>`:''}
  ${mine&&d.x&&!d.img&&!d.au?`<button data-act="cxedit" data-id="${h(id)}"><span>✏️</span>Bearbeiten</button>`:''}
+ <button data-act="cxselstart" data-id="${h(id)}"><span>☑️</span>Mehrere auswählen</button>
  ${mine?(canDel?`<button class="del" data-act="cxdel" data-id="${h(id)}"><span>🗑️</span>Löschen</button>`:`<div class="cxmd">🗑️ Löschen geht nicht mehr – wurde schon gelesen.</div>`):''}
  </div><div class="row sfoot"><button class="btn ghostb" data-act="cxmx">Abbrechen</button></div>`)}
 function cxEditStart(id){const d=CX.dec[id];const t=$('cxTxt');if(!d||!t)return;CX.edit=id;t.value=d.x||'';t.dispatchEvent(new Event('input'));const bar=$('cxIn');let e=$('cxEd');if(!e){bar.insertAdjacentHTML('beforebegin','<div class="cxed" id="cxEd"><span>✏️ Nachricht bearbeiten</span><button data-act="cxedx" aria-label="Abbrechen">✕</button></div>')}t.focus();try{t.setSelectionRange(t.value.length,t.value.length)}catch(er){}}
@@ -1134,6 +1144,23 @@ function cxTick(m,c){const me=cxMe();const o=(c.members||[]).filter(x=>x!==me);c
  return `<span class="cxtk2" title="Gesendet">${C('none',grey,'')}</span>`}
 function cxRecv(){const me=cxMe();if(!me)return;CX.rvT=CX.rvT||{};const last={};for(const m of Object.values(S.cmsg)){if(m.f===me)continue;if(!last[m.c]||(m.ts||0)>last[m.c])last[m.c]=m.ts||0}
  for(const c of cxMine()){const l=last[c.id];if(!l)continue;const mine=Math.max(((c.recv||{})[me])||0,((c.read||{})[me])||0);if(mine>=l)continue;if(Date.now()-(CX.rvT[c.id]||0)<4000)continue;CX.rvT[c.id]=Date.now();const cc=S.chats[c.id];put('chats',c.id,{...cc,recv:{...(cc.recv||{}),[me]:Date.now()}})}}
+
+/* Mehrere Nachrichten auswählen: kopieren oder löschen (nur eigene, ungelesene) */
+function cxSelBar(){const n=CX.sel.size;const ids=[...CX.sel];const me=cxMe();const del=ids.filter(i=>{const m=S.cmsg[i];return m&&m.f===me&&cxUnreadByAll(m)}).length;
+ return `<button class="cxback" data-act="cxselx" aria-label="Auswahl beenden"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b class="cxselt">${n} ausgewählt</b>${ids.some(i=>{const m=S.cmsg[i],d=CX.dec[i];return m&&m.f===me&&d&&d.x&&!d.img&&!d.au})?'<button class="cxback" data-act="cxseledit" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>':''}<button class="cxback" data-act="cxselcopy" aria-label="Kopieren"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><button class="cxback${del?'':' dim'}" data-act="cxseldel" aria-label="Löschen"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>${del&&del<n?`<small>${del}</small>`:''}</button>`}
+async function cxSelDelete(){const me=cxMe();const ids=[...CX.sel];const ok=ids.filter(i=>{const m=S.cmsg[i];return m&&m.f===me&&cxUnreadByAll(m)});const skip=ids.length-ok.length;
+ if(!ok.length){status(skip?'Löschen geht nur bei eigenen Nachrichten, die noch niemand gelesen hat.':'');return}
+ if(!confirm(ok.length===1?'1 Nachricht löschen?':ok.length+' Nachrichten löschen?'))return;batching=true;for(const i of ok)await cxDelete(i);batching=false;CX.sel=null;status(ok.length+' gelöscht'+(skip?` · ${skip} nicht (schon gelesen oder nicht von dir)`:''));cxRender()}
+document.addEventListener('click',e=>{if(!CX.sel)return;const b=e.target.closest&&e.target.closest('#cxMsgs .cxm[data-mid]');if(!b)return;e.preventDefault();e.stopPropagation();const id=b.dataset.mid;if(CX.sel.has(id))CX.sel.delete(id);else CX.sel.add(id);if(!CX.sel.size)CX.sel=null;CX.scrollEnd=false;cxRender()},true);
+
+/* Mehrere nacheinander bearbeiten (Fortschrittsbalken wie bei Stories) */
+function cxEqStart(){const me=cxMe();const ids=cxMsgs(CX.open).filter(m=>CX.sel.has(m.id)&&m.f===me&&CX.dec[m.id]&&CX.dec[m.id].x&&!CX.dec[m.id].img&&!CX.dec[m.id].au).map(m=>m.id);CX.sel=null;if(!ids.length){cxRender();return}CX.eq=ids;CX.ei=-1;CX.eqn=0;cxRender();cxEqNext()}
+function cxEqNext(){if(!CX.eq)return;CX.ei++;if(CX.ei>=CX.eq.length){const n=CX.eqn||0;cxEqStop();status(n?(n===1?'1 Nachricht bearbeitet':n+' Nachrichten bearbeitet'):'Nichts geändert');return}cxEqShow()}
+function cxEqShow(){const id=CX.eq[CX.ei],d=CX.dec[id];const t=$('cxTxt');if(!d||!t){cxEqNext();return}CX.edit=id;t.value=d.x||'';t.dispatchEvent(new Event('input'));
+ let e=$('cxEd');if(e)e.remove();const n=CX.eq.length;$('cxIn').insertAdjacentHTML('beforebegin',`<div class="cxeq" id="cxEd"><div class="cxeqb">${CX.eq.map((_,i)=>`<i class="${i<CX.ei?'on':i===CX.ei?'cur':''}"></i>`).join('')}</div><div class="cxeqr"><span>✏️ Nachricht ${CX.ei+1} von ${n}${n>1?' · nach links wischen = überspringen':''}</span><button data-act="cxeqx">✕ Aufhören</button></div></div>`);
+ CX.jmp=id;CX.scrollEnd=false;cxRender();cxScrollTo(id);t.focus();try{t.setSelectionRange(t.value.length,t.value.length)}catch(er){}
+ const ed=$('cxEd');let x0=null;ed.addEventListener('touchstart',ev=>{x0=ev.touches[0].clientX},{passive:true});ed.addEventListener('touchend',ev=>{if(x0==null)return;const dx=ev.changedTouches[0].clientX-x0;x0=null;if(dx<-50){CX.edit=null;cxEqNext()}},{passive:true})}
+function cxEqStop(){CX.eq=null;CX.jmp=null;cxEditEnd();cxRender()}
 /* Einkauf fertig: Erinnerung an Kasse / Kassenbon */
 function shopDoneCheck(list){const open=Object.values(S.shop).filter(i=>i.list===list&&!i.done).length;const any=Object.values(S.shop).some(i=>i.list===list&&i.done);if(open||!any)return;shopRemind(list)}
 function shopRemind(list){
@@ -1576,6 +1603,8 @@ if(window.LHApp){(function(){let cur=null;
  window.lvBack=()=>{const gp=document.querySelectorAll('.glpop');if(gp.length){gp[gp.length-1].remove();return true}
   if($('cxViewer')){cxViewerClose();return true}
   if($('cxModal')){cxModalClose();return true}
+  if(CX.eq){cxEqStop();return true}
+  if(CX.sel){CX.sel=null;cxRender();return true}
   if(CX.open){cxClose();return true}
   if(draft){if(draft.k==='fooddb'||draft.k==='meddb')closeSheet();return true}
   if(tab==='fam'){tab=prevTab||'cal';render(true);scrollTo(0,0);return true}
@@ -1632,7 +1661,7 @@ ${chatSettings()}
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 13.12.2026 01:41</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 13.12.2026 01:46</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
