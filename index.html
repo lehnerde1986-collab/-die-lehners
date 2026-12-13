@@ -1186,7 +1186,9 @@ function shopRemind(list){
  try{if(document.hidden&&window.LHApp&&LHApp.notify)LHApp.notify('Einkauf fertig 🛒','Betrag in die Kasse eintragen oder Kassenbon fotografieren.','shopdone')}catch(e){}}
 
 /* ---------- Rendern ---------- */
-function famLogo(){const l=S.settings&&S.settings.logo;return l&&l.photo?safeImg(l.photo):''}
+/* Familienfoto oben links: nur auf diesem Gerät, jeder entscheidet selbst */
+function famLogo(){try{return safeImg(localStorage.getItem('lehnersLogo')||'')}catch(e){return ''}}
+function famLogoSet(v){try{if(v)localStorage.setItem('lehnersLogo',v);else localStorage.removeItem('lehnersLogo')}catch(e){status('Foto konnte auf diesem Gerät nicht gespeichert werden.');return}if(S.settings&&S.settings.logo)del('settings','logo');render(true)}
 function logoSet(){const el=document.getElementById('hlogo');if(!el)return;const want=famLogo()||'fam-logo-t.png';if(el.getAttribute('src')!==want)el.setAttribute('src',want)}
 function render(force){{const tf=document.getElementById('tdForm');if(tf){const g=id=>(document.getElementById(id)||{}).value;todoF={...todoF,txt:g('tdTxt')||'',time:g('tdTime')||'',link:g('tdLink')||'',first:g('tdFirst')||''}}}if(rq){cancelAnimationFrame(rq);rq=0}
 {const n=appName();if($('appName').textContent!==n)$('appName').textContent=n;if(document.title!==n)document.title=n}
@@ -1687,7 +1689,7 @@ ${chatSettings()}
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 13.12.2026 10:00</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 13.12.2026 10:04</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -2428,7 +2430,7 @@ document.addEventListener('click',e=>{if(lpFired&&Date.now()-lpFired<900){lpFire
  if(act==='showimp'){$('bk').innerHTML=`<textarea style="min-height:120px;margin-top:10px" id="impT" placeholder="Sicherung hier einfügen"></textarea><button class="btn red" style="margin-top:8px" data-act="doimp">Einspielen (ergänzt / überschreibt gleiche Einträge)</button><div id="impMsg" class="note"></div>`}
  if(act==='doimp')importData($('impT').value);
  if(act==='logopick'){const i=$('logoFile');if(i){i.value='';i.click()}}
- if(act==='logoreset'){put('settings','logo',{photo:''});status('App-Logo wird wieder angezeigt.')}
+ if(act==='logoreset'){famLogoSet('');status('App-Logo wird wieder angezeigt.')}
  if(act==='impfile'){const i=$('impFile');if(i){i.value='';i.click()}}
 });
 document.addEventListener('submit',e=>{e.preventDefault();
@@ -2444,7 +2446,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.act==='tick'){const o=S.shop[t.dataset.id];if(o)put('shop',o.id,{...o,done:t.checked})}
 if(false){const f=t.dataset.mf;put('members',t.dataset.id,{...S.members[t.dataset.id],[f]:f==='name'?t.value.trim().slice(0,30)||'?':Math.max(0,+t.value||0)})}
  if(t.dataset.mphoto&&t.files[0]){const id=t.dataset.mphoto;shrink(t.files[0],200,.8).then(r=>put('members',id,{...S.members[id],photo:r.data})).catch(()=>status('Foto konnte nicht gelesen werden.'))}
- if(t.id==='logoFile'&&t.files&&t.files[0]){shrink(t.files[0],640,.85).then(async r=>{const sq=await new Promise(ok=>{const im=new Image();im.onload=()=>{const z=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=Math.min(z,300);c.getContext('2d').drawImage(im,(im.width-z)/2,(im.height-z)/2,z,z,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.85))};im.onerror=()=>ok(r.data);im.src=r.data});put('settings','logo',{photo:sq});status('Familienfoto gespeichert.')}).catch(()=>status('Foto konnte nicht gelesen werden.'))}
+ if(t.id==='logoFile'&&t.files&&t.files[0]){shrink(t.files[0],640,.85).then(async r=>{const sq=await new Promise(ok=>{const im=new Image();im.onload=()=>{const z=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=Math.min(z,300);c.getContext('2d').drawImage(im,(im.width-z)/2,(im.height-z)/2,z,z,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.85))};im.onerror=()=>ok(r.data);im.src=r.data});famLogoSet(sq);status('Familienfoto gespeichert.')}).catch(()=>status('Foto konnte nicht gelesen werden.'))}
  if(t.id==='impFile'&&t.files&&t.files[0]){t.files[0].text().then(importData)}
  if(t.id==='icsfile'&&t.files&&t.files[0]){const f=t.files[0];f.text().then(txt=>{readForm();try{draft.evs=parseIcs(txt);draft.fname=f.name}catch(_){draft.evs=[];draft.fname=f.name+' (nicht lesbar)'}renderSheet()})}
  if((t.id==='pfile'||t.id==='pcam')&&t.files&&t.files[0])setPhoto(t.files[0]);if(t.id==='mpin'&&t.files&&t.files[0])medDbPhoto(t.files[0],t.dataset.slot);
