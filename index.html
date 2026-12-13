@@ -544,6 +544,9 @@ html.cxon body{overflow:hidden}
 .cxau .cxpb{width:30px;height:34px;border-radius:0;background:none!important;color:color-mix(in srgb,var(--chc) 80%,#000);display:grid;place-items:center;padding:0;font-size:0}
 .cxtrk{flex:1;height:4px;border-radius:2px;background:#d7dadd;position:relative;margin-right:6px}.cxtrk i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:color-mix(in srgb,var(--chc) 80%,#000)}.cxtrk b{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:color-mix(in srgb,var(--chc) 80%,#000);transform:translate(-50%,-50%)}
 .cxauf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;padding-left:2px}.cxauf .cxtrb{display:inline-flex;align-items:center;gap:4px;padding:0}.cxauf .cxdur{font-size:12px;color:#667781}
+
+.cxlong{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.cxlong.open{display:block;-webkit-line-clamp:unset}
+.cxmore{display:block;margin:4px 0 0 auto;border:0;background:none;padding:0;font:inherit;font-size:13px;font-weight:700;color:color-mix(in srgb,var(--chc) 70%,#0a84ff)}
 </style></head><body>
 <header><div class="wrap"><div class="row" style="gap:12px;align-items:center"><img src="fam-logo-t.png" alt="" width="52" height="52" style="border-radius:14px;flex:none"><div><h1 id="appName">Familien APP</h1><p id="today"></p><button id="hdate" class="hdate" data-act="hdate" aria-label="Datum – antippen für heute"></button></div></div><button id="hpin" class="hpin" data-act="hpin" hidden aria-label="Angepinnte Erinnerungen"></button><span id="hwx" class="hwx" hidden></span><button class="gear" data-act="settings" aria-label="Einstellungen"><svg class="cog" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></div></header>
 <div class="tray" id="trayBox" hidden><div class="wrap" id="tray"></div></div>
@@ -798,7 +801,7 @@ function cxRender(){const v=$('chatView');if(!v||!CX.open)return;const c=S.chats
   const allRead=mine&&o.length&&o.every(x=>(rd[x]||0)>=ts);
   if(d&&d.sys){html+=`<div class="cxsys">${h(cxSysTxt(d,m))}</div>`;return}
   if(d&&d.ask){html+=cxAskCard(m,d,c);return}
-  const body=!d?'<i>🔒 …</i>':d.err?'<i>🔒 Nachricht kann nicht entschlüsselt werden</i>':d.img?`<img class="cximg" src="${h(d.th||'')}" data-act="cxview" data-id="${h(m.id)}" alt="Foto">${d.x?'<br>'+h(d.x):''}`:d.au?cxAudioHtml(m,d):cxHl(h(d.x||'')).replace(/\n/g,'<br>');
+  const body=!d?'<i>🔒 …</i>':d.err?'<i>🔒 Nachricht kann nicht entschlüsselt werden</i>':d.img?`<img class="cximg" src="${h(d.th||'')}" data-act="cxview" data-id="${h(m.id)}" alt="Foto">${d.x?'<br>'+h(d.x):''}`:d.au?cxAudioHtml(m,d):cxLong(m.id,d.x||'');
   html+=`<div class="cxm ${mine?'me':'ot'}${first?' f':''}${d&&d.img?' pic':''}${CX.jmp===m.id?' jhl':''}" data-mid="${h(m.id)}">${!mine&&c.group&&first?`<span class="cxwho" style="color:${h((M(m.f)||{}).color||'#888')}">${h((M(m.f)||{}).name||'')}</span>`:''}<span class="cxtx">${body}</span><span class="cxmt">${d&&d.ed?'bearbeitet · ':''}${cxTime(ts)}${mine?` <span class="cxtk${allRead?' rd':''}">✓✓</span>`:''}</span></div>`;if(d&&d.sg)html+=cxSgCard(m,d,c)});
  const box=$('cxMsgs');const end=CX.scrollEnd;box.innerHTML=html||'<div class="cxsys">Schreib die erste Nachricht 👋</div>';if(end)box.scrollTop=box.scrollHeight;
  const last=ms[ms.length-1];if(last&&!document.hidden&&(last.ts||0)>((rd[me])||0)&&last.f!==me){clearTimeout(CX.rt);CX.rt=setTimeout(()=>{const cc=S.chats[c.id];if(cc)put('chats',c.id,{...cc,read:{...(cc.read||{}),[me]:Date.now()}})},400)}}
@@ -858,6 +861,7 @@ function chatAct(act,a){
  if(act==='cxedit'){cxModalClose();cxEditStart(a.dataset.id);return true}
  if(act==='cxedx'){cxEditEnd();return true}
  if(act==='cxdel'){cxModalClose();cxDelete(a.dataset.id);return true}
+ if(act==='cxmore'){CX.more=CX.more||{};CX.more[a.dataset.id]=!CX.more[a.dataset.id];CX.scrollEnd=false;cxRender();return true}
  if(act==='cxshopdone'){shopRemind(curList);return true}
  if(act==='cxkasse'){cxModalClose();openSheet({k:'money',isNew:true,date:iso(new Date()),amount:'',store:'',category:'Lebensmittel',note:((S.lists[a.dataset.l]||{}).name||''),payer:null,photo:''});return true}
  if(act==='cxview'){cxModalClose();cxViewer(a.dataset.id);return true}
@@ -1062,6 +1066,10 @@ async function cxDelete(id){const m=S.cmsg[id],d=CX.dec[id];if(!m)return;if(!cxU
  document.addEventListener('touchmove',e=>{if(!lpT)return;const t=e.touches[0];if(Math.abs(t.clientX-lpX)>10||Math.abs(t.clientY-lpY)>10){clearTimeout(lpT);lpT=0}},{passive:true});
  document.addEventListener('touchend',()=>{clearTimeout(lpT);lpT=0},{passive:true});
  document.addEventListener('contextmenu',e=>{const b=e.target.closest&&e.target.closest('#cxMsgs .cxm[data-mid]');if(!b)return;e.preventDefault();if(Date.now()-lpFired<900)return;cxMenu(b.dataset.mid)});}
+
+/* Lange Texte: max. 5 Zeilen, dann „Mehr lesen“ */
+function cxLong(id,x){const body=cxHl(h(x)).replace(/\n/g,'<br>');const long=x.split('\n').length>5||x.length>260;if(!long)return body;CX.more=CX.more||{};const open=CX.more[id]||(CX.jmp===id&&CX.q);
+ return `<span class="cxlong${open?' open':''}">${body}</span><button class="cxmore" data-act="cxmore" data-id="${h(id)}">${open?'Weniger anzeigen':'Mehr lesen'}</button>`}
 /* Einkauf fertig: Erinnerung an Kasse / Kassenbon */
 function shopDoneCheck(list){const open=Object.values(S.shop).filter(i=>i.list===list&&!i.done).length;const any=Object.values(S.shop).some(i=>i.list===list&&i.done);if(open||!any)return;shopRemind(list)}
 function shopRemind(list){
@@ -1559,7 +1567,7 @@ ${chatSettings()}
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 13.12.2026 01:20</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 13.12.2026 01:24</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
