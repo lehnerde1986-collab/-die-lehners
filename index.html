@@ -547,6 +547,10 @@ html.cxon body{overflow:hidden}
 
 .cxlong{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.cxlong.open{display:block;-webkit-line-clamp:unset}
 .cxmore{display:block;margin:4px 0 0 auto;border:0;background:none;padding:0;font:inherit;font-size:13px;font-weight:700;color:color-mix(in srgb,var(--chc) 70%,#0a84ff)}
+
+.cxm.pic{padding:3px}.cximg{width:auto!important;max-width:168px!important;max-height:168px;min-width:96px;object-fit:cover;border-radius:8px}
+.cxvw{background:transparent!important}.cxvwbg{position:absolute;inset:0;background:#000}.cxvwt{position:relative;z-index:2}
+.cxvwi{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 0 calc(12px + env(safe-area-inset-bottom))}.cxvwi img{flex:none!important;object-fit:contain;max-width:none;will-change:transform;transform-origin:center}
 </style></head><body>
 <header><div class="wrap"><div class="row" style="gap:12px;align-items:center"><img src="fam-logo-t.png" alt="" width="52" height="52" style="border-radius:14px;flex:none"><div><h1 id="appName">Familien APP</h1><p id="today"></p><button id="hdate" class="hdate" data-act="hdate" aria-label="Datum – antippen für heute"></button></div></div><button id="hpin" class="hpin" data-act="hpin" hidden aria-label="Angepinnte Erinnerungen"></button><span id="hwx" class="hwx" hidden></span><button class="gear" data-act="settings" aria-label="Einstellungen"><svg class="cog" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></div></header>
 <div class="tray" id="trayBox" hidden><div class="wrap" id="tray"></div></div>
@@ -864,8 +868,8 @@ function chatAct(act,a){
  if(act==='cxmore'){CX.more=CX.more||{};CX.more[a.dataset.id]=!CX.more[a.dataset.id];CX.scrollEnd=false;cxRender();return true}
  if(act==='cxshopdone'){shopRemind(curList);return true}
  if(act==='cxkasse'){cxModalClose();openSheet({k:'money',isNew:true,date:iso(new Date()),amount:'',store:'',category:'Lebensmittel',note:((S.lists[a.dataset.l]||{}).name||''),payer:null,photo:''});return true}
- if(act==='cxview'){cxModalClose();cxViewer(a.dataset.id);return true}
- if(act==='cxvx'){const v=$('cxViewer');if(v)v.remove();return true}
+ if(act==='cxview'){cxModalClose();cxViewer(a.dataset.id,a.tagName==='IMG'?a:null);return true}
+ if(act==='cxvx'){cxViewerClose();return true}
  if(act==='cxsave'){cxSaveImg(a.dataset.id);return true}
  if(act==='cxplay'){cxPlay(a.dataset.id);return true}
  if(act==='cxtr'){CX.trOpen[a.dataset.id]=!CX.trOpen[a.dataset.id];cxRender();return true}
@@ -899,9 +903,18 @@ async function cxPutMedia(c,u8){const k=await cxChatKey(c);const m='m'+Date.now(
 async function cxGetMedia(c,m,n,mime){if(CX.murl[m])return CX.murl[m];const k=await cxChatKey(c);if(!k)throw 0;const parts=[];for(let i=0;i<n;i++){const o=await cxMediaGet(m+'_'+i);if(!o)throw 0;parts.push(await cxDec(k,o))}const b=new Blob(parts,{type:mime||'application/octet-stream'});CX.murl[m]=URL.createObjectURL(b);CX.mblob=CX.mblob||{};CX.mblob[m]=b;return CX.murl[m]}
 /* Bilder */
 async function cxSendImg(file){const c=S.chats[CX.open];if(!c)return;status('Foto wird gesendet …',true);try{const big=await shrink(file,1600,.82);const th=await shrink(file,360,.62);const u8=new Uint8Array(await big.blob.arrayBuffer());const md=await cxPutMedia(c,u8);CX.murl[md.m]=URL.createObjectURL(big.blob);await cxSendPayload(c,{img:1,th:th.data,...md});status('')}catch(e){status('Foto konnte nicht gesendet werden.')}}
-async function cxViewer(id){const m=S.cmsg[id],d=CX.dec[id];if(!m||!d)return;const c=S.chats[m.c];let v=$('cxViewer');if(!v){v=document.createElement('div');v.id='cxViewer';v.className='cxvw';document.body.appendChild(v)}
- v.innerHTML=`<div class="cxvwt"><button data-act="cxvx" aria-label="Schließen">✕</button><span>${h((M(m.f)||{}).name||'')} · ${h(cxDay(m.ts))} ${cxTime(m.ts)}</span><button data-act="cxsave" data-id="${h(id)}">Speichern</button></div><img src="${h(d.th)}" alt="">`;
- try{const u=await cxGetMedia(c,d.m,d.n,'image/jpeg');const im=v.querySelector('img');if(im)im.src=u}catch(e){}}
+async function cxViewer(id,src){const m=S.cmsg[id],d=CX.dec[id];if(!m||!d)return;const c=S.chats[m.c];let v=$('cxViewer');if(v)v.remove();v=document.createElement('div');v.id='cxViewer';v.className='cxvw';document.body.appendChild(v);
+ v.innerHTML=`<div class="cxvwbg"></div><div class="cxvwt"><button data-act="cxvx" aria-label="Schließen">✕</button><span>${h((M(m.f)||{}).name||'')} · ${h(cxDay(m.ts))} ${cxTime(m.ts)}</span><button data-act="cxsave" data-id="${h(id)}">Speichern</button></div><div class="cxvwi" data-act="cxvx"><img src="${h(d.th)}" alt=""></div>`;
+ const im=v.querySelector('img');const nw=(src&&src.naturalWidth)||4,nh=(src&&src.naturalHeight)||3;const box=v.querySelector('.cxvwi').getBoundingClientRect();const k=Math.min(box.width/nw,box.height/nh);const W=nw*k,H=nh*k;im.style.width=W+'px';im.style.height=H+'px';
+ CX.vsrc=src||null;const E='cubic-bezier(.32,.72,0,1)';v.querySelector('.cxvwbg').animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out',fill:'forwards'});v.querySelector('.cxvwt').animate([{opacity:0},{opacity:1}],{duration:300,delay:120,fill:'both'});
+ if(src){const r=src.getBoundingClientRect(),f=im.getBoundingClientRect();im.animate([{transform:`translate(${r.left+r.width/2-(f.left+f.width/2)}px,${r.top+r.height/2-(f.top+f.height/2)}px) scale(${r.width/f.width},${r.height/f.height})`,borderRadius:'14px'},{transform:'none',borderRadius:'0'}],{duration:380,easing:E});src.style.visibility='hidden'}
+ else im.animate([{opacity:0,transform:'scale(.9)'},{opacity:1,transform:'none'}],{duration:300,easing:E});
+ try{const u=await cxGetMedia(c,d.m,d.n,'image/jpeg');if(im.isConnected)im.src=u}catch(e){}}
+function cxViewerClose(){const v=$('cxViewer');if(!v||v.dataset.closing)return;v.dataset.closing=1;const im=v.querySelector('img');const src=CX.vsrc&&CX.vsrc.isConnected?CX.vsrc:null;const E='cubic-bezier(.32,.72,0,1)';
+ v.querySelector('.cxvwbg').animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'});v.querySelector('.cxvwt').animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards'});
+ let a;if(src){const r=src.getBoundingClientRect(),f=im.getBoundingClientRect();a=im.animate([{transform:'none'},{transform:`translate(${r.left+r.width/2-(f.left+f.width/2)}px,${r.top+r.height/2-(f.top+f.height/2)}px) scale(${r.width/f.width},${r.height/f.height})`,borderRadius:'14px'}],{duration:320,easing:E,fill:'forwards'})}
+ else a=im.animate([{opacity:1},{opacity:0,transform:'scale(.92)'}],{duration:240,fill:'forwards'});
+ a.onfinish=()=>{if(src)src.style.visibility='';v.remove()}}
 async function cxSaveImg(id){const d=CX.dec[id],m=S.cmsg[id];if(!d||!m)return;try{await cxGetMedia(S.chats[m.c],d.m,d.n,'image/jpeg');const b=CX.mblob[d.m];const name='Familienchat-'+new Date(m.ts).toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg';
  if(window.LHApp&&LHApp.saveFile){const r=new FileReader();r.onload=()=>{try{LHApp.saveFile(String(r.result).split(',')[1],name,'image/jpeg');status('In der Galerie gespeichert ✓')}catch(e){status('Speichern fehlgeschlagen.')}};r.readAsDataURL(b);return}
  const a=document.createElement('a');a.href=CX.murl[d.m];a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){status('Foto konnte nicht geladen werden.')}}
@@ -1510,6 +1523,7 @@ if(window.LHApp){(function(){let cur=null;
  let pr=null;N.requestPermission=()=>new Promise(r=>{pr=r;try{LHApp.askNotif()}catch(e){r('denied')}});window.__lhPerm=v=>{if(pr){pr(v);pr=null}};
  window.Notification=N;try{ServiceWorkerRegistration.prototype.showNotification=function(t,o){N(t,o);return Promise.resolve()}}catch(e){}
  window.lvBack=()=>{const gp=document.querySelectorAll('.glpop');if(gp.length){gp[gp.length-1].remove();return true}
+  if($('cxViewer')){cxViewerClose();return true}
   if($('cxModal')){cxModalClose();return true}
   if(CX.open){cxClose();return true}
   if(draft){if(draft.k==='fooddb'||draft.k==='meddb')closeSheet();return true}
@@ -1567,7 +1581,7 @@ ${chatSettings()}
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 13.12.2026 01:24</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 13.12.2026 01:26</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
