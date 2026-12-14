@@ -75,6 +75,9 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
         s.setUserAgentString(s.getUserAgentString() + " FamilienApp/" + version());
         web.addJavascriptInterface(new Bridge(), "LHApp");
         web.setWebViewClient(new WebViewClient() {
