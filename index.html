@@ -1254,10 +1254,15 @@ function shopRemind(list){
 /* Familienfoto oben links: nur auf diesem Gerät, jeder entscheidet selbst */
 function famLogo(){try{return safeImg(localStorage.getItem('lehnersLogo')||'')}catch(e){return ''}}
 function famLogoSet(v){try{if(v)localStorage.setItem('lehnersLogo',v);else localStorage.removeItem('lehnersLogo')}catch(e){status('Foto konnte auf diesem Gerät nicht gespeichert werden.');return}if(S.settings&&S.settings.logo)del('settings','logo');render(true)}
+/* Neue Aufgabe: Kopfzeile halb groß, Formular direkt unter die Kopfzeile schieben; danach zurück zur eingestellten Größe */
+let tdHdrOn=false;
+function tdHdrSync(){const want=tab==='todo'&&todoAdd&&!!$('tdForm');if(want&&!tdHdrOn){tdHdrOn=true;if(window.__hdrForce)__hdrForce(true);
+  setTimeout(()=>{const f=$('tdForm');const hd=document.querySelector('header');if(!f)return;const hh=hd?hd.getBoundingClientRect().height:0;const y=Math.max(0,f.getBoundingClientRect().top+scrollY-hh-10);const mn=$('main');if(mn)mn.style.paddingBottom=innerHeight+'px';scrollTo({top:y,behavior:'smooth'})},420)}
+ else if(!want&&tdHdrOn){tdHdrOn=false;const mn=$('main');if(mn)mn.style.paddingBottom='';if(window.__hdrForce)__hdrForce(false)}}
 function logoSet(){const el=document.getElementById('hlogo');if(!el)return;const want=famLogo()||'fam-logo-t.png';if(el.getAttribute('src')!==want)el.setAttribute('src',want)}
 function render(force){{const tf=document.getElementById('tdForm');if(tf){const g=id=>(document.getElementById(id)||{}).value;todoF={...todoF,txt:g('tdTxt')||'',time:g('tdTime')||'',link:g('tdLink')||'',first:g('tdFirst')||''}}}if(rq){cancelAnimationFrame(rq);rq=0}
 {const n=appName();if($('appName').textContent!==n)$('appName').textContent=n;if(document.title!==n)document.title=n}
- $('today').textContent='';hdateSet();logoSet();
+ $('today').textContent='';hdateSet();logoSet();setTimeout(tdHdrSync,0);
  const ms=members();
  $('tray').innerHTML=`<small>Lange drücken = Profil</small>`+(ms.length?ms.map(m=>`<div class="mag${armed===m.id?' armed':''}" style="--mc:${h(m.color||'#888')}" data-mag="${h(m.id)}">${av(m)}<span>${h(m.name)}</span></div>`).join(''):`<button class="btn sun" data-act="tab" data-t="fam">+ Familie anlegen</button>`)+(ms.length?`<button class="icon" style="flex:none" data-act="tab" data-t="fam" aria-label="Magnete bearbeiten"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button>`:'');
  $('hint').innerHTML=armed&&M(armed)?`<div class="hint">${h(M(armed).name)} ausgewählt – tippe auf einen Termin, eine Mahlzeit oder Ausgabe. Nochmal auf den Magnet tippen zum Beenden.</div>`:'';
@@ -1276,7 +1281,8 @@ function hdrMode(){try{return localStorage.getItem('lehnersHdr')==='fix'?'fix':'
   const from=hp,to=on?1:0,t0=performance.now(),D=280;cancelAnimationFrame(raf);
   const step=t=>{const k=Math.min(1,(t-t0)/D);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;hp=from+(to-from)*e;hd.style.setProperty('--hp',hp.toFixed(3));if(k<1)raf=requestAnimationFrame(step);else{anc=scrollY;hdFit();if(typeof hdrH==='function')hdrH()}};raf=requestAnimationFrame(step)};
  window.__hdrReset=()=>{if(hsm)setH(false)};
- addEventListener('scroll',()=>{const y=scrollY;if(hdrMode()==='fix'){if(hsm)setH(false);return}if(Date.now()<lock)return;
+ let forced=false;window.__hdrForce=on=>{forced=on;if(on){if(!hsm)setH(true)}else{const want=hdrMode()==='dyn'&&scrollY>90;if(want!==hsm)setH(want)}};
+ addEventListener('scroll',()=>{const y=scrollY;if(forced)return;if(hdrMode()==='fix'){if(hsm)setH(false);return}if(Date.now()<lock)return;
   if(!hsm){if(y>90&&y-anc>24)setH(true);else if(y<anc)anc=y}else{if(y<20||anc-y>36)setH(false);else if(y>anc)anc=y}},{passive:true})}
 function hdFit(){const e=document.querySelector('.h10b');if(!e)return;e.style.fontSize='';e.style.setProperty('--hf','1');let f=1;let n=0;while(e.scrollWidth>e.clientWidth&&f>.6&&n<40){f-=.025;n++;e.style.setProperty('--hf',f.toFixed(3))}if(n){e.style.setProperty('--hf',(f-.02).toFixed(3))}}
 addEventListener('resize',()=>requestAnimationFrame(hdFit));
@@ -1763,7 +1769,7 @@ ${chatSettings()}
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 15.12.2026 14:14</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 16.12.2026 16:32</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
