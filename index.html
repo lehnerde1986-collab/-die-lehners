@@ -1853,10 +1853,11 @@ function tNorm(x){return String(x||'').toLowerCase().replace(/^\d{1,2}:\d\d\s*/,
 const _tn=new Map();function tNormC(x){x=String(x||'');let r=_tn.get(x);if(r===undefined){r=tNorm(x);if(_tn.size>3000)_tn.clear();_tn.set(x,r)}return r}
 function tSame(a,b){let x=tNormC(a),y=tNormC(b);if(x.length>y.length)[x,y]=[y,x];if(x.length<8)return x===y;if(y.includes(x))return true;const yy=y.slice(0,x.length+16);const tri=new Set();for(let i=0;i<yy.length-2;i++)tri.add(yy.slice(i,i+3));let hit=0,n=0;for(let i=0;i<x.length-2;i++){n++;if(tri.has(x.slice(i,i+3)))hit++}return n>0&&hit/n>=0.7}
 function tItems(l){return memo('ti'+l.id+'|'+(l.occ||''),()=>tItems0(l)).slice()}
-function tItems0(l){const all=Object.values(S.todos).filter(t=>t.list===l.id&&!VIRT(t.id)&&tVisible(t,l)).concat(muellTasks(l),evTasks(l)).sort((a,b)=>(a.order||0)-(b.order||0));
+function tItems0(l){const all=Object.values(S.todos).filter(t=>t.list===l.id&&!VIRT(t.id)&&tVisible(t,l)&&!(l.wd&&!t.weekly&&t.due&&l.occ&&t.due>l.occ)).concat(muellTasks(l),evTasks(l)).sort((a,b)=>(a.order||0)-(b.order||0));
  const pri=t=>(t.ev||VIRT(t.id))?0:1;const sorted=all.slice().sort((a,b)=>pri(a)-pri(b));const keep=[],hid=new Set();
  sorted.forEach(t=>{if(hid.has(t.id))return;const d=sorted.filter(u=>u!==t&&!hid.has(u.id)&&!keep.includes(u)&&tSame(t.text,u.text));d.forEach(u=>hid.add(u.id));keep.push(d.length?{...t,dups:d.map(u=>u.id)}:t)});
- return all.filter(t=>!hid.has(t.id)).map(t=>keep.find(k=>k.id===t.id)||t)}
+ const out=all.filter(t=>!hid.has(t.id)).map(t=>keep.find(k=>k.id===t.id)||t);const tk=t=>{const m=String(t.time||'').match(/^(\d{1,2}):(\d\d)$/)||String(t.text||'').match(/^(\d{1,2}):(\d\d)\b/);return m?(+m[1])*60+(+m[2]):null};
+ return out.map((t,i)=>({t,i,k:tk(t)})).sort((a,b)=>a.k===null&&b.k===null?a.i-b.i:a.k===null?1:b.k===null?-1:a.k-b.k||a.i-b.i).map(x=>x.t)}
 function tClean(t){const o={...(t||{})};delete o.id;delete o.virt;delete o.meta;delete o.dups;return o}
 function tGet(id){if(S.todos[id]&&!VIRT(id))return S.todos[id];const vm=memo('virt',()=>{const m={};for(const l of tlists())for(const t of muellTasks(l).concat(evTasks(l)))if(!m[t.id])m[t.id]=t;return m});return vm[id]||S.todos[id]}
 function evSync(t,newW){if(!t.ev||!S.events[t.ev])return;const e=S.events[t.ev];const ps=grpParents();const ms=(e.members||[]).filter(x=>!ps.includes(x)||newW.includes(x));newW.forEach(x=>{if(!ms.includes(x))ms.push(x)});const o={...e};delete o.id;o.members=ms;put('events',e.id,o)}
