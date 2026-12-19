@@ -17,7 +17,7 @@ import java.util.Set;
 public class CalMonthWidget extends CalBase {
     static final int[] SP = {0, R.layout.cal_sp1, R.layout.cal_sp2, R.layout.cal_sp3, R.layout.cal_sp4, R.layout.cal_sp5, R.layout.cal_sp6, R.layout.cal_sp7};
     static final int[] GP = {0, R.layout.cal_gp1, R.layout.cal_gp2, R.layout.cal_gp3, R.layout.cal_gp4, R.layout.cal_gp5, R.layout.cal_gp6, R.layout.cal_gp7};
-    static final int LANES = 3;
+    static final int LANES = 2;
 
     static class Seg { JSONObject o; int a, b; String date; }
 
@@ -82,7 +82,10 @@ public class CalMonthWidget extends CalBase {
                 RemoteViews nc = new RemoteViews(c.getPackageName(), R.layout.cal_ncell);
                 Calendar ck = CalData.cal(ds[i]);
                 boolean t = ds[i].equals(td), other = ck.get(Calendar.MONTH) != mon;
-                nc.setTextViewText(R.id.nct, ck.get(Calendar.DAY_OF_MONTH) + (over[i] > 0 ? " +" + over[i] : ""));
+                nc.setTextViewText(R.id.nct, String.valueOf(ck.get(Calendar.DAY_OF_MONTH)));
+                StringBuilder dm = new StringBuilder();
+                for (int q = 0; q < Math.min(over[i], 3); q++) dm.append("●");
+                nc.setTextViewText(R.id.ncm, dm.toString());
                 nc.setTextColor(R.id.nct, t ? Color.WHITE : other ? Color.parseColor("#C3C7CD") : i == 6 ? Color.parseColor("#D4382C") : Color.parseColor("#22252B"));
                 if (t) nc.setInt(R.id.nct, "setBackgroundResource", R.drawable.w_todaynum);
                 nc.setOnClickPendingIntent(R.id.nc, CalData.open(c, "cal:" + ds[i], CalDotWidget.req(ck)));
