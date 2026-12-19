@@ -49,6 +49,12 @@ public class MainActivity extends Activity {
     static final int REQ_FILE = 11, REQ_CAM = 12, REQ_SPEECH = 13, REQ_NOTIF = 14, REQ_MIC = 15;
     static volatile boolean resumed = false;
     static volatile String openChat = "";
+    static volatile MainActivity inst;
+    static void flushWidget() {
+        MainActivity a = inst;
+        if (a == null || a.web == null) return;
+        try { a.runOnUiThread(() -> a.js("window.__wgFlush&&window.__wgFlush()")); } catch (Exception ignored) {}
+    }
     PermissionRequest micReq;
     String pendingOpen;
     boolean loaded = false;
@@ -60,6 +66,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        inst = this;
         makeChannel();
         Push.makeChannel(this);
         Push.fetchToken(this);
@@ -191,6 +198,7 @@ public class MainActivity extends Activity {
         pendingOpen = null;
         web.postDelayed(() -> web.evaluateJavascript("(function t(n){if(window.lhOpen){lhOpen(" + JSONObject.quote(o) + ")}else if(n<40)setTimeout(function(){t(n+1)},250)})(0)", null), 400);
     }
+    @Override protected void onDestroy() { if (inst == this) inst = null; super.onDestroy(); }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
 
     @Override
@@ -251,6 +259,7 @@ public class MainActivity extends Activity {
 
     class Bridge {
         @JavascriptInterface public String version() { return MainActivity.this.version(); }
+        @JavascriptInterface public String widgetQueue() { return TodoWidget.takeQueue(getApplicationContext()); }
         @JavascriptInterface public void widget(String json) {
             try {
                 getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE).edit().putString("days", json).apply();

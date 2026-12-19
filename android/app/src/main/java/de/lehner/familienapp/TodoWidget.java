@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -19,21 +20,57 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
-/** Startbildschirm-Widget: Aufgaben von heute (alle Familienmitglieder). */
+/** Startbildschirm-Widget: Aufgaben von heute (alle Familienmitglieder), antippen = abhaken. */
 public class TodoWidget extends AppWidgetProvider {
     static final String PREF = "lhwidget";
+    static final String TICK = "de.lehner.familienapp.WIDGET_TICK";
+    static final String TAP = "de.lehner.familienapp.WIDGET_TAP";
 
     static String today() { return new SimpleDateFormat("yyyy-MM-dd", Locale.GERMANY).format(new Date()); }
 
-    /** Aufgaben von heute, oder null wenn die App länger nicht offen war. */
-    static JSONArray items(Context c) {
+    static JSONObject data(Context c) {
         try {
             String s = c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("days", null);
-            if (s == null) return null;
-            JSONObject days = new JSONObject(s).optJSONObject("days");
-            if (days == null) return null;
-            return days.optJSONArray(today());
+            return s == null ? null : new JSONObject(s);
         } catch (Exception e) { return null; }
+    }
+
+    /** Aufgaben von heute, oder null wenn die App länger nicht offen war. Wartende Abhak-Wünsche sind schon eingerechnet. */
+    static JSONArray items(Context c) {
+        try {
+            JSONObject d = data(c);
+            if (d == null || d.optJSONObject("days") == null) return null;
+            JSONArray a = d.optJSONObject("days").optJSONArray(today());
+            if (a == null) return null;
+            JSONObject q = queue(c);
+            for (int k = 0; k < a.length(); k++) {
+                JSONObject o = a.optJSONObject(k);
+                if (o != null && q.has(o.optString("i"))) o.put("d", q.optInt(o.optString("i")));
+            }
+            return a;
+        } catch (Exception e) { return null; }
+    }
+
+    static JSONObject queue(Context c) {
+        try { return new JSONObject(c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("queue", "{}")); }
+        catch (Exception e) { return new JSONObject(); }
+    }
+
+    /** Für die App: wartende Abhak-Wünsche abholen (und leeren). */
+    static synchronized String takeQueue(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        String q = p.getString("queue", "{}");
+        p.edit().remove("queue").apply();
+        return q;
+    }
+
+    static synchronized void toggle(Context c, String id, int cur) {
+        if (id == null || id.isEmpty()) return;
+        try {
+            JSONObject q = queue(c);
+            q.put(id, cur == 1 ? 0 : 1);
+            c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("queue", q.toString()).apply();
+        } catch (Exception ignored) {}
     }
 
     static void refreshAll(Context c) {
@@ -55,7 +92,13 @@ public class TodoWidget extends AppWidgetProvider {
     public void onReceive(Context c, Intent i) {
         super.onReceive(c, i);
         String a = i.getAction();
-        if ("de.lehner.familienapp.WIDGET_TICK".equals(a) || Intent.ACTION_TIME_CHANGED.equals(a)
+        if (TAP.equals(a)) {
+            toggle(c, i.getStringExtra("id"), i.getIntExtra("d", 0));
+            refreshAll(c);
+            MainActivity.flushWidget();
+            return;
+        }
+        if (TICK.equals(a) || Intent.ACTION_TIME_CHANGED.equals(a)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(a) || Intent.ACTION_BOOT_COMPLETED.equals(a)) {
             refreshAll(c);
             scheduleMidnight(c);
@@ -69,7 +112,7 @@ public class TodoWidget extends AppWidgetProvider {
             Calendar k = Calendar.getInstance();
             k.add(Calendar.DAY_OF_YEAR, 1);
             k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 1); k.set(Calendar.SECOND, 0);
-            Intent i = new Intent(c, TodoWidget.class).setAction("de.lehner.familienapp.WIDGET_TICK");
+            Intent i = new Intent(c, TodoWidget.class).setAction(TICK);
             PendingIntent pi = PendingIntent.getBroadcast(c, 7, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am != null) am.setAndAllowWhileIdle(AlarmManager.RTC, k.getTimeInMillis(), pi);
@@ -78,18 +121,18 @@ public class TodoWidget extends AppWidgetProvider {
 
     static void draw(Context c, AppWidgetManager m, int id) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_todo);
-        String d = new SimpleDateFormat("EE dd.MM.", Locale.GERMANY).format(new Date()).replace(".,", "").replaceFirst("^(\\p{L}+)\\.", "$1");
+        String d = new SimpleDateFormat("EE dd.MM.", Locale.GERMANY).format(new Date()).replaceFirst("^(\\p{L}+)\\.", "$1");
         v.setTextViewText(R.id.wdate, "Heute · " + d);
+        JSONObject dat = data(c);
+        int tr = dat == null ? 0 : Math.max(0, Math.min(100, dat.optInt("tr", 0)));
+        v.setInt(R.id.wbgimg, "setImageAlpha", Math.round(255f * (100 - tr) / 100f));
         JSONArray it = items(c);
         int all = it == null ? 0 : it.length(), done = 0;
         if (it != null) for (int k = 0; k < it.length(); k++) if (it.optJSONObject(k) != null && it.optJSONObject(k).optInt("d") == 1) done++;
-        int open = all - done;
         v.setTextViewText(R.id.wcount, all == 0 ? "" : done + " von " + all + " ✓");
         v.setProgressBar(R.id.wbar, Math.max(all, 1), done, false);
         v.setViewVisibility(R.id.wbar, all == 0 ? View.GONE : View.VISIBLE);
-        v.setTextViewText(R.id.wmore, done > 0 ? "+ " + done + " erledigt" : "");
-        v.setViewVisibility(R.id.wmore, done > 0 ? View.VISIBLE : View.GONE);
-        v.setTextViewText(R.id.wempty, it == null ? "Bitte die App kurz öffnen" : (all == 0 ? "Heute keine Aufgaben 🎉" : "Alles erledigt ✓"));
+        v.setTextViewText(R.id.wempty, it == null ? "Bitte die App kurz öffnen" : "Heute keine Aufgaben 🎉");
 
         Intent svc = new Intent(c, TodoWidgetService.class);
         svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
@@ -99,9 +142,10 @@ public class TodoWidget extends AppWidgetProvider {
 
         Intent op = new Intent(c, MainActivity.class).putExtra("open", "todo:today").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pi = PendingIntent.getActivity(c, 3, op, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        v.setOnClickPendingIntent(R.id.wroot, pi);
+        v.setOnClickPendingIntent(R.id.whead, pi);
         v.setOnClickPendingIntent(R.id.wempty, pi);
-        PendingIntent tpl = PendingIntent.getActivity(c, 4, op, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+        Intent tap = new Intent(c, TodoWidget.class).setAction(TAP);
+        PendingIntent tpl = PendingIntent.getBroadcast(c, 5, tap, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
         v.setPendingIntentTemplate(R.id.wlist, tpl);
         m.updateAppWidget(id, v);
     }
