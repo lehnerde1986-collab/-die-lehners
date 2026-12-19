@@ -11,9 +11,17 @@ import java.util.Calendar;
 
 public class CalListWidget extends CalBase {
     static void list(Context c, RemoteViews v, int id, String mode, String empty) {
-        Intent svc = new Intent(c, CalListService.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra("mode", mode);
-        svc.setData(Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));
-        v.setRemoteAdapter(R.id.clist, svc);
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            CalListService.F f = new CalListService.F(c, mode, id);
+            f.onDataSetChanged();
+            RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(2);
+            for (int k = 0; k < f.getCount(); k++) b.addItem(k, f.getViewAt(k));
+            v.setRemoteAdapter(R.id.clist, b.build());
+        } else {
+            Intent svc = new Intent(c, CalListService.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra("mode", mode);
+            svc.setData(Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));
+            v.setRemoteAdapter(R.id.clist, svc);
+        }
         v.setEmptyView(R.id.clist, R.id.cempty);
         v.setTextViewText(R.id.cempty, CalData.load(c) == null ? "Bitte die App kurz öffnen" : empty);
         Intent tpl = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

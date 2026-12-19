@@ -64,6 +64,21 @@ public class TodoWidget extends AppWidgetProvider {
         return q;
     }
 
+    /** Abhak-Wünsche entfernen, die die App schon übernommen hat (gleicher Stand). */
+    static synchronized void pruneQueue(Context c, String json) {
+        try {
+            JSONObject q = queue(c);
+            if (q.length() == 0) return;
+            JSONArray a = new JSONObject(json).optJSONObject("days").optJSONArray(today());
+            if (a == null) return;
+            for (int k = 0; k < a.length(); k++) {
+                JSONObject o = a.optJSONObject(k);
+                if (o != null && q.has(o.optString("i")) && q.optInt(o.optString("i")) == o.optInt("d")) q.remove(o.optString("i"));
+            }
+            c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("queue", q.toString()).commit();
+        } catch (Exception ignored) {}
+    }
+
     static synchronized void toggle(Context c, String id, int cur) {
         if (id == null || id.isEmpty()) return;
         try {
@@ -93,7 +108,11 @@ public class TodoWidget extends AppWidgetProvider {
         super.onReceive(c, i);
         String a = i.getAction();
         if (TAP.equals(a)) {
-            toggle(c, i.getStringExtra("id"), i.getIntExtra("d", 0));
+            String tid = i.getStringExtra("id");
+            int cur = i.getIntExtra("d", 0);
+            JSONArray it = items(c);
+            if (it != null) for (int k = 0; k < it.length(); k++) { JSONObject o = it.optJSONObject(k); if (o != null && o.optString("i").equals(tid)) cur = o.optInt("d"); }
+            toggle(c, tid, cur);
             refreshAll(c);
             MainActivity.flushWidget();
             return;
@@ -133,10 +152,18 @@ public class TodoWidget extends AppWidgetProvider {
         v.setViewVisibility(R.id.wbar, all == 0 ? View.GONE : View.VISIBLE);
         v.setTextViewText(R.id.wempty, it == null ? "Bitte die App kurz öffnen" : "Heute keine Aufgaben 🎉");
 
-        Intent svc = new Intent(c, TodoWidgetService.class);
-        svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-        svc.setData(Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));
-        v.setRemoteAdapter(R.id.wlist, svc);
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            TodoWidgetService.F f = new TodoWidgetService.F(c);
+            f.onDataSetChanged();
+            RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1);
+            for (int k = 0; k < f.getCount(); k++) b.addItem(k, f.getViewAt(k));
+            v.setRemoteAdapter(R.id.wlist, b.build());
+        } else {
+            Intent svc = new Intent(c, TodoWidgetService.class);
+            svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+            svc.setData(Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));
+            v.setRemoteAdapter(R.id.wlist, svc);
+        }
         v.setEmptyView(R.id.wlist, R.id.wempty);
 
         Intent op = new Intent(c, MainActivity.class).putExtra("open", "todo:today").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

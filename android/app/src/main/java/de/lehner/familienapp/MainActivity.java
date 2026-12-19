@@ -183,7 +183,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onResume() { super.onResume(); resumed = true; web.onResume(); js("window.__lhResume&&window.__lhResume()"); }
-    @Override protected void onPause() { resumed = false; web.onPause(); super.onPause(); }
+    @Override protected void onPause() { resumed = false; try { web.evaluateJavascript("window.__wgNow&&window.__wgNow()", null); } catch (Exception ignored) {} web.onPause(); super.onPause(); }
 
     @Override
     protected void onNewIntent(Intent i) {
@@ -271,6 +271,7 @@ public class MainActivity extends Activity {
             try {
                 int tr = new JSONObject(json).optInt("tr", 0);
                 getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE).edit().putString("days", json).putInt("tr", tr).commit();
+                TodoWidget.pruneQueue(getApplicationContext(), json);
                 TodoWidget.refreshAll(getApplicationContext());
             } catch (Exception ignored) {}
         }

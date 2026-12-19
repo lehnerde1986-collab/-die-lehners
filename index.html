@@ -1161,11 +1161,12 @@ let __cwLast='';function calWidgetSync(){try{if(!window.LHApp||!LHApp.calWidget)
    const k=ad?evGuess(e,d):tmin(e.time);return{x,t,e:en,c,ad,s:st,z:ee,w,i:String(e.id||''),dn:e.done?1:0,m:e.cat==='Müll'?1:0,_k:k}}).sort((a,b)=>a._k-b._k||b.ad-a.ad);L.forEach(o=>delete o._k);if(L.length)days[d]=L}
  const j=JSON.stringify({from,to,days,tr:wgTr()});if(j===__cwLast)return;__cwLast=j;LHApp.calWidget(j)}catch(e){window.__cwErr=String(e&&e.stack||e)}}
 setInterval(()=>{if(document.visibilityState==='visible'){widgetSync();calWidgetSync()}},60000);
+window.__wgNow=()=>{try{widgetSync();calWidgetSync()}catch(e){}};
 let __wgLast='';function widgetSync(){try{if(!window.LHApp||!LHApp.widget)return;const days={};
  for(const l of tlists()){if(!l.wd)continue;days[l.occ]=tItems(l).map(t=>{let x=String(t.text||'').trim();let tm=String(t.time||'');const m=x.match(/^(\d{1,2}:\d\d)\s*(?:[–-]\s*\d{1,2}:\d\d)?\s*/);if(m){if(!tm)tm=m[1];x=x.slice(m[0].length)}const order=members().map(m=>m.id);const w=towners(t).slice().sort((a,b)=>order.indexOf(a)-order.indexOf(b)).map(i=>M(i)).filter(m=>m&&m.name).map(m=>({n:String(m.name),c:/^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:'#888888'}));return{i:String(t.id),x,t:/^\d{1,2}:\d\d$/.test(tm)?tm:'',d:tDone(t,l)?1:0,w}})}
  const j=JSON.stringify({days,tr:wgTr()});if(j===__wgLast)return;__wgLast=j;LHApp.widget(j)}catch(e){}}
 /* Neue Version erkennen und per Knopfdruck laden */
-const BUILDV='202612190844';let __updT=0;
+const BUILDV='202612190855';let __updT=0;
 async function updCheck(){try{if(!/^\d{12}$/.test(BUILDV)||Date.now()-__updT<45e3)return;__updT=Date.now();
  const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const v=String(j&&j.v||'');
  if(!/^\d{12}$/.test(v)||v<=BUILDV)return;try{if(sessionStorage.getItem('lehnersUpdLater')===v)return}catch(e){}
@@ -1297,7 +1298,7 @@ function tdHdrSync(){const want=tab==='todo'&&todoAdd&&!!$('tdForm');if(want&&!t
 function logoSet(){const el=document.getElementById('hlogo');if(!el)return;const want=famLogo()||'fam-logo-t.png';if(el.getAttribute('src')!==want)el.setAttribute('src',want)}
 function render(force){{const tf=document.getElementById('tdForm');if(tf){const g=id=>(document.getElementById(id)||{}).value;todoF={...todoF,txt:g('tdTxt')||'',time:g('tdTime')||'',link:g('tdLink')||'',first:g('tdFirst')||''}}}if(rq){cancelAnimationFrame(rq);rq=0}
 {const n=appName();if($('appName').textContent!==n)$('appName').textContent=n;if(document.title!==n)document.title=n}
- $('today').textContent='';hdateSet();logoSet();setTimeout(tdHdrSync,0);clearTimeout(window.__wgT);window.__wgT=setTimeout(()=>{widgetSync();calWidgetSync()},900);
+ $('today').textContent='';hdateSet();logoSet();setTimeout(tdHdrSync,0);clearTimeout(window.__wgT);window.__wgT=setTimeout(()=>{widgetSync();calWidgetSync()},300);
  const ms=members();
  $('tray').innerHTML=`<small>Lange drücken = Profil</small>`+(ms.length?ms.map(m=>`<div class="mag${armed===m.id?' armed':''}" style="--mc:${h(m.color||'#888')}" data-mag="${h(m.id)}">${av(m)}<span>${h(m.name)}</span></div>`).join(''):`<button class="btn sun" data-act="tab" data-t="fam">+ Familie anlegen</button>`)+(ms.length?`<button class="icon" style="flex:none" data-act="tab" data-t="fam" aria-label="Magnete bearbeiten"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button>`:'');
  $('hint').innerHTML=armed&&M(armed)?`<div class="hint">${h(M(armed).name)} ausgewählt – tippe auf einen Termin, eine Mahlzeit oder Ausgabe. Nochmal auf den Magnet tippen zum Beenden.</div>`:'';
@@ -1813,7 +1814,7 @@ ${chatSettings()}
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 19.12.2026 08:44</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 19.12.2026 08:55</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
