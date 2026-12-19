@@ -399,6 +399,7 @@ label{font-weight:600;font-size:13px;color:var(--mut)}
 .glst .gev{overflow-wrap:break-word;hyphens:auto;white-space:normal}.glst .gnow{position:relative;left:auto;right:auto;flex:none;margin:2px 0 2px 3px}
 .gsd{display:flex;flex-direction:column;align-items:center;gap:3px;text-transform:none!important;letter-spacing:0!important}.gsd:empty{display:none}.gdh .gsd .gtc{position:static;align-self:center}@container (max-width:80px){.gdh .gsd .gtc{position:static!important;margin-top:1px}}
 .glst .gnowt{margin:9px 7px 9px 4px}.gnowt span{position:absolute;right:-7px;top:50%;transform:translateY(-50%);background:var(--card);color:#e5484d;border:1.5px solid #e5484d;font-size:9.5px;font-weight:800;border-radius:999px;padding:0 4px;line-height:13px;white-space:nowrap}
+.updw{margin-top:2px}.updb{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.updb i{display:block;height:100%;width:0;background:var(--sun);border-radius:99px;transition:width .25s ease}.updt{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:14px;color:var(--mut)}.updt b{color:var(--ink);font-variant-numeric:tabular-nums}
 </style><style>
 /* kein blauer Tipp-Kasten von Android */
 *{-webkit-tap-highlight-color:transparent}:focus:not(:focus-visible){outline:none}
@@ -1166,7 +1167,16 @@ let __wgLast='';function widgetSync(){try{if(!window.LHApp||!LHApp.widget)return
  for(const l of tlists()){if(!l.wd)continue;days[l.occ]=tItems(l).map(t=>{let x=String(t.text||'').trim();let tm=String(t.time||'');const m=x.match(/^(\d{1,2}:\d\d)\s*(?:[–-]\s*\d{1,2}:\d\d)?\s*/);if(m){if(!tm)tm=m[1];x=x.slice(m[0].length)}const order=members().map(m=>m.id);const w=towners(t).slice().sort((a,b)=>order.indexOf(a)-order.indexOf(b)).map(i=>M(i)).filter(m=>m&&m.name).map(m=>({n:String(m.name),c:/^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:'#888888'}));return{i:String(t.id),x,t:/^\d{1,2}:\d\d$/.test(tm)?tm:'',d:tDone(t,l)?1:0,w}})}
  const j=JSON.stringify({days,tr:wgTr()});if(j===__wgLast)return;__wgLast=j;LHApp.widget(j)}catch(e){}}
 /* Neue Version erkennen und per Knopfdruck laden */
-const BUILDV='202612190855';let __updT=0;
+const BUILDV='202612190930';let __updT=0;
+async function updRun(btn){btn.disabled=true;btn.style.display='none';const c=btn.parentNode;const w=document.createElement('div');w.className='updw';w.innerHTML='<div class="updb"><i></i></div><div class="updt"><span>Neue Version wird geladen …</span><b>0 %</b></div>';c.appendChild(w);
+ const bar=w.querySelector('i'),pt=w.querySelector('b'),tx=w.querySelector('span');let shown=0;const set=(v,t)=>{v=Math.max(shown,Math.min(100,Math.round(v)));shown=v;bar.style.width=v+'%';pt.textContent=v+' %';if(t)tx.textContent=t};
+ const url=location.pathname+'?v='+Date.now();
+ try{let tot=0;try{const vr=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const vj=await vr.json();tot=+vj.s||0}catch(e){}set(3);
+  const r=await fetch(url,{cache:'reload'});tot=tot||+(r.headers.get('content-length')||0);
+  if(r.body&&r.body.getReader){const rd=r.body.getReader();let got=0;for(;;){const {done,value}=await rd.read();if(done)break;got+=value.length;set(3+(tot?got/tot:Math.min(.9,got/1.5e6))*82)}}else{await r.text()}
+  set(86,'Alte Version wird entfernt …');try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.unregister()))}catch(e){}set(92);try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
+  set(100,'Fertig – App startet neu …')}catch(e){set(100,'App startet neu …')}
+ setTimeout(()=>location.replace(url),450)}
 async function updCheck(){try{if(!/^\d{12}$/.test(BUILDV)||Date.now()-__updT<45e3)return;__updT=Date.now();
  const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const v=String(j&&j.v||'');
  if(!/^\d{12}$/.test(v)||v<=BUILDV)return;try{if(sessionStorage.getItem('lehnersUpdLater')===v)return}catch(e){}
@@ -1814,7 +1824,7 @@ ${chatSettings()}
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 19.12.2026 08:55</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 19.12.2026 09:30</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -2592,7 +2602,7 @@ document.addEventListener('click',e=>{if(lpFired&&Date.now()-lpFired<900){lpFire
  if(act==='newmeal'&&!a.dataset.day&&fdate<iso(new Date())){mdayPop(fdate,id);return}
  if(act==='mdayx'){const g=$('glPop');if(g)g.remove();return}
  if(act==='updx'){try{sessionStorage.setItem('lehnersUpdLater',a.dataset.v||'')}catch(e){}const g=$('glPop');if(g)g.remove();return}
- if(act==='updgo'){a.textContent='Lädt …';a.disabled=true;if(window.DLSA_fresh)DLSA_fresh();else location.reload();return}
+ if(act==='updgo'){updRun(a);return}
  if(act==='mdaypick'){const g=$('glPop');if(g)g.remove();const d=a.dataset.d;if(d!==fdate){fdate=d;render(true)}const hr=new Date().getHours();openSheet({k:'meals',isNew:true,date:d,time:new Date().toTimeString().slice(0,5),label:hr<11?'Frühstück':hr<15?'Mittagessen':hr<18?'Snack':'Abendessen',desc:'',name:'',kcal:'',protein:'',carbs:'',fat:'',sugar:'',portion:1,unit:'',members:a.dataset.m&&S.members[a.dataset.m]?[a.dataset.m]:[],photo:''});return}
  if(act==='newmeal'){const hr=new Date().getHours();openSheet({k:'meals',isNew:true,date:fdate,time:new Date().toTimeString().slice(0,5),label:hr<11?'Frühstück':hr<15?'Mittagessen':hr<18?'Snack':'Abendessen',desc:'',name:'',kcal:'',protein:'',carbs:'',fat:'',sugar:'',portion:1,unit:'',members:id&&S.members[id]?[id]:[],photo:''})}
  if(act==='alsotog'&&draft){readForm();const s0=new Set(draft.also||[]);s0.has(id)?s0.delete(id):s0.add(id);draft.also=[...s0];renderSheet();return}
