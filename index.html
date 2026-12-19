@@ -1151,7 +1151,15 @@ window.lhOpen=s=>{if(String(s)==='todo:today'){const go=()=>{const l=tlists().fi
 let __wgLast='';function widgetSync(){try{if(!window.LHApp||!LHApp.widget)return;const days={};
  for(const l of tlists()){if(!l.wd)continue;days[l.occ]=tItems(l).map(t=>{let x=String(t.text||'').trim();let tm=String(t.time||'');const m=x.match(/^(\d{1,2}:\d\d)\s*(?:[–-]\s*\d{1,2}:\d\d)?\s*/);if(m){if(!tm)tm=m[1];x=x.slice(m[0].length)}return{x,t:/^\d{1,2}:\d\d$/.test(tm)?tm:'',d:tDone(t,l)?1:0}})}
  const j=JSON.stringify({days});if(j===__wgLast)return;__wgLast=j;LHApp.widget(j)}catch(e){}}
-window.__lhResume=()=>{cxBadge();__wgLast='';setTimeout(widgetSync,500)};
+/* Neue Version erkennen und per Knopfdruck laden */
+const BUILDV='202612190700';let __updT=0;
+async function updCheck(){try{if(!/^\d{12}$/.test(BUILDV)||Date.now()-__updT<45e3)return;__updT=Date.now();
+ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const v=String(j&&j.v||'');
+ if(!/^\d{12}$/.test(v)||v<=BUILDV)return;try{if(sessionStorage.getItem('lehnersUpdLater')===v)return}catch(e){}
+ if($('glPop'))return;const pp=document.createElement('div');pp.id='glPop';pp.className='glpop repp';pp.dataset.act='glx';
+ pp.innerHTML=`<div class="glc repc" role="dialog" aria-label="Neue Version"><h3><span class="sp">Neue Version da</span><button type="button" class="repx" data-act="updx" data-v="${h(v)}" aria-label="Schließen">✕</button></h3><p class="note" style="margin:0 0 12px">Es gibt eine neuere Version der App. Deine Daten bleiben beim Aktualisieren erhalten.</p><button type="button" class="btn sun" style="width:100%" data-act="updgo">Jetzt aktualisieren</button></div>`;document.body.appendChild(pp)}catch(e){}}
+setTimeout(updCheck,2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(updCheck,800)});
+window.__lhResume=()=>{cxBadge();setTimeout(updCheck,800);__wgLast='';setTimeout(widgetSync,500)};
 
 /* Ideen-Chat: gemeinsam für alle, verschlüsselt */
 async function cxIdeasChat(){let c=Object.values(S.chats).find(x=>x.kind==='ideas');const me=cxMe();
@@ -1784,7 +1792,7 @@ ${chatSettings()}
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 19.12.2026 06:57</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 19.12.2026 07:00</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
@@ -2561,6 +2569,8 @@ document.addEventListener('click',e=>{if(lpFired&&Date.now()-lpFired<900){lpFire
  if(act==='micd'){micDesc();return}
  if(act==='newmeal'&&!a.dataset.day&&fdate<iso(new Date())){mdayPop(fdate,id);return}
  if(act==='mdayx'){const g=$('glPop');if(g)g.remove();return}
+ if(act==='updx'){try{sessionStorage.setItem('lehnersUpdLater',a.dataset.v||'')}catch(e){}const g=$('glPop');if(g)g.remove();return}
+ if(act==='updgo'){a.textContent='Lädt …';a.disabled=true;if(window.DLSA_fresh)DLSA_fresh();else location.reload();return}
  if(act==='mdaypick'){const g=$('glPop');if(g)g.remove();const d=a.dataset.d;if(d!==fdate){fdate=d;render(true)}const hr=new Date().getHours();openSheet({k:'meals',isNew:true,date:d,time:new Date().toTimeString().slice(0,5),label:hr<11?'Frühstück':hr<15?'Mittagessen':hr<18?'Snack':'Abendessen',desc:'',name:'',kcal:'',protein:'',carbs:'',fat:'',sugar:'',portion:1,unit:'',members:a.dataset.m&&S.members[a.dataset.m]?[a.dataset.m]:[],photo:''});return}
  if(act==='newmeal'){const hr=new Date().getHours();openSheet({k:'meals',isNew:true,date:fdate,time:new Date().toTimeString().slice(0,5),label:hr<11?'Frühstück':hr<15?'Mittagessen':hr<18?'Snack':'Abendessen',desc:'',name:'',kcal:'',protein:'',carbs:'',fat:'',sugar:'',portion:1,unit:'',members:id&&S.members[id]?[id]:[],photo:''})}
  if(act==='alsotog'&&draft){readForm();const s0=new Set(draft.also||[]);s0.has(id)?s0.delete(id):s0.add(id);draft.also=[...s0];renderSheet();return}
