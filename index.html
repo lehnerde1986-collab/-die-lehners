@@ -1145,16 +1145,27 @@ function cxPvText(pl,c){const me=cxMe();const nm=(M(me)||{}).name||'';
 async function cxPreviews(c,pl){try{const me=cxMe();const ts=Object.entries(S.ptok).filter(([,t])=>t&&t.pub&&t.member!==me&&(c.members||[]).includes(t.member));if(!ts.length)return null;
  const nm=(M(me)||{}).name||'';const title=c.group?`${cxName(c)} · ${nm}`:nm;const body=cxPvText(pl,c).slice(0,300);const raw=cxE.encode(JSON.stringify({t:title,b:body}));const out={};
  for(const [id,t] of ts){try{const w=await cxWrap(t.pub,raw);delete w.fp;out[id]=w}catch(e){}}return Object.keys(out).length?out:null}catch(e){return null}}
-window.lhOpen=s=>{if(String(s)==='todo:today'){const go=()=>{const l=tlists().find(x=>x.wd&&x.today);if(!l)return false;todoAdd=false;curTodo=l.id;todoWeekly=false;tab='todo';render(true);scrollTo(0,0);return true};if(!go())setTimeout(go,800);return}if(String(s).startsWith('chat:')){const id=String(s).slice(5);const go=()=>{if(S.chats[id]){tab='chat';render(true);cxOpen(id);return true}return false};if(!go()){let n=0;const t=setInterval(()=>{if(go()||++n>30)clearInterval(t)},300)}}};
+window.lhOpen=s=>{s=String(s);if(s==='cal'||s.startsWith('cal:')){const d=s.slice(4);const go=()=>{tab='cal';if(/^\d{4}-\d\d-\d\d$/.test(d)){calAuto=false;calStart=d}else{calAuto=true}render(true);scrollTo(0,0)};setTimeout(go,300);return}if(s==='newev'){setTimeout(()=>{tab='cal';render(true);openSheet({k:'events',isNew:true,title:'',date:iso(new Date()),endDate:'',time:'',end:'',place:'',note:'',cat:'',members:[]})},400);return}if(String(s)==='todo:today'){const go=()=>{const l=tlists().find(x=>x.wd&&x.today);if(!l)return false;todoAdd=false;curTodo=l.id;todoWeekly=false;tab='todo';render(true);scrollTo(0,0);return true};if(!go())setTimeout(go,800);return}if(String(s).startsWith('chat:')){const id=String(s).slice(5);const go=()=>{if(S.chats[id]){tab='chat';render(true);cxOpen(id);return true}return false};if(!go()){let n=0;const t=setInterval(()=>{if(go()||++n>30)clearInterval(t)},300)}}};
 
 /* Android-Widget: Tages-Aufgaben (alle Familienmitglieder) für heute + 6 Tage an die App geben */
 function wgTr(){const v=+(localStorage.getItem('lehnersWidgetTr')||0);return v>=0&&v<=100?Math.round(v/10)*10:0}
-document.addEventListener('input',e=>{if(e.target&&e.target.id==='wgAlpha'){const v=+e.target.value;try{localStorage.setItem('lehnersWidgetTr',String(v))}catch(x){}const l=document.getElementById('wgAV');if(l)l.textContent=v+' %';clearTimeout(window.__wgT);window.__wgT=setTimeout(widgetSync,250)}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='wgAlpha'){const v=+e.target.value;try{localStorage.setItem('lehnersWidgetTr',String(v))}catch(x){}const l=document.getElementById('wgAV');if(l)l.textContent=v+' %';clearTimeout(window.__wgT);window.__wgT=setTimeout(()=>{widgetSync();calWidgetSync()},250)}});
+/* Android-Kalender-Widgets: Termine für 4 Monate an die App geben */
+function wgHex(c){try{c=String(c||'').trim();const m=c.match(/^var\((--[\w-]+)\)$/);if(m)c=getComputedStyle(document.body).getPropertyValue(m[1]).trim()||getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim();const x=document.createElement('canvas').getContext('2d');x.fillStyle='#888888';x.fillStyle=c;const v=x.fillStyle;return /^#[0-9a-f]{6}$/i.test(v)?v:'#888888'}catch(e){return '#888888'}}
+let __cwLast='';function calWidgetSync(){try{if(!window.LHApp||!LHApp.calWidget)return;const n=new Date();const f0=new Date(n.getFullYear(),n.getMonth()-1,1);const from=addD(iso(f0),-7),to=iso(new Date(n.getFullYear(),n.getMonth()+3,7));
+ const nd=Math.round((pd(to)-pd(from))/864e5)+2;const bd=calByDay(from,to,n.getFullYear(),nd);const order=members().map(m=>m.id);const days={};const hc={};const H=c=>hc[c]||(hc[c]=wgHex(c));
+ for(let d=from;d<=to;d=addD(d,1)){const L=(bd[d]||[]).map(e=>{let x,c,ad,t='',en='',st='',ee='';
+   if(e.rem){x='⏰ '+(e.ev&&e.ev.title||'');c=H('var(--tom)');ad=1}else if(e.bday){x='🎂 '+e.title;c=H('var(--sun)');ad=1}
+   else{x=String(e.title||'');c=H(evColor(e));const tm=tmin(e.time);ad=tm==null||(e.endDate&&e.endDate>e.date&&e.date!==d)?1:0;if(!ad){t=e.time;en=e.end&&tmin(e.end)>tm?e.end:''}if(e.endDate&&e.endDate>e.date){st=e.date;ee=e.endDate}}
+   const w=(e.rem||e.bday)?[]:(e.members||[]).slice().sort((a,b)=>order.indexOf(a)-order.indexOf(b)).map(M).filter(m=>m&&m.name).map(m=>({n:String(m.name),c:H(m.color)}));
+   const k=ad?evGuess(e,d):tmin(e.time);return{x,t,e:en,c,ad,s:st,z:ee,w,i:String(e.id||''),dn:e.done?1:0,m:e.cat==='Müll'?1:0,_k:k}}).sort((a,b)=>a._k-b._k||b.ad-a.ad);L.forEach(o=>delete o._k);if(L.length)days[d]=L}
+ const j=JSON.stringify({from,to,days,tr:wgTr()});if(j===__cwLast)return;__cwLast=j;LHApp.calWidget(j)}catch(e){window.__cwErr=String(e&&e.stack||e)}}
+setInterval(()=>{if(document.visibilityState==='visible'){widgetSync();calWidgetSync()}},60000);
 let __wgLast='';function widgetSync(){try{if(!window.LHApp||!LHApp.widget)return;const days={};
  for(const l of tlists()){if(!l.wd)continue;days[l.occ]=tItems(l).map(t=>{let x=String(t.text||'').trim();let tm=String(t.time||'');const m=x.match(/^(\d{1,2}:\d\d)\s*(?:[–-]\s*\d{1,2}:\d\d)?\s*/);if(m){if(!tm)tm=m[1];x=x.slice(m[0].length)}const order=members().map(m=>m.id);const w=towners(t).slice().sort((a,b)=>order.indexOf(a)-order.indexOf(b)).map(i=>M(i)).filter(m=>m&&m.name).map(m=>({n:String(m.name),c:/^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:'#888888'}));return{i:String(t.id),x,t:/^\d{1,2}:\d\d$/.test(tm)?tm:'',d:tDone(t,l)?1:0,w}})}
  const j=JSON.stringify({days,tr:wgTr()});if(j===__wgLast)return;__wgLast=j;LHApp.widget(j)}catch(e){}}
 /* Neue Version erkennen und per Knopfdruck laden */
-const BUILDV='202612190809';let __updT=0;
+const BUILDV='202612190844';let __updT=0;
 async function updCheck(){try{if(!/^\d{12}$/.test(BUILDV)||Date.now()-__updT<45e3)return;__updT=Date.now();
  const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const v=String(j&&j.v||'');
  if(!/^\d{12}$/.test(v)||v<=BUILDV)return;try{if(sessionStorage.getItem('lehnersUpdLater')===v)return}catch(e){}
@@ -1165,7 +1176,7 @@ window.__wgFlush=()=>{try{if(!window.LHApp||!LHApp.widgetQueue)return;uidNow().t
  for(const [id,want] of Object.entries(q)){const t=tGet(id);if(!t)continue;const l=tlist(t.list)||tlists().find(x=>x.wd&&x.today);const tv=l?tItems(l).find(x=>x.id===id):null;const dups=(tv&&tv.dups)||[];const dn=tDone(t,l);
   if(want&&!dn){doneTodo(id,me);dups.forEach(x=>doneTodo(x,me));n++}else if(!want&&dn){tUndoAll(t,l,dups);n++}}
  if(n){__wgLast='';render(true)}})}catch(e){}};setTimeout(()=>window.__wgFlush(),3000);
-window.__lhResume=()=>{cxBadge();window.__wgFlush();setTimeout(updCheck,800);__wgLast='';setTimeout(widgetSync,500)};
+window.__lhResume=()=>{cxBadge();window.__wgFlush();setTimeout(updCheck,800);__wgLast='';__cwLast='';setTimeout(()=>{widgetSync();calWidgetSync()},500)};
 
 /* Ideen-Chat: gemeinsam für alle, verschlüsselt */
 async function cxIdeasChat(){let c=Object.values(S.chats).find(x=>x.kind==='ideas');const me=cxMe();
@@ -1286,7 +1297,7 @@ function tdHdrSync(){const want=tab==='todo'&&todoAdd&&!!$('tdForm');if(want&&!t
 function logoSet(){const el=document.getElementById('hlogo');if(!el)return;const want=famLogo()||'fam-logo-t.png';if(el.getAttribute('src')!==want)el.setAttribute('src',want)}
 function render(force){{const tf=document.getElementById('tdForm');if(tf){const g=id=>(document.getElementById(id)||{}).value;todoF={...todoF,txt:g('tdTxt')||'',time:g('tdTime')||'',link:g('tdLink')||'',first:g('tdFirst')||''}}}if(rq){cancelAnimationFrame(rq);rq=0}
 {const n=appName();if($('appName').textContent!==n)$('appName').textContent=n;if(document.title!==n)document.title=n}
- $('today').textContent='';hdateSet();logoSet();setTimeout(tdHdrSync,0);clearTimeout(window.__wgT);window.__wgT=setTimeout(widgetSync,900);
+ $('today').textContent='';hdateSet();logoSet();setTimeout(tdHdrSync,0);clearTimeout(window.__wgT);window.__wgT=setTimeout(()=>{widgetSync();calWidgetSync()},900);
  const ms=members();
  $('tray').innerHTML=`<small>Lange drücken = Profil</small>`+(ms.length?ms.map(m=>`<div class="mag${armed===m.id?' armed':''}" style="--mc:${h(m.color||'#888')}" data-mag="${h(m.id)}">${av(m)}<span>${h(m.name)}</span></div>`).join(''):`<button class="btn sun" data-act="tab" data-t="fam">+ Familie anlegen</button>`)+(ms.length?`<button class="icon" style="flex:none" data-act="tab" data-t="fam" aria-label="Magnete bearbeiten"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button>`:'');
  $('hint').innerHTML=armed&&M(armed)?`<div class="hint">${h(M(armed).name)} ausgewählt – tippe auf einen Termin, eine Mahlzeit oder Ausgabe. Nochmal auf den Magnet tippen zum Beenden.</div>`:'';
@@ -1407,15 +1418,18 @@ function vGrid(byDay,td){const n=calDays;const ws=calStart;const B=Math.max(2,n)
  <div class="gwrap" data-b="${B}" data-t="${T}">${trk('gbars',bars)}${trk('ghead',head)}
  <div class="glst">${trk('gcols',cols)}</div></div>
  <div style="height:64px"></div>`}
-function vCal(){
- const td=iso(new Date());if(calAuto||!calStart)calStart=td;const ws=calStart;const we=addD(ws,6);const y=pd(ws).getFullYear();
- const ev=Object.values(S.events);const byDay={};const rw0=addD(ws,-16),rw1=addD(ws,23);ev.forEach(e=>{if(!e.date)return;
+function calByDay(rw0,rw1,y,KMAX){KMAX=KMAX||45;const ev=Object.values(S.events);const byDay={};
+ev.forEach(e=>{if(!e.date)return;
  if(e.rep){(e.reminders||[]).forEach(r=>{r=+r;if(!(r>0))return;const rd=addD(e.date,-r);if(e.t0&&rd<e.t0)return;(byDay[rd]=byDay[rd]||[]).push({rem:1,ev:e,days:r,id:e.id,members:[],time:'00:00'})});
-  let d=e.date<rw0?rw0:e.date;for(let k=0;k<45&&d<=rw1;k++){if(evOccurs(e,d)){const oc=e.doneOcc&&e.doneOcc[d];(byDay[d]=byDay[d]||[]).push({...e,date:d,occ:d,done:!!oc,doneBy:oc?oc.by:'',doneTs:oc?oc.ts:0,doneAt:d,endDate:''})}d=addD(d,1)}return}
+  let d=e.date<rw0?rw0:e.date;for(let k=0;k<KMAX&&d<=rw1;k++){if(evOccurs(e,d)){const oc=e.doneOcc&&e.doneOcc[d];(byDay[d]=byDay[d]||[]).push({...e,date:d,occ:d,done:!!oc,doneBy:oc?oc.by:'',doneTs:oc?oc.ts:0,doneAt:d,endDate:''})}d=addD(d,1)}return}
  if(e.done){const dd=e.doneAt||e.date;(byDay[dd]=byDay[dd]||[]).push(e);return}
  (e.remDates||[]).forEach(x=>{if(!x||!/^\d{4}-\d\d-\d\d$/.test(x.d||''))return;(byDay[x.d]=byDay[x.d]||[]).push({rem:1,custom:1,note:x.n||'',ev:e,days:Math.round((pd(e.date)-pd(x.d))/864e5),id:e.id,members:[],time:'00:00'})});
  (e.reminders||[]).forEach(r=>{r=+r;if(!(r>0))return;const rd=addD(e.date,-r);if(e.t0&&rd<e.t0)return;(byDay[rd]=byDay[rd]||[]).push({rem:1,ev:e,days:r,id:e.id,members:[],time:'00:00'})});let d=e.date;const last=e.endDate&&e.endDate>e.date?e.endDate:e.date;for(let k=0;k<62&&d<=last;k++){(byDay[d]=byDay[d]||[]).push(e);d=addD(d,1)}});
  members().forEach(m=>{if(!/^\d{4}-\d\d-\d\d$/.test(m.birth||''))return;[y-1,y,y+1].forEach(yy=>{const ds=yy+m.birth.slice(4);(byDay[ds]=byDay[ds]||[]).push({bday:1,id:m.id,members:[m.id],title:'Geburtstag '+m.name,n:yy-+m.birth.slice(0,4),time:'00:01'})})});
+ return byDay}
+function vCal(){
+ const td=iso(new Date());if(calAuto||!calStart)calStart=td;const ws=calStart;const we=addD(ws,6);const y=pd(ws).getFullYear();
+ const rw0=addD(ws,-16),rw1=addD(ws,23);const byDay=calByDay(rw0,rw1,y);
  const sh=s=>pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
  const item=e=>{
   if(e.rem)return `<div class="wi" role="button" tabindex="0" data-act="editev" data-id="${h(e.id)}" style="border-color:var(--tom)"><div class="sp"><span class="tag" style="--c:var(--tom)">${e.custom?'Deine Erinnerung':'Erinnerung'}</span><b>${h(e.ev.title)}</b>${e.note?`<div style="font-weight:700">${h(e.note)}</div>`:''}${e.ev.url?urlBtn(e.ev.url):''}<div class="meta">${e.ev.kind==='frist'?'Frist':'Termin'} ${h(sh(e.ev.date))}${e.days>0?' · in '+e.days+' '+(e.days===1?'Tag':'Tagen'):''}</div></div><button class="wok" data-act="done" data-id="${h(e.id)}" aria-label="Erledigt">✓</button></div>`;
@@ -1780,7 +1794,7 @@ function vFam(){
  <div class="tile row" style="margin-top:12px">${meNow()?av(M(meNow()),40):''}<div class="sp"><b>Auf diesem Handy bin ich: ${h(meNow()?M(meNow()).name:'noch nicht festgelegt')}</b><div class="meta">Wird beim Abhaken von Aufgaben angezeigt.</div></div><button class="btn ghostb" style="flex:none" data-act="whoami">Ändern</button></div>
  <div class="tile row" style="margin-top:8px"><div class="sp"><b>Magnetleiste anzeigen</b></div><button class="tgl${trayOpen?' on':''}" data-act="traytog" role="switch" aria-checked="${trayOpen}" aria-label="Magnetleiste anzeigen"><i></i></button></div>
  <div class="tile set-logo"><b>Bild oben links</b><div class="lgrow"><img class="lgprev" src="${h(famLogo()||'fam-logo-t.png')}" alt=""><div class="lgbtn"><button class="btn sun" data-act="logopick">${famLogo()?'Anderes Familienfoto':'Familienfoto hochladen'}</button>${famLogo()?'<button class="btn ghostb" data-act="logoreset">App-Logo verwenden</button>':''}</div></div><input type="file" id="logoFile" accept="image/*" class="vh"></div>
- ${window.LHApp&&LHApp.widget?`<div class="tile set-wid"><b>Widget „Aufgaben heute“</b><div class="meta">Transparenz des Hintergrunds: <b id="wgAV">${wgTr()} %</b></div><input type="range" id="wgAlpha" min="0" max="100" step="10" value="${wgTr()}" style="width:100%;margin-top:8px;accent-color:var(--sun)"><div class="row meta" style="justify-content:space-between"><span>deckend</span><span>durchsichtig</span></div></div>`:''}
+ ${window.LHApp&&LHApp.widget?`<div class="tile set-wid"><b>Widgets auf dem Startbildschirm</b><div class="meta">Transparenz des Hintergrunds (für alle Widgets): <b id="wgAV">${wgTr()} %</b></div><input type="range" id="wgAlpha" min="0" max="100" step="10" value="${wgTr()}" style="width:100%;margin-top:8px;accent-color:var(--sun)"><div class="row meta" style="justify-content:space-between"><span>deckend</span><span>durchsichtig</span></div></div>`:''}
  <h3 class="seth">🎨 Farbwelt</h3><div class="thg">${THEMES.map(t=>`<button class="thc${curTheme()===t.id?' on':''}" data-act="settheme" data-v="${t.id}" style="background:${t.bg}"><span class="thh" style="background:url(rk-l.png) left top/auto 260% no-repeat,${t.hg||t.hbar}"><i style="background:${t.acc}"></i><i style="background:${t.dk}"></i></span><span class="thb"><i style="background:${t.acc}"></i><i style="background:${t.soft}"></i><i style="background:${t.soft}"></i></span><b style="color:${t.ink}">${t.id} · ${h(t.name)}${curTheme()===t.id?' ✓':''}</b></button>`).join('')}</div>
 <div class="tile set-shoplay"><b>Ansicht der Einkaufsliste</b><div class="meta">Gilt nur auf diesem Handy.</div><div class="segsw" style="margin-top:8px">${[['icons','Symbole'],['list','Klassische Liste']].map(([k,l])=>`<button class="${shopLayout()===k?'on':''}" data-act="shoplay" data-v="${k}">${l}</button>`).join('')}</div></div>
 ${chatSettings()}
@@ -1799,7 +1813,7 @@ ${chatSettings()}
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div><button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 19.12.2026 08:09</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 19.12.2026 08:44</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }

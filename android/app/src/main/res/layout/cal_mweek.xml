@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:src="@drawable/w_round" android:scaleType="fitXY" android:tint="#E3E5E8"/>
+    <LinearLayout android:id="@+id/nrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:weightSum="7"/>
+    <LinearLayout android:id="@+id/lanes" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+</LinearLayout>

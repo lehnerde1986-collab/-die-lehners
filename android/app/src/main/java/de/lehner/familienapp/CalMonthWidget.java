@@ -1,0 +1,128 @@
+package de.lehner.familienapp;
+
+import android.appwidget.AppWidgetManager;
+import android.content.Context;
+import android.graphics.Color;
+import android.widget.RemoteViews;
+
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Monatsansicht mit Terminnamen (wie Business Calendar). */
+public class CalMonthWidget extends CalBase {
+    static final int[] SP = {0, R.layout.cal_sp1, R.layout.cal_sp2, R.layout.cal_sp3, R.layout.cal_sp4, R.layout.cal_sp5, R.layout.cal_sp6, R.layout.cal_sp7};
+    static final int[] GP = {0, R.layout.cal_gp1, R.layout.cal_gp2, R.layout.cal_gp3, R.layout.cal_gp4, R.layout.cal_gp5, R.layout.cal_gp6, R.layout.cal_gp7};
+    static final int LANES = 3;
+
+    static class Seg { JSONObject o; int a, b; String date; }
+
+    @Override
+    void draw(Context c, AppWidgetManager m, int id) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.cal_month);
+        CalData.bg(c, v);
+        JSONObject d = CalData.load(c);
+        int off = state(c, "moff_" + id);
+        Calendar month = Calendar.getInstance();
+        month.set(Calendar.DAY_OF_MONTH, 1);
+        month.add(Calendar.MONTH, off);
+        Calendar now = Calendar.getInstance();
+        String td = CalData.today();
+        v.setTextViewText(R.id.mname, CalData.monthShort(month));
+        v.setTextViewText(R.id.mtoday, String.valueOf(now.get(Calendar.DAY_OF_MONTH)));
+        v.setOnClickPendingIntent(R.id.mprev, CalData.action(c, CalMonthWidget.class, NAV, id, -1, 300 + (id % 1000) * 3));
+        v.setOnClickPendingIntent(R.id.mnext, CalData.action(c, CalMonthWidget.class, NAV, id, 1, 301 + (id % 1000) * 3));
+        v.setOnClickPendingIntent(R.id.mtoday, CalData.action(c, CalMonthWidget.class, NAV, id, 0, 302 + (id % 1000) * 3));
+        v.setOnClickPendingIntent(R.id.madd, CalData.open(c, "newev", 27));
+        v.setOnClickPendingIntent(R.id.mname, CalData.open(c, "cal", 28));
+        v.removeAllViews(R.id.mgrid);
+        Calendar k = CalDotWidget.gridStart(month);
+        int wk = CalDotWidget.weeks(month), mon = month.get(Calendar.MONTH);
+        for (int w = 0; w < wk; w++) {
+            RemoteViews week = new RemoteViews(c.getPackageName(), R.layout.cal_mweek);
+            String[] ds = new String[7];
+            Calendar kk = (Calendar) k.clone();
+            for (int i = 0; i < 7; i++) { ds[i] = CalData.iso(kk); kk.add(Calendar.DAY_OF_YEAR, 1); }
+            // Abschnitte sammeln
+            List<Seg> multi = new ArrayList<>(), single = new ArrayList<>();
+            Set<String> seen = new HashSet<>();
+            for (int i = 0; i < 7; i++) {
+                for (JSONObject o : CalData.list(d, ds[i])) {
+                    String s = o.optString("s"), z = o.optString("z");
+                    if (!s.isEmpty() && !z.isEmpty()) {
+                        String key = o.optString("i") + s;
+                        if (seen.contains(key)) continue;
+                        seen.add(key);
+                        Seg g = new Seg(); g.o = o; g.a = i; g.b = i;
+                        for (int j = i; j < 7; j++) if (ds[j].compareTo(z) <= 0) g.b = j;
+                        g.date = ds[i]; multi.add(g);
+                    } else { Seg g = new Seg(); g.o = o; g.a = i; g.b = i; g.date = ds[i]; single.add(g); }
+                }
+            }
+            multi.sort((x, y) -> (y.b - y.a) - (x.b - x.a));
+            List<Seg> all = new ArrayList<>(multi); all.addAll(single);
+            Seg[][] lane = new Seg[LANES][7];
+            int[] over = new int[7];
+            for (Seg g : all) {
+                int L = -1;
+                for (int l = 0; l < LANES && L < 0; l++) {
+                    boolean free = true;
+                    for (int j = g.a; j <= g.b; j++) if (lane[l][j] != null) { free = false; break; }
+                    if (free) L = l;
+                }
+                if (L < 0) { for (int j = g.a; j <= g.b; j++) over[j]++; continue; }
+                for (int j = g.a; j <= g.b; j++) lane[L][j] = g;
+            }
+            // Zahlenreihe
+            for (int i = 0; i < 7; i++) {
+                RemoteViews nc = new RemoteViews(c.getPackageName(), R.layout.cal_ncell);
+                Calendar ck = CalData.cal(ds[i]);
+                boolean t = ds[i].equals(td), other = ck.get(Calendar.MONTH) != mon;
+                nc.setTextViewText(R.id.nct, ck.get(Calendar.DAY_OF_MONTH) + (over[i] > 0 ? " +" + over[i] : ""));
+                nc.setTextColor(R.id.nct, t ? Color.WHITE : other ? Color.parseColor("#C3C7CD") : i == 6 ? Color.parseColor("#D4382C") : Color.parseColor("#22252B"));
+                if (t) nc.setInt(R.id.nct, "setBackgroundResource", R.drawable.w_todaynum);
+                nc.setOnClickPendingIntent(R.id.nc, CalData.open(c, "cal:" + ds[i], CalDotWidget.req(ck)));
+                week.addView(R.id.nrow, nc);
+            }
+            // Spuren
+            for (int l = 0; l < LANES; l++) {
+                RemoteViews ln = new RemoteViews(c.getPackageName(), R.layout.cal_lane);
+                int j = 0;
+                boolean any = false;
+                while (j < 7) {
+                    Seg g = lane[l][j];
+                    if (g == null) {
+                        int e = j;
+                        while (e < 7 && lane[l][e] == null) e++;
+                        ln.addView(R.id.ln, new RemoteViews(c.getPackageName(), GP[e - j]));
+                        j = e;
+                        continue;
+                    }
+                    any = true;
+                    int n = g.b - j + 1;
+                    RemoteViews sp = new RemoteViews(c.getPackageName(), SP[n]);
+                    JSONObject o = g.o;
+                    int col = CalData.col(o.optString("c"));
+                    int bg = CalData.pastel(col, 0.5f);
+                    boolean dn = o.optInt("dn") == 1;
+                    if (dn) bg = CalData.pastel(bg, 0.55f);
+                    sp.setInt(R.id.spb, "setColorFilter", bg);
+                    sp.setTextColor(R.id.spt, dn ? Color.parseColor("#7A8089") : Color.parseColor("#22252B"));
+                    sp.setTextViewText(R.id.spt, o.optString("x"));
+                    sp.setInt(R.id.spt, "setMaxLines", n > 1 ? 1 : 2);
+                    sp.setOnClickPendingIntent(R.id.spt, CalData.open(c, "cal:" + ds[j], CalDotWidget.req(CalData.cal(ds[j]))));
+                    ln.addView(R.id.ln, sp);
+                    j = g.b + 1;
+                }
+                if (any) week.addView(R.id.lanes, ln);
+            }
+            v.addView(R.id.mgrid, week);
+            k.add(Calendar.DAY_OF_YEAR, 7);
+        }
+        m.updateAppWidget(id, v);
+    }
+}

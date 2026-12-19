@@ -101,6 +101,7 @@ public class TodoWidget extends AppWidgetProvider {
         if (TICK.equals(a) || Intent.ACTION_TIME_CHANGED.equals(a)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(a) || Intent.ACTION_BOOT_COMPLETED.equals(a)) {
             refreshAll(c);
+            CalData.refreshAll(c);
             scheduleMidnight(c);
         }
     }
@@ -123,9 +124,7 @@ public class TodoWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_todo);
         String d = new SimpleDateFormat("EE dd.MM.", Locale.GERMANY).format(new Date()).replaceFirst("^(\\p{L}+)\\.", "$1");
         v.setTextViewText(R.id.wdate, "Heute · " + d);
-        JSONObject dat = data(c);
-        int tr = dat == null ? 0 : Math.max(0, Math.min(100, dat.optInt("tr", 0)));
-        v.setInt(R.id.wbgimg, "setImageAlpha", Math.round(255f * (100 - tr) / 100f));
+        CalData.bg(c, v);
         JSONArray it = items(c);
         int all = it == null ? 0 : it.length(), done = 0;
         if (it != null) for (int k = 0; k < it.length(); k++) if (it.optJSONObject(k) != null && it.optJSONObject(k).optInt("d") == 1) done++;

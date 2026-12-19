@@ -260,9 +260,17 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface public String version() { return MainActivity.this.version(); }
         @JavascriptInterface public String widgetQueue() { return TodoWidget.takeQueue(getApplicationContext()); }
+        @JavascriptInterface public void calWidget(String json) {
+            try {
+                int tr = new JSONObject(json).optInt("tr", 0);
+                getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE).edit().putString("cal", json).putInt("tr", tr).commit();
+                CalData.refreshAll(getApplicationContext());
+            } catch (Exception ignored) {}
+        }
         @JavascriptInterface public void widget(String json) {
             try {
-                getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE).edit().putString("days", json).apply();
+                int tr = new JSONObject(json).optInt("tr", 0);
+                getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE).edit().putString("days", json).putInt("tr", tr).commit();
                 TodoWidget.refreshAll(getApplicationContext());
             } catch (Exception ignored) {}
         }

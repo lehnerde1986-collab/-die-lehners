@@ -2,4 +2,10 @@
 <resources>
     <string name="widget_label">Aufgaben heute</string>
     <string name="widget_desc">Zeigt die Aufgaben von heute aus der Familien APP</string>
+    <string name="cal_desc">Termine aus dem Kalender der Familien APP</string>
+    <string name="cal_list">Kalender – Terminliste</string>
+    <string name="cal_week">Kalender – Woche</string>
+    <string name="cal_3">Kalender – 3 Tage</string>
+    <string name="cal_dot">Kalender – Monat kompakt</string>
+    <string name="cal_month">Kalender – Monat</string>
 </resources>

@@ -1,0 +1,125 @@
+package de.lehner.familienapp;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.widget.RemoteViews;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/** Gemeinsame Helfer für die Kalender-Widgets. */
+public class CalData {
+    static final String PREF = TodoWidget.PREF;
+    static final Class<?>[] ALL = {CalListWidget.class, CalWeekWidget.class, Cal3Widget.class, CalDotWidget.class, CalMonthWidget.class};
+    static final SimpleDateFormat ISO = new SimpleDateFormat("yyyy-MM-dd", Locale.GERMANY);
+    static final String[] WD = {"SO", "MO", "DI", "MI", "DO", "FR", "SA"};
+
+    static synchronized JSONObject load(Context c) {
+        try {
+            String s = c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("cal", null);
+            return s == null ? null : new JSONObject(s);
+        } catch (Exception e) { return null; }
+    }
+
+    static JSONArray day(JSONObject d, String date) {
+        if (d == null || d.optJSONObject("days") == null) return new JSONArray();
+        JSONArray a = d.optJSONObject("days").optJSONArray(date);
+        return a == null ? new JSONArray() : a;
+    }
+
+    static List<JSONObject> list(JSONObject d, String date) {
+        List<JSONObject> r = new ArrayList<>();
+        JSONArray a = day(d, date);
+        for (int i = 0; i < a.length(); i++) if (a.optJSONObject(i) != null) r.add(a.optJSONObject(i));
+        return r;
+    }
+
+    static String iso(Calendar k) { return ISO.format(k.getTime()); }
+    static String today() { return ISO.format(new Date()); }
+    static Calendar cal(String iso) {
+        Calendar k = Calendar.getInstance();
+        try { k.setTime(ISO.parse(iso)); } catch (Exception ignored) {}
+        k.set(Calendar.HOUR_OF_DAY, 12);
+        return k;
+    }
+
+    static int tr(Context c) { return Math.max(0, Math.min(100, c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt("tr", 0))); }
+    static void bg(Context c, RemoteViews v) { v.setInt(R.id.wbgimg, "setImageAlpha", Math.round(255f * (100 - tr(c)) / 100f)); }
+
+    static int col(String s) { try { return Color.parseColor(s); } catch (Exception e) { return Color.GRAY; } }
+    static int pastel(int c, float f) {
+        return Color.rgb(Math.round(Color.red(c) + (255 - Color.red(c)) * f), Math.round(Color.green(c) + (255 - Color.green(c)) * f), Math.round(Color.blue(c) + (255 - Color.blue(c)) * f));
+    }
+    static boolean light(int c) { return (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) / 255.0 > 0.62; }
+
+    static CharSequence who(JSONObject o) {
+        SpannableStringBuilder wb = new SpannableStringBuilder();
+        JSONArray w = o.optJSONArray("w");
+        if (w != null) for (int k = 0; k < w.length(); k++) {
+            JSONObject m = w.optJSONObject(k);
+            if (m == null) continue;
+            if (wb.length() > 0) wb.append("   ");
+            int st = wb.length();
+            wb.append("●");
+            wb.setSpan(new ForegroundColorSpan(col(m.optString("c"))), st, wb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            wb.append(" ").append(m.optString("n"));
+        }
+        return wb;
+    }
+
+    static CharSequence dots(List<JSONObject> l, int max, Integer over) {
+        SpannableStringBuilder b = new SpannableStringBuilder();
+        for (int i = 0; i < l.size() && i < max; i++) {
+            int st = b.length();
+            b.append("●");
+            b.setSpan(new ForegroundColorSpan(over != null ? over : col(l.get(i).optString("c"))), st, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return b;
+    }
+
+    static PendingIntent open(Context c, String what, int req) {
+        Intent op = new Intent(c, MainActivity.class).putExtra("open", what).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(c, req, op, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static PendingIntent action(Context c, Class<?> cls, String act, int id, int extra, int req) {
+        Intent i = new Intent(c, cls).setAction(act).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra("x", extra);
+        return PendingIntent.getBroadcast(c, req, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static void refreshAll(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        for (Class<?> cls : ALL) {
+            try {
+                int[] ids = m.getAppWidgetIds(new ComponentName(c, cls));
+                if (ids == null || ids.length == 0) continue;
+                CalBase p = (CalBase) cls.getDeclaredConstructor().newInstance();
+                for (int id : ids) p.draw(c, m, id);
+                m.notifyAppWidgetViewDataChanged(ids, R.id.clist);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    static String monthShort(Calendar k) { return new SimpleDateFormat("MMM", Locale.GERMANY).format(k.getTime()).replace(".", "").toUpperCase(Locale.GERMANY); }
+    static String monthLong(Calendar k) { return new SimpleDateFormat("MMMM yyyy", Locale.GERMANY).format(k.getTime()); }
+    static String dayLabel(Calendar k) { return new SimpleDateFormat("EE dd.MM.", Locale.GERMANY).format(k.getTime()).replaceFirst("^(\\p{L}+)\\.", "$1"); }
+
+    static String timeText(JSONObject o) {
+        String t = o.optString("t");
+        return t.isEmpty() ? "" : t;
+    }
+}

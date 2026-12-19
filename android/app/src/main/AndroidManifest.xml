@@ -44,6 +44,27 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/todo_widget"/>
         </receiver>
+        <receiver android:name=".CalListWidget" android:exported="true" android:label="@string/cal_list">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cal_list_info"/>
+        </receiver>
+        <receiver android:name=".CalWeekWidget" android:exported="true" android:label="@string/cal_week">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cal_week_info"/>
+        </receiver>
+        <receiver android:name=".Cal3Widget" android:exported="true" android:label="@string/cal_3">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cal_3_info"/>
+        </receiver>
+        <receiver android:name=".CalDotWidget" android:exported="true" android:label="@string/cal_dot">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cal_mdot_info"/>
+        </receiver>
+        <receiver android:name=".CalMonthWidget" android:exported="true" android:label="@string/cal_month">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cal_month_info"/>
+        </receiver>
+        <service android:name=".CalListService" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS"/>
         <service android:name=".TodoWidgetService" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS"/>
         <provider
             android:name="androidx.core.content.FileProvider"
