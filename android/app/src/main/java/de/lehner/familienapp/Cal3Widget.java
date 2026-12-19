@@ -20,7 +20,7 @@ public class Cal3Widget extends CalBase {
     @Override
     void draw(Context c, AppWidgetManager m, int id) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.cal_3);
-        CalData.bg(c, v);
+        CalData.bg(c, v, id);
         JSONObject d = CalData.load(c);
         Calendar k = Calendar.getInstance();
         v.setOnClickPendingIntent(R.id.croot, CalData.open(c, "cal", 24));

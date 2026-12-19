@@ -32,7 +32,7 @@ public class CalListWidget extends CalBase {
     @Override
     void draw(Context c, AppWidgetManager m, int id) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.cal_list);
-        CalData.bg(c, v);
+        CalData.bg(c, v, id);
         v.setTextViewText(R.id.cdate, CalData.dayLabel(Calendar.getInstance()));
         v.setOnClickPendingIntent(R.id.chead, CalData.open(c, "cal", 22));
         list(c, v, id, "list", "Keine Termine");

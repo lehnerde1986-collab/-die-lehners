@@ -20,7 +20,7 @@ public class CalWeekWidget extends CalBase {
     @Override
     void draw(Context c, AppWidgetManager m, int id) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.cal_week);
-        CalData.bg(c, v);
+        CalData.bg(c, v, id);
         JSONObject d = CalData.load(c);
         int sel = state(c, "sel_" + id);
         Calendar k = Calendar.getInstance();

@@ -32,7 +32,7 @@ public class CalDotWidget extends CalBase {
     @Override
     void draw(Context c, AppWidgetManager m, int id) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.cal_mdot);
-        CalData.bg(c, v);
+        CalData.bg(c, v, id);
         JSONObject d = CalData.load(c);
         Calendar now = Calendar.getInstance();
         String td = CalData.today();

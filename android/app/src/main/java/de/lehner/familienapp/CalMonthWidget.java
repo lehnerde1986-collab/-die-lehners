@@ -17,14 +17,33 @@ import java.util.Set;
 public class CalMonthWidget extends CalBase {
     static final int[] SP = {0, R.layout.cal_sp1, R.layout.cal_sp2, R.layout.cal_sp3, R.layout.cal_sp4, R.layout.cal_sp5, R.layout.cal_sp6, R.layout.cal_sp7};
     static final int[] GP = {0, R.layout.cal_gp1, R.layout.cal_gp2, R.layout.cal_gp3, R.layout.cal_gp4, R.layout.cal_gp5, R.layout.cal_gp6, R.layout.cal_gp7};
-    static final int LANES = 2;
+    /** Wie viele Termin-Reihen pro Woche ganz hineinpassen, und ob zweizeilig. */
+    static int[] fit(Context c, AppWidgetManager m, int id, int weeks) {
+        int h = 0;
+        try {
+            android.os.Bundle o = m.getAppWidgetOptions(id);
+            boolean land = c.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            h = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        } catch (Exception ignored) {}
+        if (h <= 0) return new int[]{2, 1};
+        float fs = Math.max(1f, c.getResources().getConfiguration().fontScale);
+        float space = (h - 18 - 48 - 26 * fs) / (float) weeks - 1 - 21 * fs - 12;
+        float two = 32 * fs + 4, oneL = 16 * fs + 4;
+        if (space >= 3 * two) return new int[]{3, 2};
+        if (space >= 2 * two) return new int[]{2, 2};
+        int one = (int) Math.floor(space / oneL);
+        return new int[]{Math.max(1, Math.min(4, one)), 1};
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle o) { draw(c, m, id); }
 
     static class Seg { JSONObject o; int a, b; String date; }
 
     @Override
     void draw(Context c, AppWidgetManager m, int id) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.cal_month);
-        CalData.bg(c, v);
+        CalData.bg(c, v, id);
         JSONObject d = CalData.load(c);
         int off = state(c, "moff_" + id);
         Calendar month = Calendar.getInstance();
@@ -65,6 +84,8 @@ public class CalMonthWidget extends CalBase {
             }
             multi.sort((x, y) -> (y.b - y.a) - (x.b - x.a));
             List<Seg> all = new ArrayList<>(multi); all.addAll(single);
+            int[] ft = fit(c, m, id, wk);
+            int LANES = ft[0], LINES = ft[1];
             Seg[][] lane = new Seg[LANES][7];
             int[] over = new int[7];
             for (Seg g : all) {
@@ -116,7 +137,7 @@ public class CalMonthWidget extends CalBase {
                     sp.setInt(R.id.spb, "setColorFilter", bg);
                     sp.setTextColor(R.id.spt, dn ? Color.parseColor("#7A8089") : Color.parseColor("#22252B"));
                     sp.setTextViewText(R.id.spt, o.optString("x"));
-                    sp.setInt(R.id.spt, "setMaxLines", n > 1 ? 1 : 2);
+                    sp.setInt(R.id.spt, "setMaxLines", n > 1 ? 1 : LINES);
                     sp.setOnClickPendingIntent(R.id.spt, CalData.open(c, "cal:" + ds[j], CalDotWidget.req(CalData.cal(ds[j]))));
                     ln.addView(R.id.ln, sp);
                     j = g.b + 1;

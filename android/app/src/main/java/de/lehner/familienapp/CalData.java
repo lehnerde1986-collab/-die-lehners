@@ -58,7 +58,25 @@ public class CalData {
     }
 
     static int tr(Context c) { return Math.max(0, Math.min(100, c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt("tr", 0))); }
-    static void bg(Context c, RemoteViews v) { v.setInt(R.id.wbgimg, "setImageAlpha", Math.round(255f * (100 - tr(c)) / 100f)); }
+    static int tr(Context c, int id) {
+        android.content.SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        return Math.max(0, Math.min(100, p.contains("tr_" + id) ? p.getInt("tr_" + id, 0) : tr(c)));
+    }
+    static void bg(Context c, RemoteViews v, int id) { v.setInt(R.id.wbgimg, "setImageAlpha", Math.round(255f * (100 - tr(c, id)) / 100f)); }
+
+    /** Neue Gesamt-Transparenz aus der App: einzelne Widget-Einstellungen gelten dann nicht mehr. */
+    static synchronized void setGlobal(Context c, int tr) {
+        android.content.SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        if (p.contains("tr") && p.getInt("tr", 0) == tr) return;
+        android.content.SharedPreferences.Editor e = p.edit().putInt("tr", tr);
+        for (String k : p.getAll().keySet()) if (k.startsWith("tr_")) e.remove(k);
+        e.commit();
+    }
+
+    static void refreshEverything(Context c) {
+        TodoWidget.refreshAll(c);
+        refreshAll(c);
+    }
 
     static int col(String s) { try { return Color.parseColor(s); } catch (Exception e) { return Color.GRAY; } }
     static int pastel(int c, float f) {

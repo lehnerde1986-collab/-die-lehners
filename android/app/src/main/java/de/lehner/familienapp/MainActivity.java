@@ -263,14 +263,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void calWidget(String json) {
             try {
                 int tr = new JSONObject(json).optInt("tr", 0);
-                getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE).edit().putString("cal", json).putInt("tr", tr).commit();
-                CalData.refreshAll(getApplicationContext());
+                getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE).edit().putString("cal", json).commit();
+                CalData.setGlobal(getApplicationContext(), tr);
+                CalData.refreshEverything(getApplicationContext());
             } catch (Exception ignored) {}
         }
         @JavascriptInterface public void widget(String json) {
             try {
                 int tr = new JSONObject(json).optInt("tr", 0);
-                getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE).edit().putString("days", json).putInt("tr", tr).commit();
+                getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE).edit().putString("days", json).commit();
+                CalData.setGlobal(getApplicationContext(), tr);
                 TodoWidget.pruneQueue(getApplicationContext(), json);
                 TodoWidget.refreshAll(getApplicationContext());
             } catch (Exception ignored) {}

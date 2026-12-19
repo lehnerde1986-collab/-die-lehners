@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/nc" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
     android:orientation="vertical" android:gravity="center_horizontal">
     <TextView android:id="@+id/nct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="26dp" android:gravity="center"
-        android:paddingTop="2dp" android:paddingBottom="1dp" android:paddingStart="4dp" android:paddingEnd="4dp" android:textSize="15sp" android:textStyle="bold"/>
-    <TextView android:id="@+id/ncm" android:layout_width="wrap_content" android:layout_height="7dp" android:gravity="center" android:includeFontPadding="false"
-        android:textColor="#8A9099" android:textSize="7sp" android:letterSpacing="0.15" android:maxLines="1"/>
+        android:paddingTop="1dp" android:paddingBottom="0dp" android:paddingStart="4dp" android:paddingEnd="4dp" android:textSize="15sp" android:textStyle="bold"/>
+    <TextView android:id="@+id/ncm" android:layout_width="wrap_content" android:layout_height="10dp" android:layout_marginBottom="2dp" android:gravity="center" android:includeFontPadding="false"
+        android:textColor="#8A9099" android:textSize="8sp" android:letterSpacing="0.2" android:maxLines="1"/>
 </LinearLayout>
