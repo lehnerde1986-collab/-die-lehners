@@ -24,6 +24,7 @@ public class Cal3Widget extends CalBase {
         JSONObject d = CalData.load(c);
         Calendar k = Calendar.getInstance();
         v.setOnClickPendingIntent(R.id.croot, CalData.open(c, "cal", 24));
+        v.setOnClickPendingIntent(R.id.wgear, CalData.config(c, id));
         for (int i = 0; i < 3; i++) {
             String ds = CalData.iso(k);
             boolean t = i == 0;

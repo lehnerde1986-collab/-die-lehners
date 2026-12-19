@@ -39,6 +39,7 @@ public class CalDotWidget extends CalBase {
         v.setTextViewText(R.id.ctitle, CalData.monthLong(now));
         v.setOnClickPendingIntent(R.id.ctitle, CalData.open(c, "cal", 25));
         v.removeAllViews(R.id.mgrid);
+        v.setOnClickPendingIntent(R.id.wgear, CalData.config(c, id));
         Calendar k = gridStart(now);
         int wk = weeks(now), mon = now.get(Calendar.MONTH);
         for (int w = 0; w < wk; w++) {

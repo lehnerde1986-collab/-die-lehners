@@ -36,6 +36,7 @@ public class CalListWidget extends CalBase {
         v.setTextViewText(R.id.cdate, CalData.dayLabel(Calendar.getInstance()));
         v.setOnClickPendingIntent(R.id.chead, CalData.open(c, "cal", 22));
         list(c, v, id, "list", "Keine Termine");
+        v.setOnClickPendingIntent(R.id.wgear, CalData.config(c, id));
         m.updateAppWidget(id, v);
     }
 }

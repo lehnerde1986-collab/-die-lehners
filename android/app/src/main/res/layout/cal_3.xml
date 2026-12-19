@@ -33,4 +33,5 @@
             <LinearLayout android:id="@+id/kb2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
         </LinearLayout>
     </LinearLayout>
+    <ImageView android:id="@+id/wgear" android:layout_width="30dp" android:layout_height="30dp" android:layout_gravity="bottom|end" android:layout_margin="6dp" android:padding="5dp" android:src="@drawable/w_gear" android:alpha="0.6" android:contentDescription="Einstellungen"/>
 </FrameLayout>

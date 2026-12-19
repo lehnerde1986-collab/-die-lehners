@@ -27,7 +27,7 @@ public class CalMonthWidget extends CalBase {
         } catch (Exception ignored) {}
         if (h <= 0) return new int[]{2, 1};
         float fs = Math.max(1f, c.getResources().getConfiguration().fontScale);
-        float space = (h - 18 - 48 - 26 * fs) / (float) weeks - 1 - 21 * fs - 12;
+        float space = (h - 18 - 48 - 26 * fs) / (float) weeks - 1 - 21 * fs - 4;
         float two = 32 * fs + 4, oneL = 16 * fs + 4;
         if (space >= 3 * two) return new int[]{3, 2};
         if (space >= 2 * two) return new int[]{2, 2};
@@ -57,6 +57,7 @@ public class CalMonthWidget extends CalBase {
         v.setOnClickPendingIntent(R.id.mnext, CalData.action(c, CalMonthWidget.class, NAV, id, 1, 301 + (id % 1000) * 3));
         v.setOnClickPendingIntent(R.id.mtoday, CalData.action(c, CalMonthWidget.class, NAV, id, 0, 302 + (id % 1000) * 3));
         v.setOnClickPendingIntent(R.id.madd, CalData.open(c, "newev", 27));
+        v.setOnClickPendingIntent(R.id.wgear, CalData.config(c, id));
         v.setOnClickPendingIntent(R.id.mname, CalData.open(c, "cal", 28));
         v.removeAllViews(R.id.mgrid);
         Calendar k = CalDotWidget.gridStart(month);
@@ -104,9 +105,8 @@ public class CalMonthWidget extends CalBase {
                 Calendar ck = CalData.cal(ds[i]);
                 boolean t = ds[i].equals(td), other = ck.get(Calendar.MONTH) != mon;
                 nc.setTextViewText(R.id.nct, String.valueOf(ck.get(Calendar.DAY_OF_MONTH)));
-                StringBuilder dm = new StringBuilder();
-                for (int q = 0; q < Math.min(over[i], 3); q++) dm.append("●");
-                nc.setTextViewText(R.id.ncm, dm.toString());
+nc.setViewVisibility(R.id.ncear, over[i] > 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+                nc.setTextViewText(R.id.ncm, over[i] > 0 ? String.valueOf(Math.min(over[i], 9)) : "");
                 nc.setTextColor(R.id.nct, t ? Color.WHITE : other ? Color.parseColor("#C3C7CD") : i == 6 ? Color.parseColor("#D4382C") : Color.parseColor("#22252B"));
                 if (t) nc.setInt(R.id.nct, "setBackgroundResource", R.drawable.w_todaynum);
                 nc.setOnClickPendingIntent(R.id.nc, CalData.open(c, "cal:" + ds[i], CalDotWidget.req(ck)));

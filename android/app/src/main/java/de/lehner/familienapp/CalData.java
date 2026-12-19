@@ -114,6 +114,12 @@ public class CalData {
         return PendingIntent.getActivity(c, req, op, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    static PendingIntent config(Context c, int id) {
+        Intent i = new Intent(c, WidgetConfigActivity.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        i.setData(android.net.Uri.parse("lhcfg://" + id));
+        return PendingIntent.getActivity(c, 9000 + id % 1000, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     static PendingIntent action(Context c, Class<?> cls, String act, int id, int extra, int req) {
         Intent i = new Intent(c, cls).setAction(act).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra("x", extra);
         return PendingIntent.getBroadcast(c, req, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

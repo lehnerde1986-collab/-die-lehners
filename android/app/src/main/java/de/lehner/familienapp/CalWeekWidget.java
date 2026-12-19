@@ -40,6 +40,7 @@ public class CalWeekWidget extends CalBase {
             k.add(Calendar.DAY_OF_YEAR, 1);
         }
         CalListWidget.list(c, v, id, "week", "Keine Termine");
+        v.setOnClickPendingIntent(R.id.wgear, CalData.config(c, id));
         m.updateAppWidget(id, v);
     }
 }

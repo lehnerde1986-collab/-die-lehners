@@ -169,6 +169,7 @@ public class TodoWidget extends AppWidgetProvider {
         Intent op = new Intent(c, MainActivity.class).putExtra("open", "todo:today").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pi = PendingIntent.getActivity(c, 3, op, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         v.setOnClickPendingIntent(R.id.whead, pi);
+        v.setOnClickPendingIntent(R.id.wgear, CalData.config(c, id));
         v.setOnClickPendingIntent(R.id.wempty, pi);
         Intent tap = new Intent(c, TodoWidget.class).setAction(TAP);
         PendingIntent tpl = PendingIntent.getBroadcast(c, 5, tap, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);

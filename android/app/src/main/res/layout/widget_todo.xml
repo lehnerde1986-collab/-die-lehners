@@ -10,6 +10,7 @@
                 android:text="Heute" android:textColor="#22252B" android:textSize="19sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
             <TextView android:id="@+id/wcount" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:textColor="#16A34A" android:textSize="17sp" android:textStyle="bold"/>
+            <ImageView android:id="@+id/wgear" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:src="@drawable/w_gear" android:contentDescription="Einstellungen"/>
         </LinearLayout>
         <ProgressBar android:id="@+id/wbar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp"
             android:layout_marginTop="9dp" android:layout_marginBottom="4dp" android:max="1" android:progress="0" android:indeterminate="false" android:progressDrawable="@drawable/w_bar"/>
