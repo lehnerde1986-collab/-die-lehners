@@ -251,6 +251,12 @@ public class MainActivity extends Activity {
 
     class Bridge {
         @JavascriptInterface public String version() { return MainActivity.this.version(); }
+        @JavascriptInterface public void widget(String json) {
+            try {
+                getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE).edit().putString("days", json).apply();
+                TodoWidget.refreshAll(getApplicationContext());
+            } catch (Exception ignored) {}
+        }
         @JavascriptInterface public void openUrl(String url) { runOnUiThread(() -> openExternal(url)); }
 
         @JavascriptInterface public void listen(String lang) {

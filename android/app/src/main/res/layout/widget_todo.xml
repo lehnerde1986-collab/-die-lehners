@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wroot" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/w_bg" android:padding="16dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/wdate" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:text="Heute" android:textColor="#22252B" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/wcount" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#16A34A" android:textSize="14sp" android:textStyle="bold"/>
+    </LinearLayout>
+    <ProgressBar android:id="@+id/wbar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="7dp"
+        android:layout_marginTop="8dp" android:layout_marginBottom="6dp" android:max="1" android:progress="0" android:indeterminate="false" android:progressDrawable="@drawable/w_bar"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <ListView android:id="@+id/wlist" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:divider="#EEF0F2" android:dividerHeight="1dp" android:scrollbars="none"/>
+        <TextView android:id="@+id/wempty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
+            android:text="Heute keine Aufgaben" android:textColor="#6B7280" android:textSize="14sp"/>
+    </FrameLayout>
+    <TextView android:id="@+id/wmore" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+        android:textColor="#6B7280" android:textSize="13sp" android:visibility="gone"/>
+</LinearLayout>
