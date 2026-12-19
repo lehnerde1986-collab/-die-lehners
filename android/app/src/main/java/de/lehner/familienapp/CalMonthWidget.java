@@ -136,7 +136,9 @@ nc.setViewVisibility(R.id.ncear, over[i] > 0 ? android.view.View.VISIBLE : andro
                     if (dn) bg = CalData.pastel(bg, 0.55f);
                     sp.setInt(R.id.spb, "setColorFilter", bg);
                     sp.setTextColor(R.id.spt, dn ? Color.parseColor("#7A8089") : Color.parseColor("#22252B"));
-                    sp.setTextViewText(R.id.spt, o.optString("x"));
+                    android.graphics.Bitmap avb = CalData.avatar(d, o);
+                    if (avb != null) { sp.setImageViewBitmap(R.id.spav, avb); sp.setViewVisibility(R.id.spav, android.view.View.VISIBLE); }
+                    sp.setTextViewText(R.id.spt, avb != null ? o.optString("x").replace("🎂 ", "") : o.optString("x"));
                     sp.setInt(R.id.spt, "setMaxLines", n > 1 ? 1 : LINES);
                     sp.setOnClickPendingIntent(R.id.spt, CalData.open(c, "cal:" + ds[j], CalDotWidget.req(CalData.cal(ds[j]))));
                     ln.addView(R.id.ln, sp);

@@ -48,6 +48,29 @@ public class CalData {
         return r;
     }
 
+    static final java.util.Map<String, android.graphics.Bitmap> AV = new java.util.HashMap<>();
+    /** Rundes Mitgliederbild für Geburtstage (oder null). */
+    static android.graphics.Bitmap avatar(JSONObject d, JSONObject o) {
+        try {
+            String id = o.optString("p");
+            if (id.isEmpty() || d == null || d.optJSONObject("ph") == null) return null;
+            String u = d.optJSONObject("ph").optString(id);
+            if (u.isEmpty()) return null;
+            String key = id + u.length() + u.hashCode();
+            if (AV.containsKey(key)) return AV.get(key);
+            byte[] b = android.util.Base64.decode(u.substring(u.indexOf(',') + 1), android.util.Base64.DEFAULT);
+            android.graphics.Bitmap src = android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length);
+            int S = 72;
+            android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(S, S, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas cv = new android.graphics.Canvas(out);
+            android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            pt.setShader(new android.graphics.BitmapShader(android.graphics.Bitmap.createScaledBitmap(src, S, S, true), android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP));
+            cv.drawCircle(S / 2f, S / 2f, S / 2f, pt);
+            AV.put(key, out);
+            return out;
+        } catch (Exception e) { return null; }
+    }
+
     static String iso(Calendar k) { return ISO.format(k.getTime()); }
     static String today() { return ISO.format(new Date()); }
     static Calendar cal(String iso) {

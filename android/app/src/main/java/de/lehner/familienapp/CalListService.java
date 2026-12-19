@@ -26,11 +26,13 @@ public class CalListService extends RemoteViewsService {
     static class F implements RemoteViewsFactory {
         final Context c; final String mode; final int wid;
         final List<Row> rows = new ArrayList<>();
+        JSONObject dd;
         F(Context c, String mode, int wid) { this.c = c; this.mode = mode == null ? "list" : mode; this.wid = wid; }
         public void onCreate() {}
         public void onDataSetChanged() {
             rows.clear();
             JSONObject d = CalData.load(c);
+            dd = d;
             if (d == null) return;
             Calendar k = Calendar.getInstance();
             if ("week".equals(mode)) {
@@ -77,6 +79,8 @@ public class CalListService extends RemoteViewsService {
             v.setInt(R.id.ebar, "setColorFilter", CalData.col(o.optString("c")));
             v.setTextViewText(R.id.etime, CalData.timeText(o));
             v.setTextViewText(R.id.etitle, o.optString("x") + (done ? "  ✓" : ""));
+            android.graphics.Bitmap avb = CalData.avatar(dd, o);
+            if (avb != null) { v.setImageViewBitmap(R.id.eav, avb); v.setViewVisibility(R.id.eav, View.VISIBLE); }
             v.setTextColor(R.id.etitle, Color.parseColor(done ? "#9AA1AA" : "#22252B"));
             CharSequence w = CalData.who(o);
             String end = o.optString("e");

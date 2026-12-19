@@ -57,6 +57,8 @@ public class Cal3Widget extends CalBase {
                 if (ad) s.setSpan(new StyleSpan(android.graphics.Typeface.BOLD), st, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 if (o.optInt("dn") == 1) s.append(" ✓");
                 b.setTextViewText(R.id.bxt, s);
+                android.graphics.Bitmap avb = CalData.avatar(d, o);
+                if (avb != null) { b.setImageViewBitmap(R.id.bxav, avb); b.setViewVisibility(R.id.bxav, android.view.View.VISIBLE); }
                 v.addView(KB[i], b);
             }
             if (l.size() > max) {
