@@ -205,7 +205,7 @@ window.__levaShift=function(t,b){try{const o=document.createElement('div');o.cla
 let __wgLast='';function widgetSync(){try{if(!window.LHApp||!LHApp.widget)return;const days={};
  for(const l of tlists()){if(!l.wd)continue;days[l.occ]=tItems(l).map(t=>{let x=String(t.text||'').trim();let tm=String(t.time||'');const m=x.match(/^(\d{1,2}:\d\d)\s*(?:[–-]\s*\d{1,2}:\d\d)?\s*/);if(m){if(!tm)tm=m[1];x=x.slice(m[0].length)}const order=members().map(m=>m.id);const w=towners(t).slice().sort((a,b)=>order.indexOf(a)-order.indexOf(b)).map(i=>M(i)).filter(m=>m&&m.name).map(m=>({n:String(m.name),c:/^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:'#888888'}));return{i:String(t.id),x,t:/^\d{1,2}:\d\d$/.test(tm)?tm:'',d:tDone(t,l)?1:0,w,r:(!VIRT(t.id)&&!t.ev&&!t.weekly&&!(Array.isArray(t.steps)&&t.steps.length))?1:0}})}
  let sync=null;try{sync={c:(window.DLSA&&DLSA.code())||'',me:meNow()||''}}catch(e){}const j=JSON.stringify({days,tr:wgTr(),sync});if(j===__wgLast)return;__wgLast=j;LHApp.widget(j)}catch(e){}}
-const BUILDV='202612221910';let __updT=0;
+const BUILDV='202612221912';let __updT=0;
 async function updRun(btn){btn.disabled=true;btn.style.display='none';const c=btn.parentNode;const w=document.createElement('div');w.className='updw';w.innerHTML='<div class="updb"><i></i></div><div class="updt"><span>Neue Version wird geladen …</span><b>0 %</b></div>';c.appendChild(w);
  const bar=w.querySelector('i'),pt=w.querySelector('b'),tx=w.querySelector('span');let shown=0;const set=(v,t)=>{v=Math.max(shown,Math.min(100,Math.round(v)));shown=v;bar.style.width=v+'%';pt.textContent=v+' %';if(t)tx.textContent=t};
  const url=location.pathname+'?v='+Date.now();
@@ -834,7 +834,7 @@ function tSame(a,b){let x=tNormC(a),y=tNormC(b);if(x.length>y.length)[x,y]=[y,x]
 function tItems(l){return memo('ti'+l.id+'|'+(l.occ||''),()=>tItems0(l)).slice()}
 function tItems0(l){const all=Object.values(S.todos).filter(t=>t.list===l.id&&!VIRT(t.id)&&tVisible(t,l)&&!(t.weekly&&l.occ&&(t.skip||[]).includes(l.occ))&&!(l.wd&&!t.weekly&&t.due&&l.occ&&t.due>l.occ)).concat(muellTasks(l),evTasks(l)).sort((a,b)=>(a.order||0)-(b.order||0));
  const pri=t=>(t.ev||VIRT(t.id))?0:1;const sorted=all.slice().sort((a,b)=>pri(a)-pri(b));const keep=[],hid=new Set();
- sorted.forEach(t=>{if(hid.has(t.id))return;const d=sorted.filter(u=>u!==t&&!hid.has(u.id)&&!keep.includes(u)&&tSame(t.text,u.text));d.forEach(u=>hid.add(u.id));keep.push(d.length?{...t,dups:d.map(u=>u.id)}:t)});
+ sorted.forEach(t=>{if(hid.has(t.id))return;const d=sorted.filter(u=>u!==t&&!hid.has(u.id)&&!keep.includes(u)&&!(t.src==='leva'&&u.src==='leva')&&tSame(t.text,u.text));d.forEach(u=>hid.add(u.id));keep.push(d.length?{...t,dups:d.map(u=>u.id)}:t)});
  const out=all.filter(t=>!hid.has(t.id)).map(t=>keep.find(k=>k.id===t.id)||t);const tk=t=>{const m=String(t.time||'').match(/^(\d{1,2}):(\d\d)$/)||String(t.text||'').match(/^(\d{1,2}):(\d\d)\b/);if(m)return(+m[1])*60+(+m[2]);return t.slot==='m'?-1:t.slot==='n'?720:t.slot==='e'?1441:null};
  return out.map((t,i)=>({t,i,k:tk(t)})).sort((a,b)=>a.k===null&&b.k===null?a.i-b.i:a.k===null?1:b.k===null?-1:a.k-b.k||a.i-b.i).map(x=>x.t)}
 function tClean(t){const o={...(t||{})};delete o.id;delete o.virt;delete o.meta;delete o.dups;return o}
