@@ -259,6 +259,16 @@ public class MainActivity extends Activity {
 
     class Bridge {
         @JavascriptInterface public String version() { return MainActivity.this.version(); }
+        @JavascriptInterface public void haptic() {
+            try {
+                android.os.Vibrator v = Build.VERSION.SDK_INT >= 31
+                    ? ((android.os.VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()
+                    : (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                if (Build.VERSION.SDK_INT >= 29) v.vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK));
+                else v.vibrate(android.os.VibrationEffect.createOneShot(22, 200));
+            } catch (Exception ignored) { }
+        }
         @JavascriptInterface public String widgetQueue() { return TodoWidget.takeQueue(getApplicationContext()); }
         @JavascriptInterface public void calWidget(String json) {
             try {
