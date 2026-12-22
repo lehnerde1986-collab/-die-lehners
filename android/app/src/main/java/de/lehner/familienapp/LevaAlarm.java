@@ -162,9 +162,9 @@ public class LevaAlarm extends BroadcastReceiver {
         JSONObject fl = d.optJSONObject("fields");
         if (!sv(fl, "doneOn").isEmpty()) return;
         String nt = sv(fl, "time");
-        if (!okTime(nt) || mins(nt) == mins(t)) return;
+        if (!okTime(nt) || mins(nt) <= mins(t)) return; // nur bei Verspätung
         int diff = mins(nt) - mins(t);
-        String title = "⏰ Achtung: " + dur(Math.abs(diff)) + (diff > 0 ? " später" : " früher");
+        String title = "⏰ Achtung: " + dur(diff) + " später";
         String txt = sv(fl, "text").replaceAll("\\s*·\\s*[0-9.,]+\\s*€ kassieren", "");
         String body = txt + "\nNeue Uhrzeit: " + nt + " Uhr (statt " + t + " Uhr)";
         notify(c, title, body, "leva:" + id);
