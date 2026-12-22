@@ -285,6 +285,7 @@ public class MainActivity extends Activity {
                 CalData.setGlobal(getApplicationContext(), tr);
                 TodoWidget.pruneQueue(getApplicationContext(), json);
                 TodoWidget.refreshAll(getApplicationContext());
+                LevaAlarm.kick(getApplicationContext());
             } catch (Exception ignored) {}
         }
         @JavascriptInterface public void openUrl(String url) { runOnUiThread(() -> openExternal(url)); }

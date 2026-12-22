@@ -1,0 +1,196 @@
+package de.lehner.familienapp;
+
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.net.URLEncoder;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Uhrzeit-Änderungen aus dem Pensionsplaner:
+ * Für jede Pensions-Aufgabe von heute/morgen wird zur ursprünglichen Uhrzeit ein genauer Wecker gestellt.
+ * Klingelt er, wird die Aufgabe frisch geladen. Hat sich die Uhrzeit verschoben, kommt sofort eine Benachrichtigung
+ * („Achtung: 5 Minuten später – neue Uhrzeit 11:50“) – auch wenn die App geschlossen ist.
+ * Alle 30 Minuten (und beim Öffnen der App / Neustart) werden die Wecker neu abgeglichen.
+ */
+public class LevaAlarm extends BroadcastReceiver {
+    static final String REF = "de.lehner.familienapp.LEVA_REFRESH";
+    static final String FIRE = "de.lehner.familienapp.LEVA_FIRE";
+    static final String CH = MainActivity.CH;
+    static final String BASE = "https://firestore.googleapis.com/v1/projects/" + FamSync.PROJECT + "/databases/(default)/documents/";
+
+    @Override public void onReceive(Context c, Intent i) {
+        final Context ac = c.getApplicationContext();
+        final String a = i.getAction() == null ? "" : i.getAction();
+        final PendingResult pr = goAsync();
+        new Thread(() -> {
+            try {
+                if (FIRE.equals(a)) fire(ac, i.getStringExtra("id"), i.getStringExtra("t"));
+                else refresh(ac);
+            } catch (Exception ignored) {
+            } finally { pr.finish(); }
+        }).start();
+    }
+
+    /** Aus der App heraus anstoßen (läuft im Hintergrund). */
+    static void kick(Context c) {
+        final Context ac = c.getApplicationContext();
+        new Thread(() -> { try { refresh(ac); } catch (Exception ignored) {} }).start();
+    }
+
+    static String code(Context c) {
+        JSONObject d = TodoWidget.data(c);
+        JSONObject sy = d == null ? null : d.optJSONObject("sync");
+        return sy == null ? "" : sy.optString("c", "").trim().toUpperCase(Locale.ROOT);
+    }
+
+    static String sv(JSONObject f, String k) {
+        JSONObject o = f == null ? null : f.optJSONObject(k);
+        return o == null ? "" : o.optString("stringValue", "");
+    }
+
+    static String col(String code) throws Exception {
+        return BASE + "data/users/" + URLEncoder.encode(code, "UTF-8") + "/lehners/todos";
+    }
+
+    static boolean okTime(String t) { return t != null && t.matches("\\d{1,2}:\\d\\d"); }
+
+    static long at(String due, String t) {
+        try {
+            Date d = new SimpleDateFormat("yyyy-MM-dd H:mm", Locale.GERMANY).parse(due + " " + t);
+            return d == null ? 0 : d.getTime();
+        } catch (Exception e) { return 0; }
+    }
+
+    static synchronized void refresh(Context c) throws Exception {
+        try {
+            String code = code(c);
+            if (code.isEmpty()) return;
+            String tok = FamSync.token(c);
+            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.GERMANY);
+            Calendar k = Calendar.getInstance();
+            String today = f.format(k.getTime());
+            k.add(Calendar.DAY_OF_YEAR, 1);
+            String tomorrow = f.format(k.getTime());
+            long now = System.currentTimeMillis();
+            String page = "";
+            for (int n = 0; n < 10; n++) {
+                String url = col(code) + "?pageSize=300&mask.fieldPaths=time&mask.fieldPaths=origTime&mask.fieldPaths=due&mask.fieldPaths=src&mask.fieldPaths=doneOn"
+                        + (page.isEmpty() ? "" : "&pageToken=" + URLEncoder.encode(page, "UTF-8"));
+                JSONObject r = new JSONObject(FamSync.http("GET", url, null, tok));
+                JSONArray docs = r.optJSONArray("documents");
+                if (docs != null) for (int i = 0; i < docs.length(); i++) {
+                    JSONObject d = docs.optJSONObject(i);
+                    if (d == null) continue;
+                    JSONObject fl = d.optJSONObject("fields");
+                    if (!"leva".equals(sv(fl, "src")) || !sv(fl, "doneOn").isEmpty()) continue;
+                    String due = sv(fl, "due");
+                    if (!today.equals(due) && !tomorrow.equals(due)) continue;
+                    String t = sv(fl, "origTime");
+                    if (!okTime(t)) t = sv(fl, "time");
+                    if (!okTime(t)) continue;
+                    long when = at(due, t);
+                    if (when <= now) continue;
+                    String name = d.optString("name");
+                    String id = name.substring(name.lastIndexOf('/') + 1);
+                    set(c, id, t, when);
+                }
+                page = r.optString("nextPageToken", "");
+                if (page.isEmpty()) break;
+            }
+        } finally {
+            next(c);
+        }
+    }
+
+    static PendingIntent pi(Context c, String id, String t) {
+        Intent i = new Intent(c, LevaAlarm.class).setAction(FIRE).putExtra("id", id).putExtra("t", t);
+        return PendingIntent.getBroadcast(c, ("leva:" + id).hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static void set(Context c, String id, String t, long when) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent p = pi(c, id, t);
+        try {
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
+        } catch (SecurityException e) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
+        }
+    }
+
+    /** Nächster Abgleich in 30 Minuten. */
+    static void next(Context c) {
+        try {
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            Intent i = new Intent(c, LevaAlarm.class).setAction(REF);
+            PendingIntent p = PendingIntent.getBroadcast(c, 4711, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 30 * 60 * 1000L, p);
+        } catch (Exception ignored) {}
+    }
+
+    static int mins(String t) { String[] p = t.split(":"); return Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]); }
+
+    static String dur(int m) {
+        if (m < 60) return m + (m == 1 ? " Minute" : " Minuten");
+        int h = m / 60, r = m % 60;
+        return h + (h == 1 ? " Stunde" : " Stunden") + (r > 0 ? " " + r + " Min." : "");
+    }
+
+    static void fire(Context c, String id, String t) throws Exception {
+        if (id == null || !okTime(t)) return;
+        String code = code(c);
+        if (code.isEmpty()) return;
+        String tok = FamSync.token(c);
+        String url = col(code) + "/" + URLEncoder.encode(id, "UTF-8") + "?mask.fieldPaths=time&mask.fieldPaths=text&mask.fieldPaths=doneOn";
+        JSONObject d = new JSONObject(FamSync.http("GET", url, null, tok));
+        JSONObject fl = d.optJSONObject("fields");
+        if (!sv(fl, "doneOn").isEmpty()) return;
+        String nt = sv(fl, "time");
+        if (!okTime(nt) || mins(nt) == mins(t)) return;
+        int diff = mins(nt) - mins(t);
+        String title = "⏰ Achtung: " + dur(Math.abs(diff)) + (diff > 0 ? " später" : " früher");
+        String txt = sv(fl, "text").replaceAll("\\s*·\\s*[0-9.,]+\\s*€ kassieren", "");
+        String body = txt + "\nNeue Uhrzeit: " + nt + " Uhr (statt " + t + " Uhr)";
+        notify(c, title, body, "leva:" + id);
+    }
+
+    static void notify(Context c, String title, String body, String tag) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH) == null) {
+            NotificationChannel ch = new NotificationChannel(CH, "Erinnerungen", NotificationManager.IMPORTANCE_HIGH);
+            ch.enableVibration(true);
+            nm.createNotificationChannel(ch);
+        }
+        Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(c, tag.hashCode(), open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
+        nb.setSmallIcon(R.drawable.ic_stat).setContentTitle(title).setContentText(body)
+          .setStyle(new Notification.BigTextStyle().bigText(body)).setAutoCancel(true).setContentIntent(pi)
+          .setCategory(Notification.CATEGORY_REMINDER);
+        if (Build.VERSION.SDK_INT < 26) nb.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+        nm.notify(tag.hashCode(), nb.build());
+        MainActivity a = MainActivity.inst;
+        if (a != null) {
+            try {
+                a.js("window.__levaShift&&window.__levaShift(" + JSONObject.quote(title) + "," + JSONObject.quote(body) + ")");
+            } catch (Exception ignored) {}
+        }
+    }
+}
