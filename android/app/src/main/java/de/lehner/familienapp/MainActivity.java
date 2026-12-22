@@ -259,6 +259,27 @@ public class MainActivity extends Activity {
 
     class Bridge {
         @JavascriptInterface public String version() { return MainActivity.this.version(); }
+        @JavascriptInterface public void setIcon(String v) {
+            try {
+                int want = 0;
+                try { want = Integer.parseInt(v == null || v.isEmpty() ? "0" : v); } catch (Exception e) { want = 0; }
+                if (want < 0 || want > 6) want = 0;
+                PackageManager pm = getPackageManager();
+                String pkg = getPackageName();
+                android.content.ComponentName on = new android.content.ComponentName(pkg, pkg + ".Ic" + want);
+                if (pm.getComponentEnabledSetting(on) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return;
+                if (want == 0 && pm.getComponentEnabledSetting(on) == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) {
+                    boolean other = false;
+                    for (int i = 1; i <= 6; i++) if (pm.getComponentEnabledSetting(new android.content.ComponentName(pkg, pkg + ".Ic" + i)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) other = true;
+                    if (!other) return;
+                }
+                pm.setComponentEnabledSetting(on, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+                for (int i = 0; i <= 6; i++) {
+                    if (i == want) continue;
+                    pm.setComponentEnabledSetting(new android.content.ComponentName(pkg, pkg + ".Ic" + i), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+                }
+            } catch (Exception ignored) { }
+        }
         @JavascriptInterface public void haptic() {
             try {
                 android.os.Vibrator v = Build.VERSION.SDK_INT >= 31
