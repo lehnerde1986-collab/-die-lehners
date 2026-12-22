@@ -437,6 +437,7 @@ label{font-weight:600;font-size:13px;color:var(--mut)}
 @container (max-width:84px){.gxr .gcap{font-size:9px!important;padding:1px 3px}.gxr .gcap.bin{font-size:0!important;padding:2px 4px}.gxr .gcap.bin i{width:8px;height:10px}.gxr .gcap.kin{white-space:normal;text-align:center;line-height:1.15;padding:2px 3px}.gdh .kcap{font-size:9px!important}}
 .capr{display:flex;gap:10px;align-items:center;width:100%;border:0;background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:8px;text-align:left;color:var(--ink);font-size:15px}
 .capr .gcap{font-size:11.5px;flex:none}
+.wrap{max-width:none!important}
 </style><style>
 /* kein blauer Tipp-Kasten von Android */
 *{-webkit-tap-highlight-color:transparent}:focus:not(:focus-visible){outline:none}
@@ -1206,7 +1207,7 @@ let __wgLast='';function widgetSync(){try{if(!window.LHApp||!LHApp.widget)return
  for(const l of tlists()){if(!l.wd)continue;days[l.occ]=tItems(l).map(t=>{let x=String(t.text||'').trim();let tm=String(t.time||'');const m=x.match(/^(\d{1,2}:\d\d)\s*(?:[–-]\s*\d{1,2}:\d\d)?\s*/);if(m){if(!tm)tm=m[1];x=x.slice(m[0].length)}const order=members().map(m=>m.id);const w=towners(t).slice().sort((a,b)=>order.indexOf(a)-order.indexOf(b)).map(i=>M(i)).filter(m=>m&&m.name).map(m=>({n:String(m.name),c:/^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:'#888888'}));return{i:String(t.id),x,t:/^\d{1,2}:\d\d$/.test(tm)?tm:'',d:tDone(t,l)?1:0,w,r:(!VIRT(t.id)&&!t.ev&&!t.weekly&&!(Array.isArray(t.steps)&&t.steps.length))?1:0}})}
  let sync=null;try{sync={c:(window.DLSA&&DLSA.code())||'',me:meNow()||''}}catch(e){}const j=JSON.stringify({days,tr:wgTr(),sync});if(j===__wgLast)return;__wgLast=j;LHApp.widget(j)}catch(e){}}
 /* Neue Version erkennen und per Knopfdruck laden */
-const BUILDV='202612221450';let __updT=0;
+const BUILDV='202612221643';let __updT=0;
 async function updRun(btn){btn.disabled=true;btn.style.display='none';const c=btn.parentNode;const w=document.createElement('div');w.className='updw';w.innerHTML='<div class="updb"><i></i></div><div class="updt"><span>Neue Version wird geladen …</span><b>0 %</b></div>';c.appendChild(w);
  const bar=w.querySelector('i'),pt=w.querySelector('b'),tx=w.querySelector('span');let shown=0;const set=(v,t)=>{v=Math.max(shown,Math.min(100,Math.round(v)));shown=v;bar.style.width=v+'%';pt.textContent=v+' %';if(t)tx.textContent=t};
  const url=location.pathname+'?v='+Date.now();
@@ -1871,7 +1872,7 @@ ${chatSettings()}
  <div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn sun" data-act="copysync">Link für 2. Handy kopieren</button><button class="btn ghostb" data-act="entersync">Code eingeben</button></div><div id="syncIn"></div>
  <h3 style="margin-top:28px">KI-Auswertung</h3><p class="note"><b>Kostenlos mit Google Gemini:</b> auf <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → Schlüssel (beginnt mit „AQ.“ oder „AIza“) kopieren und hier eintragen. Hinweis: Im kostenlosen Modus darf Google die Fotos zur Verbesserung seiner Dienste nutzen. Alternativ geht ein kostenpflichtiger Claude-Schlüssel („sk-ant-…“). Der Schlüssel bleibt nur auf diesem Handy – auf dem Handy deiner Frau separat eintragen.</p>
  <div class="tile row"><div class="sp"><b>${DLSA.key()?'Schlüssel hinterlegt ✓':'Kein Schlüssel hinterlegt'}</b><div class="meta">${DLSA.key()?(DLSA.key().startsWith('sk-ant-')?'Claude':'Google Gemini (kostenlos)')+' · endet auf …'+h(DLSA.key().slice(-4)):'Ohne Schlüssel trägst du Werte von Hand ein.'}</div></div>${DLSA.key()?'<button class="btn ghostb" style="flex:none;margin-right:6px" data-act="copykey">Kopieren</button>':''}<button class="btn ghostb" style="flex:none" data-act="setkey">${DLSA.key()?'Ändern':'Eintragen'}</button></div><div id="keyIn"></div>
- <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 22.12.2026 14:50</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
+ <h3 style="margin-top:28px">App-Version</h3><div class="tile row"><div class="sp"><b>Version 22.12.2026 16:43</b><div class="meta">Fehlt eine Neuerung? Dann hier die neueste Version laden.</div></div><button class="btn ghostb" style="flex:none" data-act="fresh">Aktualisieren</button></div>
  <h3 style="margin-top:28px">Datensicherung</h3><p class="note">Hier kannst du alle Daten als Text sichern oder aus der Claude-Version übernehmen: dort unter „Familie“ bzw. hier über das Zahnrad → „Sicherung kopieren“, hier „Sicherung einspielen“.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn ghostb" data-act="export">Sicherung kopieren</button><button class="btn ghostb" data-act="showimp">Sicherung einspielen</button><button class="btn sun" data-act="impfile">Sicherung aus Datei laden</button><input type="file" id="impFile" class="vh" accept=".json,application/json,text/plain"></div><div id="bk"></div>`;
 }
