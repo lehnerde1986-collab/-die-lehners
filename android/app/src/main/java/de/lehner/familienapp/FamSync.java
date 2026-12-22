@@ -1,0 +1,76 @@
+package de.lehner.familienapp;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONObject;
+
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/** Schreibt ein Abhaken aus dem Widget sofort in die Familien-Daten (Firestore), ohne dass die App offen sein muss. */
+public class FamSync {
+    static final String KEY = "AIzaSyD-pc_cVDkRvFKmc-fibCA6bK98a7pmWMY";
+    static final String PROJECT = "dart5-6abbc";
+
+    static String http(String method, String url, String body, String token) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(10000); c.setReadTimeout(15000);
+        if ("PATCH".equals(method)) { c.setRequestMethod("POST"); c.setRequestProperty("X-HTTP-Method-Override", "PATCH"); }
+        else c.setRequestMethod(method);
+        c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+        if (token != null) c.setRequestProperty("Authorization", "Bearer " + token);
+        if (body != null) { c.setDoOutput(true); try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes("UTF-8")); } }
+        int code = c.getResponseCode();
+        InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+        StringBuilder sb = new StringBuilder();
+        if (in != null) { byte[] b = new byte[4096]; int n; while ((n = in.read(b)) > 0) sb.append(new String(b, 0, n, "UTF-8")); in.close(); }
+        if (code >= 400) throw new Exception("HTTP " + code + " " + sb);
+        return sb.toString();
+    }
+
+    static synchronized String token(Context c) throws Exception {
+        SharedPreferences p = c.getSharedPreferences(TodoWidget.PREF, Context.MODE_PRIVATE);
+        String tok = p.getString("fs_tok", null), ref = p.getString("fs_ref", null);
+        long exp = p.getLong("fs_exp", 0);
+        if (tok != null && System.currentTimeMillis() < exp - 60000) return tok;
+        JSONObject r;
+        if (ref != null) {
+            try {
+                r = new JSONObject(http("POST", "https://securetoken.googleapis.com/v1/token?key=" + KEY, "{\"grant_type\":\"refresh_token\",\"refresh_token\":\"" + ref + "\"}", null));
+                tok = r.optString("id_token"); ref = r.optString("refresh_token", ref);
+                p.edit().putString("fs_tok", tok).putString("fs_ref", ref).putLong("fs_exp", System.currentTimeMillis() + r.optLong("expires_in", 3600) * 1000).commit();
+                return tok;
+            } catch (Exception ignored) {}
+        }
+        r = new JSONObject(http("POST", "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + KEY, "{\"returnSecureToken\":true}", null));
+        tok = r.optString("idToken"); ref = r.optString("refreshToken");
+        p.edit().putString("fs_tok", tok).putString("fs_ref", ref).putLong("fs_exp", System.currentTimeMillis() + r.optLong("expiresIn", 3600) * 1000).commit();
+        return tok;
+    }
+
+    /** Aufgabe als erledigt / offen markieren. */
+    static boolean setDone(Context c, String code, String me, String id, boolean done) {
+        try {
+            if (code == null || code.isEmpty() || id == null || id.isEmpty()) return false;
+            String tok = token(c);
+            long now = System.currentTimeMillis();
+            String day = new SimpleDateFormat("yyyy-MM-dd", Locale.GERMANY).format(new Date());
+            JSONObject f = new JSONObject();
+            f.put("doneOn", new JSONObject().put("stringValue", done ? day : ""));
+            f.put("doneBy", new JSONObject().put("stringValue", done ? (me == null ? "" : me) : ""));
+            f.put("doneTs", new JSONObject().put("integerValue", String.valueOf(done ? now : 0)));
+            f.put("t", new JSONObject().put("integerValue", String.valueOf(now)));
+            String path = "data/users/" + java.net.URLEncoder.encode(code.trim().toUpperCase(Locale.ROOT), "UTF-8") + "/lehners/todos/" + java.net.URLEncoder.encode(id, "UTF-8");
+            String url = "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents/" + path
+                    + "?updateMask.fieldPaths=doneOn&updateMask.fieldPaths=doneBy&updateMask.fieldPaths=doneTs&updateMask.fieldPaths=t&currentDocument.exists=true";
+            http("PATCH", url, new JSONObject().put("fields", f).toString(), tok);
+            return true;
+        } catch (Exception e) { return false; }
+    }
+}

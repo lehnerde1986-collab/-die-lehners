@@ -115,6 +115,17 @@ public class TodoWidget extends AppWidgetProvider {
             toggle(c, tid, cur);
             refreshAll(c);
             MainActivity.flushWidget();
+            // sofort direkt in die Familien-Daten schreiben (echte Aufgaben, z. B. aus der Pension)
+            boolean real = false;
+            if (it != null) for (int k = 0; k < it.length(); k++) { JSONObject o = it.optJSONObject(k); if (o != null && o.optString("i").equals(tid)) real = o.optInt("r") == 1; }
+            JSONObject dat = data(c);
+            JSONObject sy = dat == null ? null : dat.optJSONObject("sync");
+            if (real && sy != null) {
+                final PendingResult pr = goAsync();
+                final String code = sy.optString("c"), me = sy.optString("me");
+                final boolean want = cur != 1;
+                new Thread(() -> { try { FamSync.setDone(c.getApplicationContext(), code, me, tid, want); } finally { pr.finish(); } }).start();
+            }
             return;
         }
         if (TICK.equals(a) || Intent.ACTION_TIME_CHANGED.equals(a)
