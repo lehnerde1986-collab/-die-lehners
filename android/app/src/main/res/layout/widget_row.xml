@@ -11,6 +11,7 @@
         android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="1dp" android:paddingBottom="1dp" android:paddingStart="0dp">
         <ImageView android:id="@+id/rbox" android:layout_width="24dp" android:layout_height="24dp" android:padding="3.5dp" android:src="@drawable/w_box" android:layout_marginEnd="4dp"/>
         <TextView android:id="@+id/rtime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="5dp" android:textColor="#5B6472" android:textSize="11.5sp" android:textStyle="bold" android:visibility="gone"/>
+        <ImageView android:id="@+id/rtag" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginEnd="5dp" android:visibility="gone"/>
         <TextView android:id="@+id/rarr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="5dp" android:textSize="13sp" android:textStyle="bold" android:letterSpacing="0.06" android:includeFontPadding="false" android:visibility="gone"/>
         <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
             <TextView android:id="@+id/rtext" android:layout_width="wrap_content" android:layout_height="wrap_content"
