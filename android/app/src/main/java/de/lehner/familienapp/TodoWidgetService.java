@@ -154,6 +154,8 @@ public class TodoWidgetService extends RemoteViewsService {
                         r.setOnClickFillInIntent(to[q], new Intent().putExtra("op", "to").putExtra("id", id).putExtra("to", mid));
                     } else r.setViewVisibility(to[q], View.GONE);
                 }
+                if (done) { r.setViewVisibility(R.id.rup, View.GONE); r.setViewVisibility(R.id.rdown, View.GONE); r.setViewVisibility(R.id.rto1, View.GONE); r.setViewVisibility(R.id.rto2, View.GONE); }
+                else { r.setViewVisibility(R.id.rup, View.VISIBLE); r.setViewVisibility(R.id.rdown, View.VISIBLE); }
                 r.setOnClickFillInIntent(R.id.rup, new Intent().putExtra("op", "up").putExtra("id", id));
                 r.setOnClickFillInIntent(R.id.rdown, new Intent().putExtra("op", "down").putExtra("id", id));
             }

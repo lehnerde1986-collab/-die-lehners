@@ -31,6 +31,7 @@ public class LevaAlarm extends BroadcastReceiver {
     static final String FIRE = "de.lehner.familienapp.LEVA_FIRE";
     static final String REMIND = "de.lehner.familienapp.LEVA_REMIND";
     static final String RPREF = "lhremind";
+    static final String AUTO = "de.lehner.familienapp.LEVA_AUTO";
     static final String CH = MainActivity.CH;
     static final String BASE = "https://firestore.googleapis.com/v1/projects/" + FamSync.PROJECT + "/databases/(default)/documents/";
 
@@ -41,6 +42,7 @@ public class LevaAlarm extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 if (FIRE.equals(a)) fire(ac, i.getStringExtra("id"), i.getStringExtra("t"));
+                else if (AUTO.equals(a)) autoDone(ac, i.getStringExtra("id"), i.getStringExtra("t"));
                 else if (REMIND.equals(a)) remind(ac, i.getStringExtra("id"), i.getStringExtra("t"), i.getIntExtra("st", 30));
                 else refresh(ac);
             } catch (Exception ignored) {
@@ -98,7 +100,7 @@ public class LevaAlarm extends BroadcastReceiver {
             java.util.Set<String> newKeys = new java.util.HashSet<>();
             String page = "";
             for (int n = 0; n < 10; n++) {
-                String url = col(code) + "?pageSize=300&mask.fieldPaths=time&mask.fieldPaths=origTime&mask.fieldPaths=due&mask.fieldPaths=src&mask.fieldPaths=doneOn&mask.fieldPaths=whos&mask.fieldPaths=who"
+                String url = col(code) + "?pageSize=300&mask.fieldPaths=time&mask.fieldPaths=origTime&mask.fieldPaths=due&mask.fieldPaths=src&mask.fieldPaths=doneOn&mask.fieldPaths=whos&mask.fieldPaths=who&mask.fieldPaths=text"
                         + (page.isEmpty() ? "" : "&pageToken=" + URLEncoder.encode(page, "UTF-8"));
                 JSONObject r = new JSONObject(FamSync.http("GET", url, null, tok));
                 JSONArray docs = r.optJSONArray("documents");
@@ -112,6 +114,11 @@ public class LevaAlarm extends BroadcastReceiver {
                     String name = d.optString("name");
                     String id = name.substring(name.lastIndexOf('/') + 1);
                     String tc = sv(fl, "time");
+                    if (today.equals(due) && okTime(tc) && keyRun(sv(fl, "text"))) {
+                        long fire = at(due, tc) + 5 * 60 * 1000L;
+                        if (fire <= now) FamSync.setDone(c, code, "__auto_key", id, true);
+                        else setAuto(c, id, tc, fire);
+                    }
                     if (remOn && !me.isEmpty() && okTime(tc) && owns(fl, me)) {
                         long w2 = at(due, tc);
                         for (int stg : new int[]{30, 5}) {
@@ -168,6 +175,50 @@ public class LevaAlarm extends BroadcastReceiver {
             PendingIntent p = PendingIntent.getBroadcast(c, 4711, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 15 * 60 * 1000L, p);
         } catch (Exception ignored) {}
+    }
+
+    /** Bringen/Holen mit Schlüssel? */
+    static boolean keyRun(String x) {
+        if (x == null) return false;
+        if (!(x.contains("🔑") || x.toLowerCase(Locale.GERMANY).contains("schlüssel"))) return false;
+        String y = x.trim().replaceFirst("^🔑\\s*", "").replaceFirst("^\\d{1,2}:\\d\\d\\s*(?:[–-]\\s*\\d{1,2}:\\d\\d)?\\s*", "").replaceFirst("^🔑\\s*", "");
+        return y.matches("(?is)^(Bringen|Abholen|Holen)\\s*:.*");
+    }
+
+    static void setAuto(Context c, String id, String t, long when) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent i = new Intent(c, LevaAlarm.class).setAction(AUTO).setData(android.net.Uri.parse("lhauto:" + id)).putExtra("id", id).putExtra("t", t);
+        PendingIntent p = PendingIntent.getBroadcast(c, ("auto:" + id).hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        try {
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
+        } catch (SecurityException e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p); }
+    }
+
+    /** 5 Minuten nach der Uhrzeit: Schlüssel-Termin selbst abhaken (wenn noch offen und Uhrzeit gleich). */
+    static void autoDone(Context c, String id, String t) throws Exception {
+        if (id == null || !okTime(t)) return;
+        String code = code(c);
+        if (code.isEmpty()) return;
+        String tok = FamSync.token(c);
+        String url = col(code) + "/" + URLEncoder.encode(id, "UTF-8") + "?mask.fieldPaths=time&mask.fieldPaths=text&mask.fieldPaths=doneOn";
+        JSONObject d = new JSONObject(FamSync.http("GET", url, null, tok));
+        JSONObject fl = d.optJSONObject("fields");
+        if (!sv(fl, "doneOn").isEmpty()) return;
+        if (!t.equals(sv(fl, "time"))) { refresh(c); return; }
+        if (!keyRun(sv(fl, "text"))) return;
+        FamSync.setDone(c, code, "__auto_key", id, true);
+        try {
+            JSONObject wd = TodoWidget.data(c);
+            JSONObject days = wd == null ? null : wd.optJSONObject("days");
+            if (days != null) {
+                java.util.Iterator<String> ks = days.keys();
+                while (ks.hasNext()) { JSONArray arr = days.optJSONArray(ks.next()); if (arr != null) for (int q = 0; q < arr.length(); q++) { JSONObject o = arr.optJSONObject(q); if (o != null && id.equals(o.optString("i"))) o.put("d", 1); } }
+                TodoWidget.saveData(c, wd);
+            }
+        } catch (Exception ignored) {}
+        TodoWidget.refreshAll(c);
     }
 
     static boolean owns(JSONObject fl, String me) {
