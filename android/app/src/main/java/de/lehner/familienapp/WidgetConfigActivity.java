@@ -103,37 +103,78 @@ public class WidgetConfigActivity extends Activity {
                 public void onStopTrackingTouch(SeekBar s) {}
             });
             android.widget.CheckBox bold = new android.widget.CheckBox(this);
-            bold.setText("Aufgaben fett schreiben");
+            bold.setText("To-Dos fett schreiben");
             bold.setTextSize(16); bold.setTextColor(Color.parseColor("#22252B"));
             bold.setChecked(TodoWidget.textBold(this, id));
             bold.setPadding(Math.round(6 * dp), Math.round(10 * dp), 0, Math.round(10 * dp));
             bold.setOnCheckedChangeListener((cb, on) -> { getSharedPreferences(CalData.PREF, MODE_PRIVATE).edit().putBoolean("tb_" + id, on).commit(); TodoWidget.refreshAll(getApplicationContext()); });
             root.addView(bold);
             org.json.JSONArray mem = TodoWidget.members(this);
-            if (mem != null && mem.length() > 1) {
+            {
                 TextView t3 = new TextView(this);
-                t3.setText("Zuerst anzeigen");
+                t3.setText("Reihenfolge im Widget");
                 t3.setTextSize(21); t3.setTypeface(Typeface.DEFAULT_BOLD); t3.setTextColor(Color.parseColor("#22252B"));
-                t3.setPadding(0, Math.round(18 * dp), 0, Math.round(4 * dp));
+                t3.setPadding(0, Math.round(18 * dp), 0, Math.round(2 * dp));
                 root.addView(t3);
-                android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
-                String curF = getSharedPreferences(CalData.PREF, MODE_PRIVATE).getString("first", "");
-                java.util.List<String> ids = new java.util.ArrayList<>(); java.util.List<String> labels = new java.util.ArrayList<>();
-                ids.add(""); labels.add("Automatisch: wer auf diesem Handy angemeldet ist");
-                for (int k = 0; k < mem.length(); k++) { org.json.JSONObject m = mem.optJSONObject(k); if (m == null) continue; ids.add(m.optString("id")); labels.add("Aufgaben von " + m.optString("n") + " zuerst"); }
-                for (int k = 0; k < ids.size(); k++) {
-                    android.widget.RadioButton rb = new android.widget.RadioButton(this);
-                    rb.setText(labels.get(k)); rb.setTextSize(16); rb.setTextColor(Color.parseColor("#22252B"));
-                    rb.setId(1000 + k);
-                    rb.setPadding(Math.round(6 * dp), Math.round(8 * dp), 0, Math.round(8 * dp));
-                    rg.addView(rb);
-                    if (ids.get(k).equals(curF == null ? "" : curF)) rb.setChecked(true);
-                }
-                rg.setOnCheckedChangeListener((g, cid) -> {
-                    int k = cid - 1000;
-                    if (k >= 0 && k < ids.size()) { getSharedPreferences(CalData.PREF, MODE_PRIVATE).edit().putString("first", ids.get(k)).commit(); TodoWidget.refreshAll(getApplicationContext()); }
-                });
-                root.addView(rg);
+                TextView t4 = new TextView(this);
+                t4.setText("Mit den Pfeilen nach oben oder unten schieben. Was oben steht, kommt im Widget zuerst.");
+                t4.setTextSize(14); t4.setTextColor(Color.parseColor("#5B6472"));
+                t4.setPadding(0, 0, 0, Math.round(8 * dp));
+                root.addView(t4);
+                final java.util.Map<String, String> names = new java.util.HashMap<>();
+                final java.util.Map<String, Integer> cols = new java.util.HashMap<>();
+                if (mem != null) for (int k = 0; k < mem.length(); k++) { org.json.JSONObject m = mem.optJSONObject(k); if (m == null) continue; names.put(m.optString("id"), "To-Dos von " + m.optString("n")); cols.put(m.optString("id"), CalData.col(m.optString("c"))); }
+                names.put("_both", "Gemeinsame To-Dos"); cols.put("_both", Color.parseColor("#8A93A0"));
+                names.put("_ev", "Termine & Geburtstage"); cols.put("_ev", Color.parseColor("#22252B"));
+                final LinearLayout box = new LinearLayout(this);
+                box.setOrientation(LinearLayout.VERTICAL);
+                root.addView(box);
+                final Runnable[] draw = new Runnable[1];
+                draw[0] = () -> {
+                    box.removeAllViews();
+                    final java.util.List<String> ord = TodoWidget.groupOrder(getApplicationContext());
+                    for (int k = 0; k < ord.size(); k++) {
+                        final int pos = k;
+                        LinearLayout row = new LinearLayout(this);
+                        row.setOrientation(LinearLayout.HORIZONTAL);
+                        row.setGravity(Gravity.CENTER_VERTICAL);
+                        row.setPadding(Math.round(12 * dp), Math.round(4 * dp), Math.round(6 * dp), Math.round(4 * dp));
+                        GradientDrawable rb = new GradientDrawable(); rb.setColor(Color.parseColor("#F1F3F6")); rb.setCornerRadius(12 * dp);
+                        row.setBackground(rb);
+                        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                        rlp.bottomMargin = Math.round(6 * dp);
+                        TextView dot = new TextView(this);
+                        GradientDrawable dd = new GradientDrawable(); dd.setShape(GradientDrawable.OVAL); dd.setColor(cols.containsKey(ord.get(k)) ? cols.get(ord.get(k)) : Color.GRAY);
+                        dot.setBackground(dd);
+                        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(Math.round(12 * dp), Math.round(12 * dp)); dlp.rightMargin = Math.round(10 * dp);
+                        row.addView(dot, dlp);
+                        TextView nmv = new TextView(this);
+                        nmv.setText((k + 1) + ".  " + (names.containsKey(ord.get(k)) ? names.get(ord.get(k)) : ord.get(k)));
+                        nmv.setTextSize(16); nmv.setTextColor(Color.parseColor("#22252B"));
+                        row.addView(nmv, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+                        for (int q = 0; q < 2; q++) {
+                            final int dir = q == 0 ? -1 : 1;
+                            TextView ab = new TextView(this);
+                            ab.setText(q == 0 ? "▲" : "▼");
+                            ab.setTextSize(18); ab.setGravity(Gravity.CENTER);
+                            boolean en = (pos + dir) >= 0 && (pos + dir) < ord.size();
+                            ab.setTextColor(Color.parseColor(en ? "#22252B" : "#C3C7CD"));
+                            GradientDrawable abg = new GradientDrawable(); abg.setColor(Color.WHITE); abg.setCornerRadius(10 * dp);
+                            ab.setBackground(abg);
+                            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Math.round(44 * dp), Math.round(40 * dp)); blp.leftMargin = Math.round(6 * dp);
+                            if (en) ab.setOnClickListener(v -> {
+                                java.util.List<String> n2 = new java.util.ArrayList<>(ord);
+                                String x = n2.get(pos); n2.set(pos, n2.get(pos + dir)); n2.set(pos + dir, x);
+                                getSharedPreferences(CalData.PREF, MODE_PRIVATE).edit().putString("gord", android.text.TextUtils.join(",", n2)).commit();
+                                TodoWidget.refreshAll(getApplicationContext());
+                                draw[0].run();
+                            });
+                            row.addView(ab, blp);
+                        }
+                        box.addView(row, rlp);
+                    }
+                };
+                draw[0].run();
             }
         }
         Button ok = new Button(this);

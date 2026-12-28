@@ -143,6 +143,23 @@ public class TodoWidgetService extends RemoteViewsService {
                 r.setOnClickFillInIntent(R.id.rup, new Intent().putExtra("op", "up").putExtra("id", id));
                 r.setOnClickFillInIntent(R.id.rdown, new Intent().putExtra("op", "down").putExtra("id", id));
             }
+            if (o.optBoolean("_ev")) {
+                float dn = c.getResources().getDisplayMetrics().density;
+                r.setImageViewResource(R.id.rbox, R.drawable.w_dot);
+                int ec; try { ec = Color.parseColor(o.optString("c")); } catch (Exception e) { ec = Color.GRAY; }
+                r.setInt(R.id.rbox, "setColorFilter", alpha(ec, done ? 45 : ta));
+                r.setViewPadding(R.id.rbox, Math.round(9 * dn), Math.round(9 * dn), Math.round(9 * dn), Math.round(9 * dn));
+                r.setViewVisibility(R.id.rgrip, View.INVISIBLE);
+                r.setViewVisibility(R.id.rstrike, View.GONE);
+                r.setTextColor(R.id.rtext, alpha(Color.parseColor(done ? "#7D858F" : "#22252B"), ta));
+                Intent ci = new Intent().putExtra("op", "cal").putExtra("id", id);
+                r.setOnClickFillInIntent(R.id.rbox, ci);
+                r.setOnClickFillInIntent(R.id.rmain, ci);
+                return r;
+            }
+            r.setInt(R.id.rbox, "setColorFilter", 0);
+            r.setViewPadding(R.id.rbox, Math.round(4 * c.getResources().getDisplayMetrics().density), Math.round(4 * c.getResources().getDisplayMetrics().density), Math.round(4 * c.getResources().getDisplayMetrics().density), Math.round(4 * c.getResources().getDisplayMetrics().density));
+            r.setViewVisibility(R.id.rgrip, View.VISIBLE);
             r.setOnClickFillInIntent(R.id.rbox, new Intent().putExtra("op", "tick").putExtra("id", id).putExtra("d", done ? 1 : 0));
             r.setOnClickFillInIntent(R.id.rmain, new Intent().putExtra("op", "exp").putExtra("id", id));
             r.setOnClickFillInIntent(R.id.rgrip, new Intent().putExtra("op", "grip").putExtra("id", id));

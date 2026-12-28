@@ -41,9 +41,13 @@ public class WidgetTap extends Activity {
             startActivity(new Intent(this, MainActivity.class).putExtra("open", "todo:today").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             finish(); overridePendingTransition(0, 0); return;
         }
+        if ("cal".equals(op)) {
+            startActivity(new Intent(this, MainActivity.class).putExtra("open", "cal:" + TodoWidget.selDay(getApplicationContext())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            finish(); overridePendingTransition(0, 0); return;
+        }
         if ("day".equals(op)) {
             String day = i.getStringExtra("date");
-            Context ac = getApplicationContext();
+            android.content.Context ac = getApplicationContext();
             if (day != null && day.equals(TodoWidget.selRaw(ac))) {
                 startActivity(new Intent(this, MainActivity.class).putExtra("open", "cal:" + day).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } else if (day != null) {

@@ -81,7 +81,7 @@ public class TodoWidget extends AppWidgetProvider {
     static java.util.List<JSONObject> grouped(Context c) {
         java.util.List<JSONObject> out = new java.util.ArrayList<>();
         JSONArray it = items(c);
-        if (it == null) return out;
+        if (it == null) it = new JSONArray();
         JSONArray mem = members(c);
         java.util.List<String> par = new java.util.ArrayList<>();
         java.util.Map<String, String> nm = new java.util.HashMap<>();
@@ -108,13 +108,36 @@ public class TodoWidget extends AppWidgetProvider {
         for (String pid : par) all.put(pid, g.get(pid));
         for (java.util.Map.Entry<String, java.util.List<JSONObject>> e : other.entrySet()) if (!"_none".equals(e.getKey())) all.put(e.getKey(), e.getValue());
         all.put("_both", g.get("_both"));
+        // Termine & Geburtstage des Tages (nur zur Info, nichts zum Abhaken)
+        java.util.List<JSONObject> evs = new java.util.ArrayList<>();
+        try {
+            for (JSONObject e : CalData.list(CalData.load(c), selDay(c))) {
+                if (e.optInt("td") == 1) continue;
+                JSONObject o = new JSONObject();
+                o.put("i", "ev:" + e.optString("i") + ":" + evs.size());
+                o.put("x", e.optString("x"));
+                o.put("t", e.optInt("ad") == 1 ? "" : e.optString("t"));
+                o.put("_ev", true);
+                o.put("c", e.optString("c"));
+                o.put("d", e.optInt("dn"));
+                evs.add(o);
+            }
+        } catch (Exception ignored) {}
+        all.put("_ev", evs);
         if (other.containsKey("_none")) all.put("_none", other.get("_none"));
+        // eingestellte Reihenfolge
+        java.util.List<String> ord = groupOrder(c);
+        java.util.LinkedHashMap<String, java.util.List<JSONObject>> sorted = new java.util.LinkedHashMap<>();
+        for (String key : ord) if (all.containsKey(key)) sorted.put(key, all.get(key));
+        for (java.util.Map.Entry<String, java.util.List<JSONObject>> e : all.entrySet()) if (!sorted.containsKey(e.getKey())) sorted.put(e.getKey(), e.getValue());
+        all = sorted;
         for (java.util.Map.Entry<String, java.util.List<JSONObject>> e : all.entrySet()) {
             java.util.List<JSONObject> L = e.getValue();
             if (L == null || L.isEmpty()) continue;
             String key = e.getKey();
             String label; int cc;
-            if ("_both".equals(key)) { label = par.size() == 2 ? "BEIDE" : "GEMEINSAM"; cc = android.graphics.Color.parseColor("#8A93A0"); }
+            if ("_ev".equals(key)) { label = "TERMINE"; cc = android.graphics.Color.parseColor("#22252B"); }
+            else if ("_both".equals(key)) { label = par.size() == 2 ? "BEIDE" : "GEMEINSAM"; cc = android.graphics.Color.parseColor("#8A93A0"); }
             else if ("_none".equals(key)) { label = "OHNE ZUSTÄNDIGKEIT"; cc = android.graphics.Color.parseColor("#B3B9C2"); }
             else if (key.startsWith("n:")) { label = key.substring(2).toUpperCase(Locale.GERMANY); cc = android.graphics.Color.GRAY; }
             else { label = String.valueOf(nm.get(key)).toUpperCase(Locale.GERMANY); cc = col.containsKey(key) ? col.get(key) : android.graphics.Color.GRAY; }
@@ -124,7 +147,7 @@ public class TodoWidget extends AppWidgetProvider {
                 try {
                     o.put("_g", key);
                     o.put("_gh", k == 0);
-                    if (k == 0) { o.put("_gl", label + (open > 0 ? " · " + open + " OFFEN" : " · ERLEDIGT")); o.put("_gc", cc); }
+                    if (k == 0) { o.put("_gl", "_ev".equals(key) ? label + " · " + L.size() : label + (open > 0 ? " · " + open + " OFFEN" : " · ERLEDIGT")); o.put("_gc", cc); }
                 } catch (Exception ignored) {}
                 out.add(o);
             }
@@ -138,6 +161,20 @@ public class TodoWidget extends AppWidgetProvider {
         if (f != null && !f.isEmpty()) return f;
         JSONObject d = data(c); JSONObject sy = d == null ? null : d.optJSONObject("sync");
         return sy == null ? "" : sy.optString("me");
+    }
+
+    /** Reihenfolge der Gruppen: eingestellt, sonst angemeldete Person, andere Eltern, Beide, Termine. */
+    static java.util.List<String> groupOrder(Context c) {
+        java.util.List<String> def = new java.util.ArrayList<>();
+        JSONArray mem = members(c);
+        if (mem != null) for (int k = 0; k < mem.length(); k++) { JSONObject m = mem.optJSONObject(k); if (m != null) def.add(m.optString("id")); }
+        String f = firstId(c); if (def.remove(f)) def.add(0, f);
+        def.add("_both"); def.add("_ev");
+        java.util.List<String> out = new java.util.ArrayList<>();
+        String g = c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE).getString("gord", "");
+        if (g != null && !g.isEmpty()) for (String k : g.split(",")) if (def.contains(k) && !out.contains(k)) out.add(k);
+        for (String k : def) if (!out.contains(k)) out.add(k);
+        return out;
     }
 
     static String expanded(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("exp", ""); }
@@ -170,6 +207,7 @@ public class TodoWidget extends AppWidgetProvider {
     static void handle(Context c, String op, String tid, int dcur, String to) {
         if (tid == null) return;
         if ("exp".equals(op)) { setExpanded(c, tid.equals(expanded(c)) ? "" : tid); refreshAll(c); return; }
+        if (tid.startsWith("ev:")) return;
         if ("tick".equals(op)) {
             int cur = dcur;
             JSONArray it = items(c);
