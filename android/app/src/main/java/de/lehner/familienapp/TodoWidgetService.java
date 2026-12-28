@@ -105,9 +105,9 @@ public class TodoWidgetService extends RemoteViewsService {
                 int[] th = {R.id.rth1, R.id.rth2, R.id.rth3};
                 int n = 0;
                 float dens = c.getResources().getDisplayMetrics().density;
-                int px = Math.min(150, Math.round(62 * dens));
+                int px = Math.min(150, Math.round(56 * dens));
                 for (int q = 0; ph != null && q < ph.length() && n < 3; q++) {
-                    Bitmap b = WidgetPhotos.thumb(c, ph.optString(q), px, 12 * dens * px / (62f * dens));
+                    Bitmap b = WidgetPhotos.thumb(c, ph.optString(q), px, 12 * dens * px / (56f * dens));
                     if (b == null) continue;
                     r.setImageViewBitmap(th[n], b);
                     r.setViewVisibility(th[n], View.VISIBLE);
@@ -148,7 +148,7 @@ public class TodoWidgetService extends RemoteViewsService {
                 r.setImageViewResource(R.id.rbox, R.drawable.w_dot);
                 int ec; try { ec = Color.parseColor(o.optString("c")); } catch (Exception e) { ec = Color.GRAY; }
                 r.setInt(R.id.rbox, "setColorFilter", alpha(ec, done ? 45 : ta));
-                r.setViewPadding(R.id.rbox, Math.round(9 * dn), Math.round(9 * dn), Math.round(9 * dn), Math.round(9 * dn));
+                r.setViewPadding(R.id.rbox, Math.round(7.5f * dn), Math.round(7.5f * dn), Math.round(7.5f * dn), Math.round(7.5f * dn));
                 r.setViewVisibility(R.id.rgrip, View.INVISIBLE);
                 r.setViewVisibility(R.id.rstrike, View.GONE);
                 r.setTextColor(R.id.rtext, alpha(Color.parseColor(done ? "#7D858F" : "#22252B"), ta));
@@ -158,7 +158,7 @@ public class TodoWidgetService extends RemoteViewsService {
                 return r;
             }
             r.setInt(R.id.rbox, "setColorFilter", 0);
-            r.setViewPadding(R.id.rbox, Math.round(4 * c.getResources().getDisplayMetrics().density), Math.round(4 * c.getResources().getDisplayMetrics().density), Math.round(4 * c.getResources().getDisplayMetrics().density), Math.round(4 * c.getResources().getDisplayMetrics().density));
+            r.setViewPadding(R.id.rbox, Math.round(3.5f * c.getResources().getDisplayMetrics().density), Math.round(3.5f * c.getResources().getDisplayMetrics().density), Math.round(3.5f * c.getResources().getDisplayMetrics().density), Math.round(3.5f * c.getResources().getDisplayMetrics().density));
             r.setViewVisibility(R.id.rgrip, View.VISIBLE);
             r.setOnClickFillInIntent(R.id.rbox, new Intent().putExtra("op", "tick").putExtra("id", id).putExtra("d", done ? 1 : 0));
             r.setOnClickFillInIntent(R.id.rmain, new Intent().putExtra("op", "exp").putExtra("id", id));
