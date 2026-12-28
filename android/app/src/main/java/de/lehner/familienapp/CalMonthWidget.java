@@ -38,6 +38,14 @@ public class CalMonthWidget extends CalBase {
     @Override
     public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle o) { draw(c, m, id); }
 
+    /** Tag antippen: nur auswählen (To-Do-Widget zeigt diesen Tag); nochmal tippen = App öffnen. */
+    static android.app.PendingIntent dayTap(Context c, String day, int req) {
+        android.content.Intent i = new android.content.Intent(c, WidgetTap.class).putExtra("op", "day").putExtra("date", day)
+            .setData(android.net.Uri.parse("lhday:" + day))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION | android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+        return android.app.PendingIntent.getActivity(c, 20000 + req, i, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+    }
+
     static class Seg { JSONObject o; int a, b; String date; }
 
     @Override
@@ -51,6 +59,7 @@ public class CalMonthWidget extends CalBase {
         month.add(Calendar.MONTH, off);
         Calendar now = Calendar.getInstance();
         String td = CalData.today();
+        String selD = TodoWidget.selRaw(c);
         v.setTextViewText(R.id.mname, CalData.monthShort(month));
         v.setTextViewText(R.id.mtoday, String.valueOf(now.get(Calendar.DAY_OF_MONTH)));
         v.setOnClickPendingIntent(R.id.mprev, CalData.action(c, CalMonthWidget.class, NAV, id, -1, 300 + (id % 1000) * 3));
@@ -108,8 +117,9 @@ public class CalMonthWidget extends CalBase {
 nc.setViewVisibility(R.id.ncear, over[i] > 0 ? android.view.View.VISIBLE : android.view.View.GONE);
                 nc.setTextViewText(R.id.ncm, over[i] > 0 ? String.valueOf(Math.min(over[i], 9)) : "");
                 nc.setTextColor(R.id.nct, t ? Color.WHITE : other ? Color.parseColor("#C3C7CD") : i == 6 ? Color.parseColor("#D4382C") : Color.parseColor("#22252B"));
-                if (t) nc.setInt(R.id.nct, "setBackgroundResource", R.drawable.w_todaynum);
-                nc.setOnClickPendingIntent(R.id.nc, CalData.open(c, "cal:" + ds[i], CalDotWidget.req(ck)));
+                if (t) nc.setInt(R.id.nct, "setBackgroundResource", t && ds[i].equals(selD) ? R.drawable.w_todaysel : R.drawable.w_todaynum);
+                else if (ds[i].equals(selD)) nc.setInt(R.id.nct, "setBackgroundResource", R.drawable.w_selnum);
+                nc.setOnClickPendingIntent(R.id.nc, dayTap(c, ds[i], CalDotWidget.req(ck)));
                 week.addView(R.id.nrow, nc);
             }
             // Spuren
@@ -140,7 +150,7 @@ nc.setViewVisibility(R.id.ncear, over[i] > 0 ? android.view.View.VISIBLE : andro
                     if (avb != null) { sp.setImageViewBitmap(R.id.spav, avb); sp.setViewVisibility(R.id.spav, android.view.View.VISIBLE); }
                     sp.setTextViewText(R.id.spt, avb != null ? o.optString("x").replace("🎂 ", "") : o.optString("x"));
                     sp.setInt(R.id.spt, "setMaxLines", n > 1 ? 1 : LINES);
-                    sp.setOnClickPendingIntent(R.id.spt, CalData.open(c, "cal:" + ds[j], CalDotWidget.req(CalData.cal(ds[j]))));
+                    sp.setOnClickPendingIntent(R.id.spt, dayTap(c, ds[j], CalDotWidget.req(CalData.cal(ds[j]))));
                     ln.addView(R.id.ln, sp);
                     j = g.b + 1;
                 }

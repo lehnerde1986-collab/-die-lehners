@@ -28,6 +28,25 @@ public class TodoWidget extends AppWidgetProvider {
 
     static String today() { return new SimpleDateFormat("yyyy-MM-dd", Locale.GERMANY).format(new Date()); }
 
+    /** Im Monats-Widget gewählter Tag (gilt 10 Minuten, danach wieder heute). */
+    static final long SEL_MS = 10 * 60 * 1000L;
+    static String selRaw(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        String s = p.getString("sel", "");
+        if (s == null || s.isEmpty() || System.currentTimeMillis() - p.getLong("selTs", 0) > SEL_MS) return "";
+        return s;
+    }
+    static String selDay(Context c) { String s = selRaw(c); return s.isEmpty() ? today() : s; }
+    static void setSel(Context c, String day) {
+        c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("sel", day).putLong("selTs", System.currentTimeMillis()).putString("exp", "").commit();
+        try {
+            Intent i = new Intent(c, TodoWidget.class).setAction(TICK);
+            PendingIntent pi = PendingIntent.getBroadcast(c, 8, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            if (am != null) am.setAndAllowWhileIdle(AlarmManager.RTC, System.currentTimeMillis() + SEL_MS + 3000, pi);
+        } catch (Exception ignored) {}
+    }
+
     static JSONObject data(Context c) {
         try {
             String s = c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("days", null);
@@ -40,7 +59,7 @@ public class TodoWidget extends AppWidgetProvider {
         try {
             JSONObject d = data(c);
             if (d == null || d.optJSONObject("days") == null) return null;
-            JSONArray a = d.optJSONObject("days").optJSONArray(today());
+            JSONArray a = d.optJSONObject("days").optJSONArray(selDay(c));
             if (a == null) return null;
             JSONObject q = queue(c);
             for (int k = 0; k < a.length(); k++) {
@@ -172,7 +191,7 @@ public class TodoWidget extends AppWidgetProvider {
         try {
             JSONObject d = data(c);
             if (d == null) return;
-            String day = today();
+            final String day = selDay(c);
             JSONArray a = d.optJSONObject("days").optJSONArray(day);
             if (a == null) return;
             JSONObject sy = d.optJSONObject("sync");
@@ -236,11 +255,16 @@ public class TodoWidget extends AppWidgetProvider {
         try {
             JSONObject q = queue(c);
             if (q.length() == 0) return;
-            JSONArray a = new JSONObject(json).optJSONObject("days").optJSONArray(today());
-            if (a == null) return;
-            for (int k = 0; k < a.length(); k++) {
-                JSONObject o = a.optJSONObject(k);
-                if (o != null && q.has(o.optString("i")) && q.optInt(o.optString("i")) == o.optInt("d")) q.remove(o.optString("i"));
+            JSONObject days = new JSONObject(json).optJSONObject("days");
+            if (days == null) return;
+            java.util.Iterator<String> ks = days.keys();
+            while (ks.hasNext()) {
+                JSONArray a = days.optJSONArray(ks.next());
+                if (a == null) continue;
+                for (int k = 0; k < a.length(); k++) {
+                    JSONObject o = a.optJSONObject(k);
+                    if (o != null && q.has(o.optString("i")) && q.optInt(o.optString("i")) == o.optInt("d")) q.remove(o.optString("i"));
+                }
             }
             c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("queue", q.toString()).commit();
         } catch (Exception ignored) {}
@@ -302,8 +326,13 @@ public class TodoWidget extends AppWidgetProvider {
 
     static void draw(Context c, AppWidgetManager m, int id) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_todo);
-        String d = new SimpleDateFormat("EE dd.MM.", Locale.GERMANY).format(new Date()).replaceFirst("^(\\p{L}+)\\.", "$1");
-        v.setTextViewText(R.id.wdate, "Heute · " + d);
+        String sd = selDay(c);
+        boolean isT = sd.equals(today());
+        Date sdt = CalData.cal(sd).getTime();
+        String d = new SimpleDateFormat("EE dd.MM.", Locale.GERMANY).format(sdt).replaceFirst("^(\\p{L}+)\\.", "$1");
+        Calendar tk = Calendar.getInstance(); tk.add(Calendar.DAY_OF_YEAR, 1); String tmw = CalData.iso(tk);
+        tk.add(Calendar.DAY_OF_YEAR, -2); String yst = CalData.iso(tk);
+        v.setTextViewText(R.id.wdate, (isT ? "Heute · " : sd.equals(tmw) ? "Morgen · " : sd.equals(yst) ? "Gestern · " : "") + d);
         CalData.bg(c, v, id);
         JSONArray it = items(c);
         int all = it == null ? 0 : it.length(), done = 0;
@@ -337,7 +366,7 @@ public class TodoWidget extends AppWidgetProvider {
             v.setViewVisibility(R.id.wsegs, View.GONE);
             v.setViewVisibility(R.id.wbar, View.GONE);
         }
-        v.setTextViewText(R.id.wempty, it == null ? "Bitte die App kurz öffnen" : "Heute keine Aufgaben 🎉");
+        v.setTextViewText(R.id.wempty, it == null ? "Bitte die App kurz öffnen" : isT ? "Heute keine To-Dos 🎉" : "An diesem Tag keine To-Dos");
 
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             TodoWidgetService.F f = new TodoWidgetService.F(c, id);
