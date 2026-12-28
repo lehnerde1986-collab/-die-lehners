@@ -247,9 +247,9 @@ public class LevaAlarm extends BroadcastReceiver {
             JSONObject hf = hm == null || hm.optJSONObject("mapValue") == null ? null : hm.optJSONObject("mapValue").optJSONObject("fields");
             if (hf == null) return;
             String from = sv(hf, "from"), msg = sv(hf, "msg");
-            String fname = "", fcol = "#1AA3C4";
+            String fname = "", fcol = "#1AA3C4", fph = "";
             JSONArray mem = TodoWidget.members(c);
-            if (mem != null) for (int q = 0; q < mem.length(); q++) { JSONObject m = mem.optJSONObject(q); if (m != null && from.equals(m.optString("id"))) { fname = m.optString("n"); fcol = m.optString("c", fcol); } }
+            if (mem != null) for (int q = 0; q < mem.length(); q++) { JSONObject m = mem.optJSONObject(q); if (m != null && from.equals(m.optString("id"))) { fname = m.optString("n"); fcol = m.optString("c", fcol); fph = m.optString("p", ""); } }
             String img = "";
             JSONObject pa = fl.optJSONObject("photos");
             JSONArray pv = pa == null || pa.optJSONObject("arrayValue") == null ? null : pa.optJSONObject("arrayValue").optJSONArray("values");
@@ -264,7 +264,7 @@ public class LevaAlarm extends BroadcastReceiver {
             }
             rp.edit().putBoolean("hs_" + id, true).apply();
             Intent a = new Intent(c, RemindActivity.class).putExtra("ho", true).putExtra("id", id).putExtra("x", sv(fl, "text")).putExtra("msg", msg)
-                .putExtra("from", fname).putExtra("fcol", fcol).putExtra("due", sv(fl, "due")).putExtra("img", img)
+                .putExtra("from", fname).putExtra("fcol", fcol).putExtra("fph", fph).putExtra("due", sv(fl, "due")).putExtra("img", img)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             PendingIntent fp = PendingIntent.getActivity(c, ("hoA:" + id).hashCode(), a, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

@@ -191,7 +191,11 @@ public class RemindActivity extends Activity {
         GradientDrawable cg = new GradientDrawable(); cg.setShape(GradientDrawable.OVAL); cg.setColor(Color.WHITE); circ.setBackground(cg);
         TextView ini = tv(from.isEmpty() ? "?" : from.substring(0, 1).toUpperCase(), 34, true, Color.WHITE);
         GradientDrawable ig = new GradientDrawable(); ig.setShape(GradientDrawable.OVAL); ig.setColor(col); ini.setBackground(ig);
-        circ.addView(ini, new FrameLayout.LayoutParams(px(72), px(72), Gravity.CENTER));
+        android.graphics.Bitmap avb = null;
+        String fph = s(i.getStringExtra("fph"));
+        if (!fph.isEmpty()) try { avb = WidgetPhotos.thumb(this, fph, px(80), px(40)); } catch (Exception ignored) {}
+        if (avb != null) { ImageView av = new ImageView(this); av.setImageBitmap(avb); circ.addView(av, new FrameLayout.LayoutParams(px(80), px(80), Gravity.CENTER)); }
+        else circ.addView(ini, new FrameLayout.LayoutParams(px(72), px(72), Gravity.CENTER));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(96), px(96)); lp.topMargin = px(16); lp.bottomMargin = px(10);
         colL.addView(circ, lp);
         colL.addView(tv((from.isEmpty() ? "Jemand" : from) + " hat dir etwas gegeben", 20, true, Color.WHITE));
@@ -206,7 +210,7 @@ public class RemindActivity extends Activity {
                 if (bm != null) {
                     ImageView iv = new ImageView(this); iv.setImageBitmap(bm); iv.setAdjustViewBounds(true); iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
                     LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(-1, -2); il.topMargin = px(10);
-                    iv.setMaxHeight(px(300));
+                    iv.setMaxHeight(px(170));
                     card.addView(iv, il);
                 }
             } catch (Exception ignored) {}
