@@ -48,7 +48,11 @@ public class WidgetTap extends Activity {
         if ("day".equals(op)) {
             String day = i.getStringExtra("date");
             android.content.Context ac = getApplicationContext();
-            if (day != null && day.equals(TodoWidget.selRaw(ac))) {
+            android.content.SharedPreferences tp = ac.getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE);
+            long now = System.currentTimeMillis();
+            boolean dbl = day != null && day.equals(tp.getString("tapDay", "")) && now - tp.getLong("tapTs", 0) < 1600;
+            tp.edit().putString("tapDay", dbl ? "" : (day == null ? "" : day)).putLong("tapTs", now).commit();
+            if (dbl) {
                 startActivity(new Intent(this, MainActivity.class).putExtra("open", "cal:" + day).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } else if (day != null) {
                 TodoWidget.setSel(ac, day);

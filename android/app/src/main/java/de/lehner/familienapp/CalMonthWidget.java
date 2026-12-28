@@ -156,6 +156,12 @@ nc.setViewVisibility(R.id.ncear, over[i] > 0 ? android.view.View.VISIBLE : andro
                 }
                 if (any) week.addView(R.id.lanes, ln);
             }
+            // ganze Tagesspalte antippbar (Zahl und Einträge)
+            for (int i = 0; i < 7; i++) {
+                RemoteViews tc = new RemoteViews(c.getPackageName(), R.layout.cal_tap);
+                tc.setOnClickPendingIntent(R.id.tapc, dayTap(c, ds[i], CalDotWidget.req(CalData.cal(ds[i]))));
+                week.addView(R.id.taprow, tc);
+            }
             v.addView(R.id.mgrid, week);
             k.add(Calendar.DAY_OF_YEAR, 7);
         }

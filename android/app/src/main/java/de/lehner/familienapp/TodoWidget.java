@@ -340,7 +340,7 @@ public class TodoWidget extends AppWidgetProvider {
             handle(c, i.getStringExtra("op") == null ? "tick" : i.getStringExtra("op"), i.getStringExtra("id"), i.getIntExtra("d", 0), i.getStringExtra("to"));
             return;
         }
-        if (TICK.equals(a) || Intent.ACTION_TIME_CHANGED.equals(a)
+        if (TICK.equals(a) || Intent.ACTION_TIME_CHANGED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(a) || Intent.ACTION_BOOT_COMPLETED.equals(a)) {
             refreshAll(c);
             CalData.refreshAll(c);
