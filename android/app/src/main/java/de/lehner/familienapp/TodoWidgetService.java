@@ -83,7 +83,7 @@ public class TodoWidgetService extends RemoteViewsService {
             r.setTextViewText(R.id.rarr, arr);
             r.setInt(R.id.rarr, "setBackgroundResource", tag ? ("in".equals(k) ? R.drawable.w_tag_g : R.drawable.w_tag_o) : 0);
             r.setTextColor(R.id.rarr, tag ? alpha(Color.WHITE, done ? 70 : 100) : alpha(Color.parseColor("#1E9E48"), ta));
-            r.setFloat(R.id.rarr, "setTextSize", tag ? 9.5f : 14f);
+            r.setFloat(R.id.rarr, "setTextSize", tag ? 8.5f : 12f);
             r.setViewPadding(R.id.rarr, tag ? Math.round(6 * c.getResources().getDisplayMetrics().density) : 0, tag ? Math.round(2 * c.getResources().getDisplayMetrics().density) : 0, tag ? Math.round(6 * c.getResources().getDisplayMetrics().density) : 0, tag ? Math.round(2 * c.getResources().getDisplayMetrics().density) : 0);
             r.setFloat(R.id.rarr, "setAlpha", done && tag ? 0.55f : 1f);
             r.setViewVisibility(R.id.rarr, arr.isEmpty() ? View.GONE : View.VISIBLE);
