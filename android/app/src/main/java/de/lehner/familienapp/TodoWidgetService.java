@@ -149,7 +149,7 @@ public class TodoWidgetService extends RemoteViewsService {
                 int ec; try { ec = Color.parseColor(o.optString("c")); } catch (Exception e) { ec = Color.GRAY; }
                 r.setInt(R.id.rbox, "setColorFilter", alpha(ec, done ? 45 : ta));
                 r.setViewPadding(R.id.rbox, Math.round(7.5f * dn), Math.round(7.5f * dn), Math.round(7.5f * dn), Math.round(7.5f * dn));
-                r.setViewVisibility(R.id.rgrip, View.INVISIBLE);
+                r.setViewVisibility(R.id.rgrip, View.GONE);
                 r.setViewVisibility(R.id.rstrike, View.GONE);
                 r.setTextColor(R.id.rtext, alpha(Color.parseColor(done ? "#7D858F" : "#22252B"), ta));
                 Intent ci = new Intent().putExtra("op", "cal").putExtra("id", id);
@@ -159,7 +159,7 @@ public class TodoWidgetService extends RemoteViewsService {
             }
             r.setInt(R.id.rbox, "setColorFilter", 0);
             r.setViewPadding(R.id.rbox, Math.round(3.5f * c.getResources().getDisplayMetrics().density), Math.round(3.5f * c.getResources().getDisplayMetrics().density), Math.round(3.5f * c.getResources().getDisplayMetrics().density), Math.round(3.5f * c.getResources().getDisplayMetrics().density));
-            r.setViewVisibility(R.id.rgrip, View.VISIBLE);
+            r.setViewVisibility(R.id.rgrip, View.GONE);
             r.setOnClickFillInIntent(R.id.rbox, new Intent().putExtra("op", "tick").putExtra("id", id).putExtra("d", done ? 1 : 0));
             r.setOnClickFillInIntent(R.id.rmain, new Intent().putExtra("op", "exp").putExtra("id", id));
             r.setOnClickFillInIntent(R.id.rgrip, new Intent().putExtra("op", "grip").putExtra("id", id));
