@@ -381,6 +381,19 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return false; }
         }
 
+        @JavascriptInterface public void shareImage(String b64, String name, String mime) {
+            try {
+                byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                File dir = new File(getCacheDir(), "share"); dir.mkdirs();
+                File f = new File(dir, name == null || name.isEmpty() ? "foto.jpg" : name.replaceAll("[^A-Za-z0-9._-]", "_"));
+                try (FileOutputStream o = new FileOutputStream(f)) { o.write(data); }
+                Uri u = FileProvider.getUriForFile(MainActivity.this, "de.lehner.familienapp.files", f);
+                Intent s = new Intent(Intent.ACTION_SEND).setType(mime == null || mime.isEmpty() ? "image/jpeg" : mime).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Intent ch = Intent.createChooser(s, "Foto teilen").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> { try { startActivity(ch); } catch (Exception ignored) {} });
+            } catch (Exception ignored) {}
+        }
+
         @JavascriptInterface public void setBar(String css) {
             runOnUiThread(() -> {
                 try {

@@ -100,7 +100,7 @@ public class LevaAlarm extends BroadcastReceiver {
             java.util.Set<String> newKeys = new java.util.HashSet<>();
             String page = "";
             for (int n = 0; n < 10; n++) {
-                String url = col(code) + "?pageSize=300&mask.fieldPaths=time&mask.fieldPaths=origTime&mask.fieldPaths=due&mask.fieldPaths=src&mask.fieldPaths=doneOn&mask.fieldPaths=whos&mask.fieldPaths=who&mask.fieldPaths=text"
+                String url = col(code) + "?pageSize=300&mask.fieldPaths=time&mask.fieldPaths=origTime&mask.fieldPaths=due&mask.fieldPaths=src&mask.fieldPaths=doneOn&mask.fieldPaths=whos&mask.fieldPaths=who&mask.fieldPaths=text&mask.fieldPaths=ho"
                         + (page.isEmpty() ? "" : "&pageToken=" + URLEncoder.encode(page, "UTF-8"));
                 JSONObject r = new JSONObject(FamSync.http("GET", url, null, tok));
                 JSONArray docs = r.optJSONArray("documents");
@@ -108,6 +108,16 @@ public class LevaAlarm extends BroadcastReceiver {
                     JSONObject d = docs.optJSONObject(i);
                     if (d == null) continue;
                     JSONObject fl = d.optJSONObject("fields");
+                    try {
+                        JSONObject hm = fl == null ? null : fl.optJSONObject("ho");
+                        JSONObject hf = hm == null ? null : hm.optJSONObject("mapValue") == null ? null : hm.optJSONObject("mapValue").optJSONObject("fields");
+                        if (hf != null && !me.isEmpty() && me.equals(sv(hf, "to")) && sv(fl, "doneOn").isEmpty()) {
+                            String hn = d.optString("name"); String hid = hn.substring(hn.lastIndexOf('/') + 1);
+                            String tsv = hf.optJSONObject("ts") == null ? "0" : hf.optJSONObject("ts").optString("integerValue", "0");
+                            long hts = 0; try { hts = Long.parseLong(tsv); } catch (Exception ignored) {}
+                            if (!rp.getBoolean("hs_" + hid, false) && now - hts < 2 * 86400000L) handoff(c, hid);
+                        }
+                    } catch (Exception ignored) {}
                     if (!"leva".equals(sv(fl, "src")) || !sv(fl, "doneOn").isEmpty()) continue;
                     String due = sv(fl, "due");
                     if (!today.equals(due) && !tomorrow.equals(due)) continue;
@@ -219,6 +229,61 @@ public class LevaAlarm extends BroadcastReceiver {
             }
         } catch (Exception ignored) {}
         TodoWidget.refreshAll(c);
+    }
+
+    /** Weitergegebenes To-Do: Inhalt holen und Vollbild-Benachrichtigung zeigen (unabhängig vom Erinnerungs-Schalter). */
+    static synchronized void handoff(Context c, String id) {
+        try {
+            android.content.SharedPreferences rp = c.getSharedPreferences(RPREF, Context.MODE_PRIVATE);
+            if (id == null || rp.getBoolean("hs_" + id, false)) return;
+            String code = code(c);
+            if (code.isEmpty()) return;
+            String tok = FamSync.token(c);
+            String url = col(code) + "/" + URLEncoder.encode(id, "UTF-8") + "?mask.fieldPaths=text&mask.fieldPaths=photos&mask.fieldPaths=ho&mask.fieldPaths=due&mask.fieldPaths=doneOn";
+            JSONObject d = new JSONObject(FamSync.http("GET", url, null, tok));
+            JSONObject fl = d.optJSONObject("fields");
+            if (fl == null || !sv(fl, "doneOn").isEmpty()) return;
+            JSONObject hm = fl.optJSONObject("ho");
+            JSONObject hf = hm == null || hm.optJSONObject("mapValue") == null ? null : hm.optJSONObject("mapValue").optJSONObject("fields");
+            if (hf == null) return;
+            String from = sv(hf, "from"), msg = sv(hf, "msg");
+            String fname = "", fcol = "#1AA3C4";
+            JSONArray mem = TodoWidget.members(c);
+            if (mem != null) for (int q = 0; q < mem.length(); q++) { JSONObject m = mem.optJSONObject(q); if (m != null && from.equals(m.optString("id"))) { fname = m.optString("n"); fcol = m.optString("c", fcol); } }
+            String img = "";
+            JSONObject pa = fl.optJSONObject("photos");
+            JSONArray pv = pa == null || pa.optJSONObject("arrayValue") == null ? null : pa.optJSONObject("arrayValue").optJSONArray("values");
+            if (pv != null && pv.length() > 0) {
+                String u = pv.optJSONObject(0).optString("stringValue", "");
+                try {
+                    byte[] bytes = null;
+                    if (u.startsWith("data:")) bytes = android.util.Base64.decode(u.substring(u.indexOf(',') + 1), android.util.Base64.DEFAULT);
+                    else if (u.startsWith("https://")) { java.io.InputStream in = new java.net.URL(u).openStream(); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n; while ((n = in.read(buf)) > 0) bo.write(buf, 0, n); in.close(); bytes = bo.toByteArray(); }
+                    if (bytes != null) { java.io.File dir = new java.io.File(c.getCacheDir(), "ho"); dir.mkdirs(); java.io.File f = new java.io.File(dir, id + ".jpg"); try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(bytes); } img = f.getAbsolutePath(); }
+                } catch (Exception ignored) {}
+            }
+            rp.edit().putBoolean("hs_" + id, true).apply();
+            Intent a = new Intent(c, RemindActivity.class).putExtra("ho", true).putExtra("id", id).putExtra("x", sv(fl, "text")).putExtra("msg", msg)
+                .putExtra("from", fname).putExtra("fcol", fcol).putExtra("due", sv(fl, "due")).putExtra("img", img)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent fp = PendingIntent.getActivity(c, ("hoA:" + id).hashCode(), a, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                String ch = "termin_erinnerung";
+                if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ch) == null) {
+                    NotificationChannel nc = new NotificationChannel(ch, "Erinnerung vor LeVa-Terminen", NotificationManager.IMPORTANCE_HIGH);
+                    nc.setSound(null, null); nc.enableVibration(false);
+                    nm.createNotificationChannel(nc);
+                }
+                Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, ch) : new Notification.Builder(c);
+                nb.setSmallIcon(R.drawable.ic_stat).setContentTitle("Neues To-Do" + (fname.isEmpty() ? "" : " von " + fname))
+                  .setContentText(sv(fl, "text") + (msg.isEmpty() ? "" : " – " + msg)).setOngoing(true).setContentIntent(fp).setFullScreenIntent(fp, true).setCategory(Notification.CATEGORY_ALARM);
+                if (Build.VERSION.SDK_INT < 26) nb.setPriority(Notification.PRIORITY_MAX);
+                nm.notify(("ho:" + id).hashCode(), nb.build());
+            }
+            boolean overlay = Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(c);
+            if (overlay) { try { c.startActivity(a); } catch (Exception ignored) {} }
+        } catch (Exception ignored) {}
     }
 
     static boolean owns(JSONObject fl, String me) {

@@ -38,7 +38,7 @@ public class RemindActivity extends Activity {
     static final long RING_AFTER = 60 * 1000L;
     final Handler h = new Handler(Looper.getMainLooper());
     Vibrator vib; MediaPlayer mp;
-    String id = "", t = "", txt = ""; int st = 30;
+    String id = "", t = "", txt = ""; int st = 30; boolean ho = false;
     final Runnable ring = this::startRing;
 
     float dp;
@@ -62,7 +62,8 @@ public class RemindActivity extends Activity {
         stopAlert();
         id = s(i.getStringExtra("id")); t = s(i.getStringExtra("t")); txt = s(i.getStringExtra("x"));
         st = i.getIntExtra("st", 30);
-        build();
+        ho = i.getBooleanExtra("ho", false);
+        if (ho) buildHo(i); else build();
         startVibe();
         h.postDelayed(ring, RING_AFTER);
     }
@@ -171,6 +172,70 @@ public class RemindActivity extends Activity {
         getWindow().setStatusBarColor(red); getWindow().setNavigationBarColor(red);
     }
 
+    /** Weitergegebenes To-Do (Vorschlag H2): Farbe des Absenders, Symbol, weiße Karte mit Foto bzw. Text. */
+    void buildHo(Intent i) {
+        String from = s(i.getStringExtra("from")), msg = s(i.getStringExtra("msg")), due = s(i.getStringExtra("due")), img = s(i.getStringExtra("img"));
+        int col; try { col = Color.parseColor(s(i.getStringExtra("fcol"))); } catch (Exception e) { col = Color.parseColor("#1AA3C4"); }
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(col);
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        LinearLayout colL = new LinearLayout(this);
+        colL.setOrientation(LinearLayout.VERTICAL);
+        colL.setGravity(Gravity.CENTER_HORIZONTAL);
+        colL.setPadding(px(22), px(40), px(22), px(120));
+        sv.addView(colL, new FrameLayout.LayoutParams(-1, -2));
+        root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
+        String now = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY).format(new java.util.Date());
+        colL.addView(tv("Neues To-Do für dich · " + now, 16, false, 0xE6FFFFFF));
+        FrameLayout circ = new FrameLayout(this);
+        GradientDrawable cg = new GradientDrawable(); cg.setShape(GradientDrawable.OVAL); cg.setColor(Color.WHITE); circ.setBackground(cg);
+        TextView ini = tv(from.isEmpty() ? "?" : from.substring(0, 1).toUpperCase(), 34, true, Color.WHITE);
+        GradientDrawable ig = new GradientDrawable(); ig.setShape(GradientDrawable.OVAL); ig.setColor(col); ini.setBackground(ig);
+        circ.addView(ini, new FrameLayout.LayoutParams(px(72), px(72), Gravity.CENTER));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(96), px(96)); lp.topMargin = px(16); lp.bottomMargin = px(10);
+        colL.addView(circ, lp);
+        colL.addView(tv((from.isEmpty() ? "Jemand" : from) + " hat dir etwas gegeben", 20, true, Color.WHITE));
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable kg = new GradientDrawable(); kg.setColor(Color.WHITE); kg.setCornerRadius(px(18)); card.setBackground(kg);
+        card.setPadding(px(14), px(12), px(14), px(14));
+        TextView ttl = tv(txt, 18, true, Color.parseColor("#22252B")); ttl.setGravity(Gravity.START); card.addView(ttl);
+        if (!img.isEmpty()) {
+            try {
+                android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeFile(img);
+                if (bm != null) {
+                    ImageView iv = new ImageView(this); iv.setImageBitmap(bm); iv.setAdjustViewBounds(true); iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(-1, -2); il.topMargin = px(10);
+                    iv.setMaxHeight(px(300));
+                    card.addView(iv, il);
+                }
+            } catch (Exception ignored) {}
+        }
+        if (!msg.isEmpty()) { TextView m = tv("„" + msg + "“", 17, false, Color.parseColor("#22252B")); m.setGravity(Gravity.START); m.setPadding(0, px(10), 0, 0); card.addView(m); }
+        if (!due.isEmpty()) {
+            String dl = due;
+            try { dl = "für " + new java.text.SimpleDateFormat("EEEE, d. MMMM", java.util.Locale.GERMANY).format(new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).parse(due)); } catch (Exception ignored) {}
+            TextView dv = tv(dl, 14, false, Color.parseColor("#5B6472")); dv.setGravity(Gravity.START); dv.setPadding(0, px(8), 0, 0); card.addView(dv);
+        }
+        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(-1, -2); kl.topMargin = px(18);
+        colL.addView(card, kl);
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        TextView b1 = tv("Gelesen", 18, true, Color.WHITE);
+        GradientDrawable g1 = new GradientDrawable(); g1.setColor(0x40FFFFFF); g1.setCornerRadius(px(18)); b1.setBackground(g1); b1.setGravity(Gravity.CENTER);
+        TextView b2 = tv("Jetzt erledigen", 18, true, col);
+        GradientDrawable g2 = new GradientDrawable(); g2.setColor(Color.WHITE); g2.setCornerRadius(px(18)); b2.setBackground(g2); b2.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams bl1 = new LinearLayout.LayoutParams(0, -1, 1); bl1.rightMargin = px(8);
+        bar.addView(b1, bl1); bar.addView(b2, new LinearLayout.LayoutParams(0, -1, 1));
+        b1.setOnClickListener(v -> seen());
+        b2.setOnClickListener(v -> { stopAlert(); try { startActivity(new Intent(this, MainActivity.class).putExtra("open", "todo:" + id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} seen(); });
+        FrameLayout.LayoutParams ol = new FrameLayout.LayoutParams(-1, px(62), Gravity.BOTTOM);
+        ol.leftMargin = px(22); ol.rightMargin = px(22); ol.bottomMargin = px(34);
+        root.addView(bar, ol);
+        setContentView(root);
+        getWindow().setStatusBarColor(col); getWindow().setNavigationBarColor(col);
+    }
+
     TextView tv(String s, float sp, boolean bold, int color) {
         TextView v = new TextView(this);
         v.setText(s); v.setTextSize(sp); v.setTextColor(color); v.setGravity(Gravity.CENTER);
@@ -209,6 +274,7 @@ public class RemindActivity extends Activity {
 
     void seen() {
         stopAlert();
+        if (ho) { try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(("ho:" + id).hashCode()); } catch (Exception ignored) {} finish(); return; }
         LevaAlarm.ack(this, id, t, st);
         if (st == 5) LevaAlarm.ack(this, id, t, 30);
         try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(("rem:" + id).hashCode()); } catch (Exception ignored) {}

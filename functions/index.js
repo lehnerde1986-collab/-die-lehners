@@ -34,3 +34,30 @@ exports.chatPush = functions.region('europe-west1').firestore
     });
     await Promise.all(jobs);
   });
+
+/* Weitergegebenes To-Do: die Person, an die es geht, bekommt sofort ein Push-Signal.
+   Inhalt holt sich das Handy selbst (nur die To-Do-ID wird mitgeschickt). */
+exports.handoffPush = functions.region('europe-west1').firestore
+  .document('data/users/{code}/lehners/todos/{id}')
+  .onCreate(async (snap, ctx) => {
+    const t = snap.data() || {};
+    const ho = t.ho || {};
+    if (!ho.to) return;
+    const base = `data/users/${ctx.params.code}/lehners`;
+    const db = admin.firestore();
+    const toks = await db.collection(`${base}/ptok`).get();
+    const jobs = [];
+    toks.forEach(d => {
+      const k = d.data() || {};
+      if (!k.token || k.member !== ho.to) return;
+      jobs.push(admin.messaging().send({
+        token: k.token,
+        android: { priority: 'high', ttl: 86400 * 1000 },
+        data: { k: 'handoff', id: snap.id }
+      }).catch(async e => {
+        const c = (e && (e.code || e.errorInfo && e.errorInfo.code)) || '';
+        if (/registration-token-not-registered|invalid-registration-token/.test(c)) await d.ref.delete().catch(() => {});
+      }));
+    });
+    await Promise.all(jobs);
+  });
