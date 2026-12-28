@@ -36,7 +36,7 @@ public class WidgetConfigActivity extends Activity {
         t.setTextSize(21); t.setTypeface(Typeface.DEFAULT_BOLD); t.setTextColor(Color.parseColor("#22252B"));
         root.addView(t);
         TextView sub = new TextView(this);
-        sub.setText("Nur der Hintergrund wird durchsichtig, Termine und Schrift bleiben kräftig.");
+        sub.setText("Nur der Hintergrund wird durchsichtig.");
         sub.setTextSize(14); sub.setTextColor(Color.parseColor("#6B7280"));
         sub.setPadding(0, Math.round(6 * dp), 0, Math.round(14 * dp));
         root.addView(sub);
@@ -67,6 +67,49 @@ public class WidgetConfigActivity extends Activity {
             public void onStartTrackingTouch(SeekBar s) {}
             public void onStopTrackingTouch(SeekBar s) {}
         });
+        boolean isTodo = false;
+        try { android.appwidget.AppWidgetProviderInfo inf = AppWidgetManager.getInstance(this).getAppWidgetInfo(id); isTodo = inf != null && inf.provider.getClassName().endsWith("TodoWidget"); } catch (Exception ignored) {}
+        if (isTodo) {
+            TextView t2 = new TextView(this);
+            t2.setText("Schrift");
+            t2.setTextSize(21); t2.setTypeface(Typeface.DEFAULT_BOLD); t2.setTextColor(Color.parseColor("#22252B"));
+            t2.setPadding(0, Math.round(22 * dp), 0, 0);
+            root.addView(t2);
+            final TextView val2 = new TextView(this);
+            val2.setTextSize(16); val2.setTypeface(Typeface.DEFAULT_BOLD); val2.setTextColor(Color.parseColor("#22252B"));
+            val2.setPadding(0, Math.round(10 * dp), 0, 0);
+            root.addView(val2);
+            SeekBar sb2 = new SeekBar(this);
+            sb2.setMax(7);
+            int curA = TodoWidget.textAlpha(this, id);
+            sb2.setProgress(Math.round((curA - 30) / 10f));
+            val2.setText("Deckkraft der Schrift: " + curA + " %");
+            sb2.setPadding(0, Math.round(14 * dp), 0, Math.round(14 * dp));
+            root.addView(sb2, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            LinearLayout lb2 = new LinearLayout(this);
+            TextView m1 = new TextView(this); m1.setText("zart"); m1.setTextColor(Color.parseColor("#6B7280"));
+            TextView m2 = new TextView(this); m2.setText("kräftig"); m2.setTextColor(Color.parseColor("#6B7280")); m2.setGravity(Gravity.END);
+            lb2.addView(m1, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            lb2.addView(m2, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            root.addView(lb2);
+            sb2.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(SeekBar s, int p, boolean u) {
+                    int v = 30 + p * 10;
+                    val2.setText("Deckkraft der Schrift: " + v + " %");
+                    getSharedPreferences(CalData.PREF, MODE_PRIVATE).edit().putInt("ta_" + id, v).commit();
+                    TodoWidget.refreshAll(getApplicationContext());
+                }
+                public void onStartTrackingTouch(SeekBar s) {}
+                public void onStopTrackingTouch(SeekBar s) {}
+            });
+            android.widget.CheckBox bold = new android.widget.CheckBox(this);
+            bold.setText("Aufgaben fett schreiben");
+            bold.setTextSize(16); bold.setTextColor(Color.parseColor("#22252B"));
+            bold.setChecked(TodoWidget.textBold(this, id));
+            bold.setPadding(Math.round(6 * dp), Math.round(10 * dp), 0, Math.round(10 * dp));
+            bold.setOnCheckedChangeListener((cb, on) -> { getSharedPreferences(CalData.PREF, MODE_PRIVATE).edit().putBoolean("tb_" + id, on).commit(); TodoWidget.refreshAll(getApplicationContext()); });
+            root.addView(bold);
+        }
         Button ok = new Button(this);
         ok.setText("Fertig");
         ok.setAllCaps(false);

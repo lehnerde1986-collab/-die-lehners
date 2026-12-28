@@ -56,6 +56,164 @@ public class TodoWidget extends AppWidgetProvider {
         catch (Exception e) { return new JSONObject(); }
     }
 
+    static JSONArray members(Context c) { JSONObject d = data(c); return d == null ? null : d.optJSONArray("mem"); }
+
+    /** Aufgaben gruppiert nach Zuständigkeit (Dennis, Vanessa, Beide, ohne) mit Überschrift am Gruppenanfang. */
+    static java.util.List<JSONObject> grouped(Context c) {
+        java.util.List<JSONObject> out = new java.util.ArrayList<>();
+        JSONArray it = items(c);
+        if (it == null) return out;
+        JSONArray mem = members(c);
+        java.util.List<String> par = new java.util.ArrayList<>();
+        java.util.Map<String, String> nm = new java.util.HashMap<>();
+        java.util.Map<String, Integer> col = new java.util.HashMap<>();
+        if (mem != null) for (int k = 0; k < mem.length(); k++) { JSONObject m = mem.optJSONObject(k); if (m == null) continue; par.add(m.optString("id")); nm.put(m.optString("id"), m.optString("n")); try { col.put(m.optString("id"), android.graphics.Color.parseColor(m.optString("c"))); } catch (Exception e) { col.put(m.optString("id"), android.graphics.Color.GRAY); } }
+        java.util.LinkedHashMap<String, java.util.List<JSONObject>> g = new java.util.LinkedHashMap<>();
+        for (String pid : par) g.put(pid, new java.util.ArrayList<>());
+        g.put("_both", new java.util.ArrayList<>());
+        java.util.Map<String, java.util.List<JSONObject>> other = new java.util.LinkedHashMap<>();
+        for (int k = 0; k < it.length(); k++) {
+            JSONObject o = it.optJSONObject(k); if (o == null) continue;
+            JSONArray own = o.optJSONArray("o");
+            String key;
+            if (own == null) { JSONArray w = o.optJSONArray("w"); key = w == null || w.length() == 0 ? "_none" : w.length() > 1 ? "_both" : "n:" + w.optJSONObject(0).optString("n"); }
+            else if (own.length() == 0) key = "_none";
+            else if (own.length() > 1) key = "_both";
+            else key = own.optString(0);
+            java.util.List<JSONObject> L = g.get(key);
+            if (L == null) { L = other.get(key); if (L == null) { L = new java.util.ArrayList<>(); other.put(key, L); } }
+            L.add(o);
+        }
+        java.util.LinkedHashMap<String, java.util.List<JSONObject>> all = new java.util.LinkedHashMap<>();
+        for (String pid : par) all.put(pid, g.get(pid));
+        for (java.util.Map.Entry<String, java.util.List<JSONObject>> e : other.entrySet()) if (!"_none".equals(e.getKey())) all.put(e.getKey(), e.getValue());
+        all.put("_both", g.get("_both"));
+        if (other.containsKey("_none")) all.put("_none", other.get("_none"));
+        for (java.util.Map.Entry<String, java.util.List<JSONObject>> e : all.entrySet()) {
+            java.util.List<JSONObject> L = e.getValue();
+            if (L == null || L.isEmpty()) continue;
+            String key = e.getKey();
+            String label; int cc;
+            if ("_both".equals(key)) { label = par.size() == 2 ? "BEIDE" : "GEMEINSAM"; cc = android.graphics.Color.parseColor("#8A93A0"); }
+            else if ("_none".equals(key)) { label = "OHNE ZUSTÄNDIGKEIT"; cc = android.graphics.Color.parseColor("#B3B9C2"); }
+            else if (key.startsWith("n:")) { label = key.substring(2).toUpperCase(Locale.GERMANY); cc = android.graphics.Color.GRAY; }
+            else { label = String.valueOf(nm.get(key)).toUpperCase(Locale.GERMANY); cc = col.containsKey(key) ? col.get(key) : android.graphics.Color.GRAY; }
+            int open = 0; for (JSONObject o : L) if (o.optInt("d") != 1) open++;
+            for (int k = 0; k < L.size(); k++) {
+                JSONObject o = L.get(k);
+                try {
+                    o.put("_g", key);
+                    o.put("_gh", k == 0);
+                    if (k == 0) { o.put("_gl", label + (open > 0 ? " · " + open + " OFFEN" : " · ERLEDIGT")); o.put("_gc", cc); }
+                } catch (Exception ignored) {}
+                out.add(o);
+            }
+        }
+        return out;
+    }
+
+    static String expanded(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("exp", ""); }
+    static void setExpanded(Context c, String id) { c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("exp", id == null ? "" : id).commit(); }
+    static int textAlpha(Context c, int wid) { return Math.max(30, Math.min(100, c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE).getInt("ta_" + wid, 100))); }
+    static boolean textBold(Context c, int wid) { return c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE).getBoolean("tb_" + wid, false); }
+
+    /** Verschieben / Zuständigkeit aus dem Widget: für die App merken (sie übernimmt es beim nächsten Öffnen). */
+    static synchronized void addAct(Context c, JSONObject a) {
+        try {
+            SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            JSONArray q = new JSONArray(p.getString("acts", "[]"));
+            q.put(a);
+            p.edit().putString("acts", q.toString()).commit();
+        } catch (Exception ignored) {}
+    }
+    static synchronized String takeActs(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        String q = p.getString("acts", "[]");
+        p.edit().remove("acts").commit();
+        return q;
+    }
+
+    /** Gespeicherte Widget-Daten ändern (sofort sichtbar, bevor die App sie neu schickt). */
+    static synchronized void saveData(Context c, JSONObject d) {
+        try { c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("days", d.toString()).commit(); } catch (Exception ignored) {}
+    }
+
+    /** Ein Antippen im Widget ausführen (Abhaken, Aufklappen, Verschieben, Abgeben). */
+    static void handle(Context c, String op, String tid, int dcur, String to) {
+        if (tid == null) return;
+        if ("exp".equals(op)) { setExpanded(c, tid.equals(expanded(c)) ? "" : tid); refreshAll(c); return; }
+        if ("tick".equals(op)) {
+            int cur = dcur;
+            JSONArray it = items(c);
+            boolean real = false;
+            if (it != null) for (int k = 0; k < it.length(); k++) { JSONObject o = it.optJSONObject(k); if (o != null && o.optString("i").equals(tid)) { cur = o.optInt("d"); real = o.optInt("r") == 1; } }
+            toggle(c, tid, cur);
+            refreshAll(c);
+            MainActivity.flushWidget();
+            JSONObject dat = data(c);
+            JSONObject sy = dat == null ? null : dat.optJSONObject("sync");
+            if (real && sy != null) {
+                final String code = sy.optString("c"), me = sy.optString("me");
+                final boolean want = cur != 1;
+                final Context ac = c.getApplicationContext();
+                new Thread(() -> FamSync.setDone(ac, code, me, tid, want)).start();
+            }
+            return;
+        }
+        try {
+            JSONObject d = data(c);
+            if (d == null) return;
+            String day = today();
+            JSONArray a = d.optJSONObject("days").optJSONArray(day);
+            if (a == null) return;
+            JSONObject sy = d.optJSONObject("sync");
+            final String code = sy == null ? "" : sy.optString("c");
+            final Context ac = c.getApplicationContext();
+            if ("up".equals(op) || "down".equals(op)) {
+                java.util.List<JSONObject> g = grouped(c);
+                int idx = -1; for (int k = 0; k < g.size(); k++) if (g.get(k).optString("i").equals(tid)) idx = k;
+                if (idx < 0) return;
+                int j = "up".equals(op) ? idx - 1 : idx + 1;
+                if (j < 0 || j >= g.size() || !g.get(j).optString("_g").equals(g.get(idx).optString("_g"))) return;
+                String other = g.get(j).optString("i");
+                // im gespeicherten Tag die beiden tauschen
+                int pa = -1, pb = -1;
+                for (int k = 0; k < a.length(); k++) { String i = a.optJSONObject(k).optString("i"); if (i.equals(tid)) pa = k; if (i.equals(other)) pb = k; }
+                if (pa < 0 || pb < 0) return;
+                JSONObject x = a.getJSONObject(pa); a.put(pa, a.getJSONObject(pb)); a.put(pb, x);
+                saveData(c, d);
+                final java.util.List<String> ids = new java.util.ArrayList<>();
+                for (int k = 0; k < a.length(); k++) ids.add(a.optJSONObject(k).optString("i"));
+                addAct(c, new JSONObject().put("op", "ord").put("date", day).put("ids", new JSONArray(ids)));
+                refreshAll(c);
+                MainActivity.flushWidget();
+                new Thread(() -> FamSync.setOrder(ac, code, day, ids)).start();
+                return;
+            }
+            if ("to".equals(op) && to != null) {
+                JSONObject it = null;
+                for (int k = 0; k < a.length(); k++) if (a.optJSONObject(k).optString("i").equals(tid)) it = a.optJSONObject(k);
+                if (it == null) return;
+                JSONArray own = it.optJSONArray("o");
+                boolean only = own != null && own.length() > 1;
+                java.util.List<String> nw = new java.util.ArrayList<>();
+                nw.add(to);
+                it.put("o", new JSONArray(nw));
+                JSONArray mem = members(c);
+                JSONArray w = new JSONArray();
+                if (mem != null) for (int k = 0; k < mem.length(); k++) { JSONObject m = mem.optJSONObject(k); if (m != null && to.equals(m.optString("id"))) w.put(new JSONObject().put("n", m.optString("n")).put("c", m.optString("c"))); }
+                it.put("w", w);
+                saveData(c, d);
+                setExpanded(c, "");
+                addAct(c, new JSONObject().put("op", "to").put("date", day).put("id", tid).put("w", new JSONArray(nw)));
+                refreshAll(c);
+                MainActivity.flushWidget();
+                final boolean real = it.optInt("r") == 1 || !(tid.startsWith("ev_") || tid.startsWith("muell_"));
+                if (real && !tid.startsWith("ev_") && !tid.startsWith("muell_")) new Thread(() -> FamSync.setOwners(ac, code, tid, nw)).start();
+            }
+        } catch (Exception ignored) {}
+    }
+
     /** Für die App: wartende Abhak-Wünsche abholen (und leeren). */
     static synchronized String takeQueue(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
@@ -108,24 +266,7 @@ public class TodoWidget extends AppWidgetProvider {
         super.onReceive(c, i);
         String a = i.getAction();
         if (TAP.equals(a)) {
-            String tid = i.getStringExtra("id");
-            int cur = i.getIntExtra("d", 0);
-            JSONArray it = items(c);
-            if (it != null) for (int k = 0; k < it.length(); k++) { JSONObject o = it.optJSONObject(k); if (o != null && o.optString("i").equals(tid)) cur = o.optInt("d"); }
-            toggle(c, tid, cur);
-            refreshAll(c);
-            MainActivity.flushWidget();
-            // sofort direkt in die Familien-Daten schreiben (echte Aufgaben, z. B. aus der Pension)
-            boolean real = false;
-            if (it != null) for (int k = 0; k < it.length(); k++) { JSONObject o = it.optJSONObject(k); if (o != null && o.optString("i").equals(tid)) real = o.optInt("r") == 1; }
-            JSONObject dat = data(c);
-            JSONObject sy = dat == null ? null : dat.optJSONObject("sync");
-            if (real && sy != null) {
-                final PendingResult pr = goAsync();
-                final String code = sy.optString("c"), me = sy.optString("me");
-                final boolean want = cur != 1;
-                new Thread(() -> { try { FamSync.setDone(c.getApplicationContext(), code, me, tid, want); } finally { pr.finish(); } }).start();
-            }
+            handle(c, i.getStringExtra("op") == null ? "tick" : i.getStringExtra("op"), i.getStringExtra("id"), i.getIntExtra("d", 0), i.getStringExtra("to"));
             return;
         }
         if (TICK.equals(a) || Intent.ACTION_TIME_CHANGED.equals(a)
@@ -158,13 +299,40 @@ public class TodoWidget extends AppWidgetProvider {
         JSONArray it = items(c);
         int all = it == null ? 0 : it.length(), done = 0;
         if (it != null) for (int k = 0; k < it.length(); k++) if (it.optJSONObject(k) != null && it.optJSONObject(k).optInt("d") == 1) done++;
+        int ta = textAlpha(c, id);
+        v.setTextColor(R.id.wdate, TodoWidgetService.alpha(android.graphics.Color.parseColor("#22252B"), ta));
         v.setTextViewText(R.id.wcount, all == 0 ? "" : done + " von " + all + " ✓");
-        v.setProgressBar(R.id.wbar, Math.max(all, 1), done, false);
-        v.setViewVisibility(R.id.wbar, all == 0 ? View.GONE : View.VISIBLE);
+        v.setTextColor(R.id.wcount, TodoWidgetService.alpha(android.graphics.Color.parseColor("#16A34A"), ta));
+        // ein Stück pro Aufgabe, Farbe der zuständigen Person
+        v.removeAllViews(R.id.wsegs);
+        java.util.List<JSONObject> gl = grouped(c);
+        JSONArray mem = members(c);
+        if (all > 0 && all <= 24) {
+            v.setViewVisibility(R.id.wsegs, View.VISIBLE);
+            v.setViewVisibility(R.id.wbar, View.GONE);
+            for (JSONObject o : gl) {
+                RemoteViews sg = new RemoteViews(c.getPackageName(), R.layout.w_seg1);
+                int c1 = android.graphics.Color.GRAY, c2;
+                JSONArray own = o.optJSONArray("o");
+                java.util.List<Integer> cs = new java.util.ArrayList<>();
+                if (own != null && mem != null) for (int q = 0; q < own.length(); q++) for (int k = 0; k < mem.length(); k++) { JSONObject m = mem.optJSONObject(k); if (m != null && m.optString("id").equals(own.optString(q))) { try { cs.add(android.graphics.Color.parseColor(m.optString("c"))); } catch (Exception ignored) {} } }
+                if (cs.isEmpty()) { JSONArray w = o.optJSONArray("w"); if (w != null) for (int q = 0; q < w.length(); q++) { try { cs.add(android.graphics.Color.parseColor(w.optJSONObject(q).optString("c"))); } catch (Exception ignored) {} } }
+                if (!cs.isEmpty()) c1 = cs.get(0);
+                c2 = cs.size() > 1 ? cs.get(1) : c1;
+                boolean dn = o.optInt("d") == 1;
+                sg.setInt(R.id.sl, "setColorFilter", dn ? c1 : TodoWidgetService.alpha(c1, 30));
+                sg.setInt(R.id.sr, "setColorFilter", dn ? c2 : TodoWidgetService.alpha(c2, 30));
+                v.addView(R.id.wsegs, sg);
+            }
+        } else {
+            v.setViewVisibility(R.id.wsegs, View.GONE);
+            v.setProgressBar(R.id.wbar, Math.max(all, 1), done, false);
+            v.setViewVisibility(R.id.wbar, all == 0 ? View.GONE : View.VISIBLE);
+        }
         v.setTextViewText(R.id.wempty, it == null ? "Bitte die App kurz öffnen" : "Heute keine Aufgaben 🎉");
 
         if (android.os.Build.VERSION.SDK_INT >= 31) {
-            TodoWidgetService.F f = new TodoWidgetService.F(c);
+            TodoWidgetService.F f = new TodoWidgetService.F(c, id);
             f.onDataSetChanged();
             RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1);
             for (int k = 0; k < f.getCount(); k++) b.addItem(k, f.getViewAt(k));
@@ -182,8 +350,8 @@ public class TodoWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.whead, pi);
         v.setOnClickPendingIntent(R.id.wgear, CalData.config(c, id));
         v.setOnClickPendingIntent(R.id.wempty, pi);
-        Intent tap = new Intent(c, TodoWidget.class).setAction(TAP);
-        PendingIntent tpl = PendingIntent.getBroadcast(c, 5, tap, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+        Intent tap = new Intent(c, WidgetTap.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+        PendingIntent tpl = PendingIntent.getActivity(c, 5, tap, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
         v.setPendingIntentTemplate(R.id.wlist, tpl);
         m.updateAppWidget(id, v);
     }

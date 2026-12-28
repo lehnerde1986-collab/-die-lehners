@@ -291,6 +291,8 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
         @JavascriptInterface public String widgetQueue() { return TodoWidget.takeQueue(getApplicationContext()); }
+        @JavascriptInterface public String widgetActs() { return TodoWidget.takeActs(getApplicationContext()); }
+        @JavascriptInterface public void widgetPhoto(String key, String url) { WidgetPhotos.store(getApplicationContext(), key, url); }
         @JavascriptInterface public void calWidget(String json) {
             try {
                 int tr = new JSONObject(json).optInt("tr", 0);

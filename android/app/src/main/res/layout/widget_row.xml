@@ -1,14 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/rrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
-    android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="9dp" android:paddingBottom="9dp">
-    <ImageView android:id="@+id/rbox" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/w_box" android:layout_marginEnd="12dp"/>
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
-        <TextView android:id="@+id/rtext" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textColor="#22252B" android:textSize="18sp" android:maxLines="2" android:ellipsize="end"/>
-        <TextView android:id="@+id/rwho" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
-            android:textColor="#6B7280" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
+    android:id="@+id/rrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:id="@+id/rgh" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+        android:gravity="center_vertical" android:paddingTop="10dp" android:paddingBottom="2dp" android:visibility="gone">
+        <ImageView android:id="@+id/rghdot" android:layout_width="9dp" android:layout_height="9dp" android:src="@drawable/w_dot" android:layout_marginEnd="7dp"/>
+        <TextView android:id="@+id/rghl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12.5sp"
+            android:textStyle="bold" android:letterSpacing="0.06" android:textColor="#6A7380"/>
     </LinearLayout>
-    <TextView android:id="@+id/rtime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp"
-        android:textColor="#6B7280" android:textSize="15sp" android:textStyle="bold|italic"/>
+    <LinearLayout android:id="@+id/rmain" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="44dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="6dp" android:paddingBottom="6dp" android:paddingStart="4dp">
+        <ImageView android:id="@+id/rbox" android:layout_width="34dp" android:layout_height="34dp" android:padding="5dp" android:src="@drawable/w_box" android:layout_marginEnd="8dp"/>
+        <TextView android:id="@+id/rtime" android:layout_width="50dp" android:layout_height="wrap_content" android:textColor="#5B6472" android:textSize="15sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/rarr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:textSize="15sp" android:textStyle="bold" android:visibility="gone"/>
+        <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+            <TextView android:id="@+id/rtext" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#22252B" android:textSize="18sp" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/rstrike" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="18sp"
+                android:maxLines="1" android:ellipsize="end" android:textColor="#00000000" android:background="@drawable/w_strike" android:visibility="gone"/>
+        </FrameLayout>
+        <TextView android:id="@+id/rgrip" android:layout_width="40dp" android:layout_height="40dp" android:gravity="center" android:text="⋮⋮"
+            android:textColor="#B3B9C2" android:textSize="18sp" android:letterSpacing="-0.2"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/rexp" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+        android:paddingStart="46dp" android:paddingEnd="6dp" android:paddingBottom="10dp" android:visibility="gone">
+        <TextView android:id="@+id/rdet" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14.5sp" android:textColor="#3A4350"/>
+        <LinearLayout android:id="@+id/rthumbs" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp" android:visibility="gone">
+            <ImageView android:id="@+id/rth1" android:layout_width="62dp" android:layout_height="62dp" android:layout_marginEnd="8dp" android:visibility="gone"/>
+            <ImageView android:id="@+id/rth2" android:layout_width="62dp" android:layout_height="62dp" android:layout_marginEnd="8dp" android:visibility="gone"/>
+            <ImageView android:id="@+id/rth3" android:layout_width="62dp" android:layout_height="62dp" android:layout_marginEnd="8dp" android:visibility="gone"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp">
+            <TextView android:id="@+id/rup" android:layout_width="wrap_content" android:layout_height="36dp" android:gravity="center" android:paddingStart="13dp" android:paddingEnd="13dp"
+                android:layout_marginEnd="7dp" android:background="@drawable/w_pill" android:text="▲ hoch" android:textStyle="bold" android:textSize="14sp" android:textColor="#22252B"/>
+            <TextView android:id="@+id/rdown" android:layout_width="wrap_content" android:layout_height="36dp" android:gravity="center" android:paddingStart="13dp" android:paddingEnd="13dp"
+                android:layout_marginEnd="7dp" android:background="@drawable/w_pill" android:text="▼ runter" android:textStyle="bold" android:textSize="14sp" android:textColor="#22252B"/>
+            <TextView android:id="@+id/rto1" android:layout_width="wrap_content" android:layout_height="36dp" android:gravity="center" android:paddingStart="11dp" android:paddingEnd="13dp"
+                android:layout_marginEnd="7dp" android:background="@drawable/w_pill" android:textStyle="bold" android:textSize="14sp" android:textColor="#22252B" android:visibility="gone"/>
+            <TextView android:id="@+id/rto2" android:layout_width="wrap_content" android:layout_height="36dp" android:gravity="center" android:paddingStart="11dp" android:paddingEnd="13dp"
+                android:background="@drawable/w_pill" android:textStyle="bold" android:textSize="14sp" android:textColor="#22252B" android:visibility="gone"/>
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

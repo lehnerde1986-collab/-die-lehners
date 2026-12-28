@@ -73,4 +73,43 @@ public class FamSync {
             return true;
         } catch (Exception e) { return false; }
     }
+
+    static String base(String code) throws Exception {
+        return "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents/data/users/"
+                + java.net.URLEncoder.encode(code.trim().toUpperCase(Locale.ROOT), "UTF-8") + "/lehners/";
+    }
+
+    /** Reihenfolge des Tages (wie beim Ziehen in der App). */
+    static boolean setOrder(Context c, String code, String day, java.util.List<String> ids) {
+        try {
+            if (code == null || code.isEmpty()) return false;
+            String tok = token(c);
+            org.json.JSONArray vals = new org.json.JSONArray();
+            for (String i : ids) vals.put(new JSONObject().put("stringValue", i));
+            JSONObject f = new JSONObject();
+            f.put("ids", new JSONObject().put("arrayValue", new JSONObject().put("values", vals)));
+            f.put("t", new JSONObject().put("integerValue", String.valueOf(System.currentTimeMillis())));
+            f.put("_v", new JSONObject().put("integerValue", "1"));
+            String url = base(code) + "settings/" + java.net.URLEncoder.encode("tord_" + day, "UTF-8") + "?updateMask.fieldPaths=ids&updateMask.fieldPaths=t&updateMask.fieldPaths=_v";
+            http("PATCH", url, new JSONObject().put("fields", f).toString(), tok);
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    /** Zuständigkeit einer Aufgabe ändern. */
+    static boolean setOwners(Context c, String code, String id, java.util.List<String> whos) {
+        try {
+            if (code == null || code.isEmpty()) return false;
+            String tok = token(c);
+            org.json.JSONArray vals = new org.json.JSONArray();
+            for (String i : whos) vals.put(new JSONObject().put("stringValue", i));
+            JSONObject f = new JSONObject();
+            f.put("whos", new JSONObject().put("arrayValue", new JSONObject().put("values", vals)));
+            f.put("who", new JSONObject().put("stringValue", ""));
+            f.put("t", new JSONObject().put("integerValue", String.valueOf(System.currentTimeMillis())));
+            String url = base(code) + "todos/" + java.net.URLEncoder.encode(id, "UTF-8") + "?updateMask.fieldPaths=whos&updateMask.fieldPaths=who&updateMask.fieldPaths=t&currentDocument.exists=true";
+            http("PATCH", url, new JSONObject().put("fields", f).toString(), tok);
+            return true;
+        } catch (Exception e) { return false; }
+    }
 }

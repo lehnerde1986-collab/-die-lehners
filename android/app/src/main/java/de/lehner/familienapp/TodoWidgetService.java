@@ -2,12 +2,13 @@ package de.lehner.familienapp;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.text.SpannableString;
+import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.StrikethroughSpan;
+import android.text.style.StyleSpan;
 import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
@@ -20,59 +21,125 @@ import java.util.List;
 
 public class TodoWidgetService extends RemoteViewsService {
     @Override
-    public RemoteViewsFactory onGetViewFactory(Intent intent) { return new F(getApplicationContext()); }
+    public RemoteViewsFactory onGetViewFactory(Intent intent) {
+        return new F(getApplicationContext(), intent.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 0));
+    }
+
+    static int alpha(int col, int pct) { return Color.argb(Math.round(Color.alpha(col) * pct / 100f), Color.red(col), Color.green(col), Color.blue(col)); }
 
     static class F implements RemoteViewsFactory {
-        final Context c;
+        final Context c; final int wid;
         final List<JSONObject> rows = new ArrayList<>();
-        F(Context c) { this.c = c; }
+        JSONArray mem;
+        F(Context c, int wid) { this.c = c; this.wid = wid; }
         public void onCreate() {}
         public void onDataSetChanged() {
             rows.clear();
-            JSONArray it = TodoWidget.items(c);
-            if (it == null) return;
-            for (int k = 0; k < it.length(); k++) { JSONObject o = it.optJSONObject(k); if (o != null) rows.add(o); }
+            mem = TodoWidget.members(c);
+            rows.addAll(TodoWidget.grouped(c));
         }
         public void onDestroy() { rows.clear(); }
         public int getCount() { return rows.size(); }
+
+        String memName(String id) {
+            if (mem != null) for (int k = 0; k < mem.length(); k++) { JSONObject m = mem.optJSONObject(k); if (m != null && id.equals(m.optString("id"))) return m.optString("n"); }
+            return "";
+        }
+        int memCol(String id) {
+            if (mem != null) for (int k = 0; k < mem.length(); k++) { JSONObject m = mem.optJSONObject(k); if (m != null && id.equals(m.optString("id"))) { try { return Color.parseColor(m.optString("c")); } catch (Exception e) { return Color.GRAY; } } }
+            return Color.GRAY;
+        }
+
         public RemoteViews getViewAt(int p) {
             RemoteViews r = new RemoteViews(c.getPackageName(), R.layout.widget_row);
             if (p >= rows.size()) return r;
             JSONObject o = rows.get(p);
+            int ta = TodoWidget.textAlpha(c, wid);
+            boolean bold = TodoWidget.textBold(c, wid);
+            String id = o.optString("i");
             boolean done = o.optInt("d") == 1;
+            // Gruppen-Überschrift
+            if (o.optBoolean("_gh")) {
+                r.setViewVisibility(R.id.rgh, View.VISIBLE);
+                r.setTextViewText(R.id.rghl, o.optString("_gl"));
+                r.setTextColor(R.id.rghl, alpha(Color.parseColor("#6A7380"), ta));
+                r.setInt(R.id.rghdot, "setColorFilter", o.optInt("_gc", Color.GRAY));
+            } else r.setViewVisibility(R.id.rgh, View.GONE);
+            // Zeile
             String x = o.optString("x");
-            if (done) {
-                SpannableString sp = new SpannableString(x);
-                sp.setSpan(new StrikethroughSpan(), 0, x.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                r.setTextViewText(R.id.rtext, sp);
-                r.setTextColor(R.id.rtext, Color.parseColor("#9AA1AA"));
-            } else {
-                r.setTextViewText(R.id.rtext, x);
-                r.setTextColor(R.id.rtext, Color.parseColor("#22252B"));
-            }
+            r.setTextViewText(R.id.rtext, x);
+            r.setTextViewText(R.id.rstrike, x);
+            r.setTextColor(R.id.rtext, alpha(Color.parseColor(done ? "#7D858F" : "#22252B"), ta));
+            r.setViewVisibility(R.id.rstrike, done ? View.VISIBLE : View.GONE);
+            if (bold && !done) { SpannableStringBuilder b = new SpannableStringBuilder(x); b.setSpan(new StyleSpan(Typeface.BOLD), 0, x.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); r.setTextViewText(R.id.rtext, b); }
             r.setImageViewResource(R.id.rbox, done ? R.drawable.w_box_on : R.drawable.w_box);
             String t = o.optString("t");
             r.setTextViewText(R.id.rtime, t);
-            r.setViewVisibility(R.id.rtime, t.isEmpty() ? View.GONE : View.VISIBLE);
-            SpannableStringBuilder wb = new SpannableStringBuilder();
-            JSONArray w = o.optJSONArray("w");
-            if (w != null) for (int k = 0; k < w.length(); k++) {
-                JSONObject m = w.optJSONObject(k);
-                if (m == null) continue;
-                int col;
-                try { col = Color.parseColor(m.optString("c", "#888888")); } catch (Exception e) { col = Color.GRAY; }
-                if (wb.length() > 0) wb.append("   ");
-                int st = wb.length();
-                wb.append("●");
-                wb.setSpan(new ForegroundColorSpan(col), st, wb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                wb.append(" ").append(m.optString("n"));
+            r.setTextColor(R.id.rtime, alpha(Color.parseColor(done ? "#9AA1AA" : "#5B6472"), ta));
+            String k = o.optString("k");
+            String arr = "in".equals(k) ? "↘" : "out".equals(k) ? "↗" : "bin".equals(k) ? "🗑" : "";
+            r.setTextViewText(R.id.rarr, arr);
+            r.setTextColor(R.id.rarr, alpha(Color.parseColor("out".equals(k) ? "#D35400" : "#1E9E48"), ta));
+            r.setViewVisibility(R.id.rarr, arr.isEmpty() ? View.GONE : View.VISIBLE);
+            r.setTextColor(R.id.rgrip, alpha(Color.parseColor("#B3B9C2"), ta));
+            // Aufgeklappt
+            boolean ex = id.equals(TodoWidget.expanded(c));
+            r.setInt(R.id.rmain, "setBackgroundResource", ex ? R.drawable.w_sel : 0);
+            r.setViewVisibility(R.id.rexp, ex ? View.VISIBLE : View.GONE);
+            if (ex) {
+                String det = o.optString("det");
+                if ("in".equals(k)) det = "BRINGEN" + (t.isEmpty() ? "" : " · " + t + " UHR") + "\n" + det;
+                else if ("out".equals(k)) det = "ABHOLEN" + (t.isEmpty() ? "" : " · " + t + " UHR") + "\n" + det;
+                else if (det.isEmpty() && !o.optString("f").equals(x)) det = o.optString("f");
+                det = det.trim();
+                r.setTextViewText(R.id.rdet, det);
+                r.setTextColor(R.id.rdet, alpha(Color.parseColor("#3A4350"), ta));
+                r.setViewVisibility(R.id.rdet, det.isEmpty() ? View.GONE : View.VISIBLE);
+                JSONArray ph = o.optJSONArray("p");
+                int[] th = {R.id.rth1, R.id.rth2, R.id.rth3};
+                int n = 0;
+                float dens = c.getResources().getDisplayMetrics().density;
+                int px = Math.min(150, Math.round(62 * dens));
+                for (int q = 0; ph != null && q < ph.length() && n < 3; q++) {
+                    Bitmap b = WidgetPhotos.thumb(c, ph.optString(q), px, 12 * dens * px / (62f * dens));
+                    if (b == null) continue;
+                    r.setImageViewBitmap(th[n], b);
+                    r.setViewVisibility(th[n], View.VISIBLE);
+                    Intent fi = new Intent().putExtra("op", "img").putExtra("id", id).putExtra("n", q);
+                    r.setOnClickFillInIntent(th[n], fi);
+                    n++;
+                }
+                for (int q = n; q < 3; q++) r.setViewVisibility(th[q], View.GONE);
+                r.setViewVisibility(R.id.rthumbs, n > 0 ? View.VISIBLE : View.GONE);
+                // Zuständigkeit: Knöpfe für die anderen Eltern bzw. „nur …“
+                JSONArray own = o.optJSONArray("o");
+                List<String> cur = new ArrayList<>();
+                if (own != null) for (int q = 0; q < own.length(); q++) cur.add(own.optString(q));
+                List<String> targets = new ArrayList<>();
+                boolean only = cur.size() > 1;
+                if (mem != null) for (int q = 0; q < mem.length(); q++) {
+                    JSONObject m = mem.optJSONObject(q); if (m == null) continue;
+                    String mid = m.optString("id");
+                    if (only || !(cur.size() == 1 && cur.get(0).equals(mid))) targets.add(mid);
+                }
+                int[] to = {R.id.rto1, R.id.rto2};
+                for (int q = 0; q < 2; q++) {
+                    if (q < targets.size()) {
+                        String mid = targets.get(q);
+                        SpannableStringBuilder sb = new SpannableStringBuilder("●  ");
+                        sb.setSpan(new ForegroundColorSpan(memCol(mid)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        sb.append(only ? "nur " : "an ").append(memName(mid));
+                        r.setTextViewText(to[q], sb);
+                        r.setViewVisibility(to[q], View.VISIBLE);
+                        r.setOnClickFillInIntent(to[q], new Intent().putExtra("op", "to").putExtra("id", id).putExtra("to", mid));
+                    } else r.setViewVisibility(to[q], View.GONE);
+                }
+                r.setOnClickFillInIntent(R.id.rup, new Intent().putExtra("op", "up").putExtra("id", id));
+                r.setOnClickFillInIntent(R.id.rdown, new Intent().putExtra("op", "down").putExtra("id", id));
             }
-            r.setTextViewText(R.id.rwho, wb);
-            r.setViewVisibility(R.id.rwho, wb.length() == 0 ? View.GONE : View.VISIBLE);
-            Intent fill = new Intent();
-            fill.putExtra("id", o.optString("i"));
-            fill.putExtra("d", done ? 1 : 0);
-            r.setOnClickFillInIntent(R.id.rrow, fill);
+            r.setOnClickFillInIntent(R.id.rbox, new Intent().putExtra("op", "tick").putExtra("id", id).putExtra("d", done ? 1 : 0));
+            r.setOnClickFillInIntent(R.id.rmain, new Intent().putExtra("op", "exp").putExtra("id", id));
+            r.setOnClickFillInIntent(R.id.rgrip, new Intent().putExtra("op", "grip").putExtra("id", id));
             return r;
         }
         public RemoteViews getLoadingView() { return null; }
