@@ -16,7 +16,7 @@
             android:layout_marginTop="9dp" android:layout_marginBottom="4dp" android:max="1" android:progress="0" android:indeterminate="false" android:progressDrawable="@drawable/w_bar" android:visibility="gone"/>
         <LinearLayout android:id="@+id/wsegs" android:layout_width="match_parent" android:layout_height="9dp" android:orientation="horizontal"
             android:layout_marginTop="10dp" android:layout_marginBottom="4dp" android:layout_marginStart="-2dp" android:layout_marginEnd="-2dp"/>
-        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp">
             <ListView android:id="@+id/wlist" android:layout_width="match_parent" android:layout_height="match_parent"
                 android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none"/>
             <TextView android:id="@+id/wempty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"

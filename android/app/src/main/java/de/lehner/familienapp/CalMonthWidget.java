@@ -95,7 +95,7 @@ public class CalMonthWidget extends CalBase {
             multi.sort((x, y) -> (y.b - y.a) - (x.b - x.a));
             List<Seg> all = new ArrayList<>(multi); all.addAll(single);
             int[] ft = fit(c, m, id, wk);
-            int LANES = ft[0], LINES = ft[1];
+            int LANES = 0, LINES = ft[1]; // nur Eselsohr mit Anzahl, keine Einträge
             Seg[][] lane = new Seg[LANES][7];
             int[] over = new int[7];
             for (Seg g : all) {
