@@ -315,7 +315,7 @@ public class TodoWidget extends AppWidgetProvider {
                 int c1 = android.graphics.Color.GRAY, c2;
                 JSONArray own = o.optJSONArray("o");
                 java.util.List<Integer> cs = new java.util.ArrayList<>();
-                if (own != null && mem != null) for (int q = 0; q < own.length(); q++) for (int k = 0; k < mem.length(); k++) { JSONObject m = mem.optJSONObject(k); if (m != null && m.optString("id").equals(own.optString(q))) { try { cs.add(android.graphics.Color.parseColor(m.optString("c"))); } catch (Exception ignored) {} } }
+                if (own != null && mem != null) for (int q = 0; q < own.length(); q++) for (int k = 0; k < mem.length(); k++) { JSONObject mm = mem.optJSONObject(k); if (mm != null && mm.optString("id").equals(own.optString(q))) { try { cs.add(android.graphics.Color.parseColor(mm.optString("c"))); } catch (Exception ignored) {} } }
                 if (cs.isEmpty()) { JSONArray w = o.optJSONArray("w"); if (w != null) for (int q = 0; q < w.length(); q++) { try { cs.add(android.graphics.Color.parseColor(w.optJSONObject(q).optString("c"))); } catch (Exception ignored) {} } }
                 if (!cs.isEmpty()) c1 = cs.get(0);
                 c2 = cs.size() > 1 ? cs.get(1) : c1;
