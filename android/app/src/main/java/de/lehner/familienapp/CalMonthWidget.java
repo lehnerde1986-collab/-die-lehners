@@ -35,6 +35,22 @@ public class CalMonthWidget extends CalBase {
         return new int[]{Math.max(1, Math.min(4, one)), 1};
     }
 
+    /** Schriftgröße der Tageszahlen passend zur Widget-Größe (in sp), damit nichts abgeschnitten wird. */
+    static float numSize(Context c, AppWidgetManager m, int id, int weeks) {
+        try {
+            android.os.Bundle o = m.getAppWidgetOptions(id);
+            boolean land = c.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            int h = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+            int w = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+            if (h <= 0 || w <= 0) return 15f;
+            float fs = Math.max(0.8f, c.getResources().getConfiguration().fontScale);
+            float rowH = (h - 18 - 48 - 26 * fs) / (float) weeks - 1;
+            float byH = rowH / 1.45f / fs;
+            float byW = (w - 16) / 7f / 2.1f / fs;
+            return Math.max(10f, Math.min(26f, Math.min(byH, byW)));
+        } catch (Exception e) { return 15f; }
+    }
+
     @Override
     public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle o) { draw(c, m, id); }
 
@@ -71,6 +87,7 @@ public class CalMonthWidget extends CalBase {
         v.removeAllViews(R.id.mgrid);
         Calendar k = CalDotWidget.gridStart(month);
         int wk = CalDotWidget.weeks(month), mon = month.get(Calendar.MONTH);
+        float nsz = numSize(c, m, id, wk);
         for (int w = 0; w < wk; w++) {
             RemoteViews week = new RemoteViews(c.getPackageName(), R.layout.cal_mweek);
             String[] ds = new String[7];
@@ -114,6 +131,7 @@ public class CalMonthWidget extends CalBase {
                 Calendar ck = CalData.cal(ds[i]);
                 boolean t = ds[i].equals(td), other = ck.get(Calendar.MONTH) != mon;
                 nc.setTextViewText(R.id.nct, String.valueOf(ck.get(Calendar.DAY_OF_MONTH)));
+                nc.setTextViewTextSize(R.id.nct, android.util.TypedValue.COMPLEX_UNIT_SP, nsz);
 nc.setViewVisibility(R.id.ncear, over[i] > 0 ? android.view.View.VISIBLE : android.view.View.GONE);
                 nc.setTextViewText(R.id.ncm, over[i] > 0 ? String.valueOf(Math.min(over[i], 9)) : "");
                 nc.setTextColor(R.id.nct, t ? Color.WHITE : other ? Color.parseColor("#C3C7CD") : i == 6 ? Color.parseColor("#D4382C") : Color.parseColor("#22252B"));
