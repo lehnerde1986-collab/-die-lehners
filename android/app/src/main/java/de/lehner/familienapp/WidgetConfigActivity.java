@@ -109,6 +109,32 @@ public class WidgetConfigActivity extends Activity {
             bold.setPadding(Math.round(6 * dp), Math.round(10 * dp), 0, Math.round(10 * dp));
             bold.setOnCheckedChangeListener((cb, on) -> { getSharedPreferences(CalData.PREF, MODE_PRIVATE).edit().putBoolean("tb_" + id, on).commit(); TodoWidget.refreshAll(getApplicationContext()); });
             root.addView(bold);
+            org.json.JSONArray mem = TodoWidget.members(this);
+            if (mem != null && mem.length() > 1) {
+                TextView t3 = new TextView(this);
+                t3.setText("Zuerst anzeigen");
+                t3.setTextSize(21); t3.setTypeface(Typeface.DEFAULT_BOLD); t3.setTextColor(Color.parseColor("#22252B"));
+                t3.setPadding(0, Math.round(18 * dp), 0, Math.round(4 * dp));
+                root.addView(t3);
+                android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
+                String cur = getSharedPreferences(CalData.PREF, MODE_PRIVATE).getString("first", "");
+                java.util.List<String> ids = new java.util.ArrayList<>(); java.util.List<String> labels = new java.util.ArrayList<>();
+                ids.add(""); labels.add("Automatisch: wer auf diesem Handy angemeldet ist");
+                for (int k = 0; k < mem.length(); k++) { org.json.JSONObject m = mem.optJSONObject(k); if (m == null) continue; ids.add(m.optString("id")); labels.add("Aufgaben von " + m.optString("n") + " zuerst"); }
+                for (int k = 0; k < ids.size(); k++) {
+                    android.widget.RadioButton rb = new android.widget.RadioButton(this);
+                    rb.setText(labels.get(k)); rb.setTextSize(16); rb.setTextColor(Color.parseColor("#22252B"));
+                    rb.setId(1000 + k);
+                    rb.setPadding(Math.round(6 * dp), Math.round(8 * dp), 0, Math.round(8 * dp));
+                    rg.addView(rb);
+                    if (ids.get(k).equals(cur == null ? "" : cur)) rb.setChecked(true);
+                }
+                rg.setOnCheckedChangeListener((g, cid) -> {
+                    int k = cid - 1000;
+                    if (k >= 0 && k < ids.size()) { getSharedPreferences(CalData.PREF, MODE_PRIVATE).edit().putString("first", ids.get(k)).commit(); TodoWidget.refreshAll(getApplicationContext()); }
+                });
+                root.addView(rg);
+            }
         }
         Button ok = new Button(this);
         ok.setText("Fertig");
@@ -122,7 +148,11 @@ public class WidgetConfigActivity extends Activity {
         lp.topMargin = Math.round(20 * dp);
         root.addView(ok, lp);
         ok.setOnClickListener(x -> finish());
-        setContentView(root);
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setBackground(root.getBackground());
+        root.setBackground(null);
+        sv.addView(root);
+        setContentView(sv);
         if (getWindow() != null) {
             getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
             getWindow().setLayout(Math.round(Math.min(getResources().getDisplayMetrics().widthPixels - 40 * dp, 420 * dp)), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);

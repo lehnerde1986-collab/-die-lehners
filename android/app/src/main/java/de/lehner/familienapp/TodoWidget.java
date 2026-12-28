@@ -68,6 +68,7 @@ public class TodoWidget extends AppWidgetProvider {
         java.util.Map<String, String> nm = new java.util.HashMap<>();
         java.util.Map<String, Integer> col = new java.util.HashMap<>();
         if (mem != null) for (int k = 0; k < mem.length(); k++) { JSONObject m = mem.optJSONObject(k); if (m == null) continue; par.add(m.optString("id")); nm.put(m.optString("id"), m.optString("n")); try { col.put(m.optString("id"), android.graphics.Color.parseColor(m.optString("c"))); } catch (Exception e) { col.put(m.optString("id"), android.graphics.Color.GRAY); } }
+        { String f = firstId(c); if (par.remove(f)) par.add(0, f); }
         java.util.LinkedHashMap<String, java.util.List<JSONObject>> g = new java.util.LinkedHashMap<>();
         for (String pid : par) g.put(pid, new java.util.ArrayList<>());
         g.put("_both", new java.util.ArrayList<>());
@@ -110,6 +111,14 @@ public class TodoWidget extends AppWidgetProvider {
             }
         }
         return out;
+    }
+
+    /** Wessen Aufgaben zuerst: eingestellt oder automatisch die Person, die auf diesem Handy angemeldet ist. */
+    static String firstId(Context c) {
+        String f = c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE).getString("first", "");
+        if (f != null && !f.isEmpty()) return f;
+        JSONObject d = data(c); JSONObject sy = d == null ? null : d.optJSONObject("sync");
+        return sy == null ? "" : sy.optString("me");
     }
 
     static String expanded(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("exp", ""); }
