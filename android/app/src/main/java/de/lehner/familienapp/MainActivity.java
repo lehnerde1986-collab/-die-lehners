@@ -311,6 +311,16 @@ public class MainActivity extends Activity {
                 LevaAlarm.kick(getApplicationContext());
             } catch (Exception ignored) {}
         }
+        @JavascriptInterface public void remindOn(boolean on) {
+            android.content.SharedPreferences rp = getSharedPreferences(LevaAlarm.RPREF, MODE_PRIVATE);
+            boolean was = rp.getBoolean("on", false);
+            rp.edit().putBoolean("on", on).apply();
+            if (was != on) LevaAlarm.kick(getApplicationContext());
+        }
+        @JavascriptInterface public boolean overlayOk() { return Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(MainActivity.this); }
+        @JavascriptInterface public void overlayAsk() {
+            runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); } catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {} } });
+        }
         @JavascriptInterface public void openUrl(String url) { runOnUiThread(() -> openExternal(url)); }
 
         @JavascriptInterface public void listen(String lang) {

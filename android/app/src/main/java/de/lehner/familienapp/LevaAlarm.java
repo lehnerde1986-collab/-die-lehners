@@ -29,6 +29,8 @@ import java.util.Locale;
 public class LevaAlarm extends BroadcastReceiver {
     static final String REF = "de.lehner.familienapp.LEVA_REFRESH";
     static final String FIRE = "de.lehner.familienapp.LEVA_FIRE";
+    static final String REMIND = "de.lehner.familienapp.LEVA_REMIND";
+    static final String RPREF = "lhremind";
     static final String CH = MainActivity.CH;
     static final String BASE = "https://firestore.googleapis.com/v1/projects/" + FamSync.PROJECT + "/databases/(default)/documents/";
 
@@ -39,6 +41,7 @@ public class LevaAlarm extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 if (FIRE.equals(a)) fire(ac, i.getStringExtra("id"), i.getStringExtra("t"));
+                else if (REMIND.equals(a)) remind(ac, i.getStringExtra("id"), i.getStringExtra("t"), i.getIntExtra("st", 30));
                 else refresh(ac);
             } catch (Exception ignored) {
             } finally { pr.finish(); }
@@ -86,9 +89,16 @@ public class LevaAlarm extends BroadcastReceiver {
             k.add(Calendar.DAY_OF_YEAR, 1);
             String tomorrow = f.format(k.getTime());
             long now = System.currentTimeMillis();
+            android.content.SharedPreferences rp = c.getSharedPreferences(RPREF, Context.MODE_PRIVATE);
+            boolean remOn = rp.getBoolean("on", false);
+            JSONObject wd = TodoWidget.data(c);
+            JSONObject wsy = wd == null ? null : wd.optJSONObject("sync");
+            String me = wsy == null ? "" : wsy.optString("me", "");
+            java.util.Set<String> oldKeys = new java.util.HashSet<>(rp.getStringSet("keys", new java.util.HashSet<>()));
+            java.util.Set<String> newKeys = new java.util.HashSet<>();
             String page = "";
             for (int n = 0; n < 10; n++) {
-                String url = col(code) + "?pageSize=300&mask.fieldPaths=time&mask.fieldPaths=origTime&mask.fieldPaths=due&mask.fieldPaths=src&mask.fieldPaths=doneOn"
+                String url = col(code) + "?pageSize=300&mask.fieldPaths=time&mask.fieldPaths=origTime&mask.fieldPaths=due&mask.fieldPaths=src&mask.fieldPaths=doneOn&mask.fieldPaths=whos&mask.fieldPaths=who"
                         + (page.isEmpty() ? "" : "&pageToken=" + URLEncoder.encode(page, "UTF-8"));
                 JSONObject r = new JSONObject(FamSync.http("GET", url, null, tok));
                 JSONArray docs = r.optJSONArray("documents");
@@ -99,18 +109,34 @@ public class LevaAlarm extends BroadcastReceiver {
                     if (!"leva".equals(sv(fl, "src")) || !sv(fl, "doneOn").isEmpty()) continue;
                     String due = sv(fl, "due");
                     if (!today.equals(due) && !tomorrow.equals(due)) continue;
+                    String name = d.optString("name");
+                    String id = name.substring(name.lastIndexOf('/') + 1);
+                    String tc = sv(fl, "time");
+                    if (remOn && !me.isEmpty() && okTime(tc) && owns(fl, me)) {
+                        long w2 = at(due, tc);
+                        for (int stg : new int[]{30, 5}) {
+                            long trig = w2 - stg * 60 * 1000L;
+                            if (trig <= now - 60 * 1000L || isAck(c, id, tc, stg)) continue;
+                            String key = id + "|" + stg;
+                            newKeys.add(key);
+                            setRem(c, id, tc, stg, Math.max(trig, now + 2000));
+                        }
+                    }
                     String t = sv(fl, "origTime");
-                    if (!okTime(t)) t = sv(fl, "time");
+                    if (!okTime(t)) t = tc;
                     if (!okTime(t)) continue;
                     long when = at(due, t);
                     if (when <= now) continue;
-                    String name = d.optString("name");
-                    String id = name.substring(name.lastIndexOf('/') + 1);
                     set(c, id, t, when);
                 }
                 page = r.optString("nextPageToken", "");
                 if (page.isEmpty()) break;
             }
+            for (String key : oldKeys) if (!newKeys.contains(key)) {
+                String[] kp = key.split("\\|");
+                if (kp.length == 2) try { AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE); if (am != null) am.cancel(remPi(c, kp[0], "", Integer.parseInt(kp[1]))); } catch (Exception ignored) {}
+            }
+            rp.edit().putStringSet("keys", newKeys).apply();
         } finally {
             next(c);
         }
@@ -140,8 +166,70 @@ public class LevaAlarm extends BroadcastReceiver {
             if (am == null) return;
             Intent i = new Intent(c, LevaAlarm.class).setAction(REF);
             PendingIntent p = PendingIntent.getBroadcast(c, 4711, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 30 * 60 * 1000L, p);
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 15 * 60 * 1000L, p);
         } catch (Exception ignored) {}
+    }
+
+    static boolean owns(JSONObject fl, String me) {
+        try {
+            JSONObject w = fl.optJSONObject("whos");
+            JSONArray v = w == null ? null : w.optJSONObject("arrayValue") == null ? null : w.optJSONObject("arrayValue").optJSONArray("values");
+            if (v != null) { for (int q = 0; q < v.length(); q++) if (me.equals(v.optJSONObject(q).optString("stringValue"))) return true; return false; }
+            return me.equals(sv(fl, "who"));
+        } catch (Exception e) { return false; }
+    }
+
+    static boolean isAck(Context c, String id, String t, int st) { return c.getSharedPreferences(RPREF, Context.MODE_PRIVATE).getBoolean("a_" + id + "_" + t + "_" + st, false); }
+    static void ack(Context c, String id, String t, int st) { c.getSharedPreferences(RPREF, Context.MODE_PRIVATE).edit().putBoolean("a_" + id + "_" + t + "_" + st, true).apply(); }
+
+    static PendingIntent remPi(Context c, String id, String t, int st) {
+        Intent i = new Intent(c, LevaAlarm.class).setAction(REMIND).setData(android.net.Uri.parse("lhrem:" + id + "/" + st)).putExtra("id", id).putExtra("t", t).putExtra("st", st);
+        return PendingIntent.getBroadcast(c, ("rem:" + id + st).hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static void setRem(Context c, String id, String t, int st, long when) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent p = remPi(c, id, t, st);
+        try {
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
+        } catch (SecurityException e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p); }
+    }
+
+    /** Erinnerung 30 / 5 Minuten vorher: Termin frisch prüfen und Vollbild öffnen. */
+    static void remind(Context c, String id, String t, int st) throws Exception {
+        if (id == null || !okTime(t)) return;
+        if (!c.getSharedPreferences(RPREF, Context.MODE_PRIVATE).getBoolean("on", false)) return;
+        if (isAck(c, id, t, st)) return;
+        String code = code(c);
+        if (code.isEmpty()) return;
+        String tok = FamSync.token(c);
+        String url = col(code) + "/" + URLEncoder.encode(id, "UTF-8") + "?mask.fieldPaths=time&mask.fieldPaths=text&mask.fieldPaths=doneOn";
+        JSONObject d = new JSONObject(FamSync.http("GET", url, null, tok));
+        JSONObject fl = d.optJSONObject("fields");
+        if (!sv(fl, "doneOn").isEmpty()) return;
+        if (!t.equals(sv(fl, "time"))) { refresh(c); return; }
+        Intent a = new Intent(c, RemindActivity.class).putExtra("id", id).putExtra("t", t).putExtra("st", st).putExtra("x", sv(fl, "text"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent fp = PendingIntent.getActivity(c, ("remA:" + id + st).hashCode(), a, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            String ch = "termin_erinnerung";
+            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ch) == null) {
+                NotificationChannel nc = new NotificationChannel(ch, "Erinnerung vor LeVa-Terminen", NotificationManager.IMPORTANCE_HIGH);
+                nc.setSound(null, null); nc.enableVibration(false);
+                nm.createNotificationChannel(nc);
+            }
+            Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, ch) : new Notification.Builder(c);
+            String[] p = RemindActivity.parse(sv(fl, "text"));
+            nb.setSmallIcon(R.drawable.ic_stat).setContentTitle((st == 5 ? "Gleich geht’s los · " : "In 30 Minuten · ") + t + " Uhr")
+              .setContentText(p[1]).setOngoing(true).setContentIntent(fp).setFullScreenIntent(fp, true).setCategory(Notification.CATEGORY_ALARM);
+            if (Build.VERSION.SDK_INT < 26) nb.setPriority(Notification.PRIORITY_MAX);
+            nm.notify(("rem:" + id).hashCode(), nb.build());
+        }
+        boolean overlay = Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(c);
+        if (overlay) { try { c.startActivity(a); } catch (Exception ignored) {} }
     }
 
     static int mins(String t) { String[] p = t.split(":"); return Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]); }
