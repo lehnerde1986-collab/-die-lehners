@@ -307,7 +307,7 @@ public class TodoWidget extends AppWidgetProvider {
         v.removeAllViews(R.id.wsegs);
         java.util.List<JSONObject> gl = grouped(c);
         JSONArray mem = members(c);
-        if (all > 0 && all <= 24) {
+        if (false) {
             v.setViewVisibility(R.id.wsegs, View.VISIBLE);
             v.setViewVisibility(R.id.wbar, View.GONE);
             for (JSONObject o : gl) {
@@ -326,8 +326,7 @@ public class TodoWidget extends AppWidgetProvider {
             }
         } else {
             v.setViewVisibility(R.id.wsegs, View.GONE);
-            v.setProgressBar(R.id.wbar, Math.max(all, 1), done, false);
-            v.setViewVisibility(R.id.wbar, all == 0 ? View.GONE : View.VISIBLE);
+            v.setViewVisibility(R.id.wbar, View.GONE);
         }
         v.setTextViewText(R.id.wempty, it == null ? "Bitte die App kurz öffnen" : "Heute keine Aufgaben 🎉");
 
