@@ -117,7 +117,7 @@ public class WidgetConfigActivity extends Activity {
                 t3.setPadding(0, Math.round(18 * dp), 0, Math.round(4 * dp));
                 root.addView(t3);
                 android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
-                String cur = getSharedPreferences(CalData.PREF, MODE_PRIVATE).getString("first", "");
+                String curF = getSharedPreferences(CalData.PREF, MODE_PRIVATE).getString("first", "");
                 java.util.List<String> ids = new java.util.ArrayList<>(); java.util.List<String> labels = new java.util.ArrayList<>();
                 ids.add(""); labels.add("Automatisch: wer auf diesem Handy angemeldet ist");
                 for (int k = 0; k < mem.length(); k++) { org.json.JSONObject m = mem.optJSONObject(k); if (m == null) continue; ids.add(m.optString("id")); labels.add("Aufgaben von " + m.optString("n") + " zuerst"); }
@@ -127,7 +127,7 @@ public class WidgetConfigActivity extends Activity {
                     rb.setId(1000 + k);
                     rb.setPadding(Math.round(6 * dp), Math.round(8 * dp), 0, Math.round(8 * dp));
                     rg.addView(rb);
-                    if (ids.get(k).equals(cur == null ? "" : cur)) rb.setChecked(true);
+                    if (ids.get(k).equals(curF == null ? "" : curF)) rb.setChecked(true);
                 }
                 rg.setOnCheckedChangeListener((g, cid) -> {
                     int k = cid - 1000;
