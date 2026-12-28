@@ -177,6 +177,39 @@ public class TodoWidget extends AppWidgetProvider {
         return out;
     }
 
+    static boolean dynSize(Context c, int wid) { return c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE).getBoolean("dyn_" + wid, false); }
+
+    /** Schrift-Faktor: fest = 1; dynamisch = so groß wie möglich, ohne dass etwas abgeschnitten wird. */
+    static float scale(Context c, int wid) {
+        if (!dynSize(c, wid)) return 1f;
+        try {
+            android.os.Bundle o = AppWidgetManager.getInstance(c).getAppWidgetOptions(wid);
+            boolean land = c.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            int w = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+            int h = o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+            if (w <= 0 || h <= 0) return 1f;
+            float fs = Math.max(0.8f, c.getResources().getConfiguration().fontScale);
+            java.util.List<JSONObject> g = grouped(c);
+            int rows = 0, heads = 0; float maxW = 0;
+            for (JSONObject x : g) {
+                rows++;
+                if (x.optBoolean("_gh")) heads++;
+                String tx = x.optString("x");
+                float lead = 28 + (x.optString("t").isEmpty() ? 0 : 5 * 0.62f * 11.5f + 5) + (("in".equals(x.optString("k")) || "out".equals(x.optString("k"))) ? 25 : 0);
+                float need = lead + tx.length() * 0.56f * 14f * fs;
+                if (need > maxW) maxW = need;
+            }
+            if (rows == 0) return 1f;
+            float availW = w - 16 - 4;
+            float wf = maxW <= 0 ? 2f : (availW - 28) / Math.max(1f, maxW - 28);
+            float content = rows * 25f * fs + heads * 18f * fs;
+            float availH = h - 14 - 26 * fs;
+            float hf = availH / content;
+            float f = Math.min(wf, hf);
+            return Math.max(0.7f, Math.min(1.6f, f));
+        } catch (Exception e) { return 1f; }
+    }
+
     static String expanded(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("exp", ""); }
     static void setExpanded(Context c, String id) { c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("exp", id == null ? "" : id).commit(); }
     static int textAlpha(Context c, int wid) { return Math.max(30, Math.min(100, c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE).getInt("ta_" + wid, 100))); }
@@ -362,6 +395,12 @@ public class TodoWidget extends AppWidgetProvider {
         } catch (Exception ignored) {}
     }
 
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle o) {
+        draw(c, m, id);
+        m.notifyAppWidgetViewDataChanged(new int[]{id}, R.id.wlist);
+    }
+
     static void draw(Context c, AppWidgetManager m, int id) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_todo);
         String sd = selDay(c);
@@ -377,6 +416,7 @@ public class TodoWidget extends AppWidgetProvider {
         if (it != null) for (int k = 0; k < it.length(); k++) if (it.optJSONObject(k) != null && it.optJSONObject(k).optInt("d") == 1) done++;
         int ta = textAlpha(c, id);
         v.setTextColor(R.id.wdate, TodoWidgetService.alpha(android.graphics.Color.parseColor("#22252B"), ta));
+        v.setTextViewTextSize(R.id.wdate, android.util.TypedValue.COMPLEX_UNIT_SP, 15f * scale(c, id));
         v.setTextViewText(R.id.wcount, "");
         v.setViewVisibility(R.id.wcount, View.GONE);
         v.setTextColor(R.id.wcount, TodoWidgetService.alpha(android.graphics.Color.parseColor("#16A34A"), ta));

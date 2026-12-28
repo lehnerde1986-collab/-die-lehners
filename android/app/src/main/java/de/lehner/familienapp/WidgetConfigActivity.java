@@ -109,6 +109,26 @@ public class WidgetConfigActivity extends Activity {
             bold.setPadding(Math.round(6 * dp), Math.round(10 * dp), 0, Math.round(10 * dp));
             bold.setOnCheckedChangeListener((cb, on) -> { getSharedPreferences(CalData.PREF, MODE_PRIVATE).edit().putBoolean("tb_" + id, on).commit(); TodoWidget.refreshAll(getApplicationContext()); });
             root.addView(bold);
+            {
+                TextView t5 = new TextView(this);
+                t5.setText("Schriftgröße");
+                t5.setTextSize(21); t5.setTypeface(Typeface.DEFAULT_BOLD); t5.setTextColor(Color.parseColor("#22252B"));
+                t5.setPadding(0, Math.round(18 * dp), 0, Math.round(4 * dp));
+                root.addView(t5);
+                android.widget.RadioGroup rgS = new android.widget.RadioGroup(this);
+                String[] lbS = {"Fest (wie jetzt)", "Dynamisch: passt sich der Widget-Größe an, so groß wie möglich ohne Abschneiden"};
+                boolean dynNow = TodoWidget.dynSize(this, id);
+                for (int k = 0; k < 2; k++) {
+                    android.widget.RadioButton rbS = new android.widget.RadioButton(this);
+                    rbS.setText(lbS[k]); rbS.setTextSize(16); rbS.setTextColor(Color.parseColor("#22252B"));
+                    rbS.setId(2000 + k);
+                    rbS.setPadding(Math.round(6 * dp), Math.round(8 * dp), 0, Math.round(8 * dp));
+                    rgS.addView(rbS);
+                    if ((k == 1) == dynNow) rbS.setChecked(true);
+                }
+                rgS.setOnCheckedChangeListener((g2, cid2) -> { getSharedPreferences(CalData.PREF, MODE_PRIVATE).edit().putBoolean("dyn_" + id, cid2 == 2001).commit(); TodoWidget.refreshAll(getApplicationContext()); });
+                root.addView(rgS);
+            }
             org.json.JSONArray mem = TodoWidget.members(this);
             {
                 TextView t3 = new TextView(this);

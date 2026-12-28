@@ -31,12 +31,14 @@ public class TodoWidgetService extends RemoteViewsService {
         final Context c; final int wid;
         final List<JSONObject> rows = new ArrayList<>();
         JSONArray mem;
+        float sc = 1f;
         F(Context c, int wid) { this.c = c; this.wid = wid; }
         public void onCreate() {}
         public void onDataSetChanged() {
             rows.clear();
             mem = TodoWidget.members(c);
             rows.addAll(TodoWidget.grouped(c));
+            sc = TodoWidget.scale(c, wid);
         }
         public void onDestroy() { rows.clear(); }
         public int getCount() { return rows.size(); }
@@ -56,6 +58,12 @@ public class TodoWidgetService extends RemoteViewsService {
             JSONObject o = rows.get(p);
             int ta = TodoWidget.textAlpha(c, wid);
             boolean bold = TodoWidget.textBold(c, wid);
+            final int SP = android.util.TypedValue.COMPLEX_UNIT_SP;
+            r.setTextViewTextSize(R.id.rghl, SP, 11.5f * sc);
+            r.setTextViewTextSize(R.id.rtext, SP, 14f * sc);
+            r.setTextViewTextSize(R.id.rstrike, SP, 14f * sc);
+            r.setTextViewTextSize(R.id.rtime, SP, 11.5f * sc);
+            r.setTextViewTextSize(R.id.rdet, SP, 12.5f * sc);
             String id = o.optString("i");
             boolean done = o.optInt("d") == 1;
             // Gruppen-Überschrift
@@ -83,7 +91,7 @@ public class TodoWidgetService extends RemoteViewsService {
             r.setTextViewText(R.id.rarr, arr);
             r.setInt(R.id.rarr, "setBackgroundResource", tag ? ("in".equals(k) ? R.drawable.w_tag_g : R.drawable.w_tag_o) : 0);
             r.setTextColor(R.id.rarr, tag ? alpha(Color.WHITE, done ? 70 : 100) : alpha(Color.parseColor("#1E9E48"), ta));
-            r.setFloat(R.id.rarr, "setTextSize", tag ? 8.5f : 12f);
+            r.setFloat(R.id.rarr, "setTextSize", (tag ? 8.5f : 12f) * sc);
             r.setViewPadding(R.id.rarr, tag ? Math.round(6 * c.getResources().getDisplayMetrics().density) : 0, tag ? Math.round(2 * c.getResources().getDisplayMetrics().density) : 0, tag ? Math.round(6 * c.getResources().getDisplayMetrics().density) : 0, tag ? Math.round(2 * c.getResources().getDisplayMetrics().density) : 0);
             r.setFloat(R.id.rarr, "setAlpha", done && tag ? 0.55f : 1f);
             if (tag) {
