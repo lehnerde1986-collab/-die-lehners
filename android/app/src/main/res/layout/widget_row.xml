@@ -4,7 +4,7 @@
     <LinearLayout android:id="@+id/rgh" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
         android:gravity="center_vertical" android:paddingTop="4dp" android:paddingBottom="0dp" android:visibility="gone">
         <ImageView android:id="@+id/rghdot" android:layout_width="8dp" android:layout_height="8dp" android:src="@drawable/w_dot" android:layout_marginEnd="7dp"/>
-        <TextView android:id="@+id/rghl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp"
+        <TextView android:id="@+id/rghl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11.5sp"
             android:textStyle="bold" android:letterSpacing="0.06" android:textColor="#6A7380"/>
     </LinearLayout>
     <LinearLayout android:id="@+id/rmain" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="24dp"

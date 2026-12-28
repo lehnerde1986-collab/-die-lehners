@@ -377,7 +377,8 @@ public class TodoWidget extends AppWidgetProvider {
         if (it != null) for (int k = 0; k < it.length(); k++) if (it.optJSONObject(k) != null && it.optJSONObject(k).optInt("d") == 1) done++;
         int ta = textAlpha(c, id);
         v.setTextColor(R.id.wdate, TodoWidgetService.alpha(android.graphics.Color.parseColor("#22252B"), ta));
-        v.setTextViewText(R.id.wcount, all == 0 ? "" : done + " von " + all + " ✓");
+        v.setTextViewText(R.id.wcount, "");
+        v.setViewVisibility(R.id.wcount, View.GONE);
         v.setTextColor(R.id.wcount, TodoWidgetService.alpha(android.graphics.Color.parseColor("#16A34A"), ta));
         // ein Stück pro Aufgabe, Farbe der zuständigen Person
         v.removeAllViews(R.id.wsegs);
