@@ -544,6 +544,19 @@ public class TodoWidget extends AppWidgetProvider {
             Intent qa = new Intent(c, QuickAddActivity.class).putExtra("day", selDay(c)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             v.setOnClickPendingIntent(R.id.wplus, PendingIntent.getActivity(c, 33000 + id, qa, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
+        // Knöpfe (Plus, Abgleich, Zahnrad) so breit wie ein Tages-Reiter – passt sich der Widget-Breite an
+        if (android.os.Build.VERSION.SDK_INT >= 31) try {
+            android.os.Bundle wo = m.getAppWidgetOptions(id);
+            boolean land = c.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            int ww = wo.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+            if (ww > 0) {
+                float tw = Math.max(36f, Math.min(72f, (ww - 8f - 8f - 7 * 3f) / 7f));
+                float th = Math.max(36f, Math.min(46f, tw * 0.85f));
+                int U = android.util.TypedValue.COMPLEX_UNIT_DIP;
+                for (int bid : new int[]{R.id.wplus, R.id.wsync, R.id.wgear}) { v.setViewLayoutWidth(bid, tw, U); v.setViewLayoutHeight(bid, th, U); }
+                v.setViewLayoutMargin(R.id.wsync, RemoteViews.MARGIN_END, 8f + tw + 4f, U);
+            }
+        } catch (Throwable ignored) {}
         // Reiter: ab heute 7 Tage, antippen zeigt den Tag
         v.removeAllViews(R.id.wtabs);
         Calendar tc = Calendar.getInstance();
