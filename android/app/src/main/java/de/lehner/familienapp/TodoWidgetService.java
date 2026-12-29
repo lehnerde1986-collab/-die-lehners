@@ -73,6 +73,7 @@ public class TodoWidgetService extends RemoteViewsService {
                 r.setTextColor(R.id.rghl, alpha(Color.parseColor("#6A7380"), ta));
                 r.setInt(R.id.rghdot, "setColorFilter", o.optInt("_gc", Color.GRAY));
             } else r.setViewVisibility(R.id.rgh, View.GONE);
+            r.setViewVisibility(R.id.rsep, o.optBoolean("_sep") ? View.VISIBLE : View.GONE);
             // Zeile
             String x = o.optString("x");
             r.setTextViewText(R.id.rtext, x);

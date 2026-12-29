@@ -27,6 +27,8 @@
                 android:text="Heute keine To-Dos" android:textColor="#6B7280" android:textSize="14sp"/>
         </FrameLayout>
     </LinearLayout>
+    <ImageView android:id="@+id/wsync" android:layout_width="34dp" android:layout_height="34dp" android:layout_gravity="bottom|end"
+        android:layout_marginEnd="46dp" android:layout_marginBottom="6dp" android:padding="7dp" android:background="@drawable/w_gearbg" android:src="@drawable/w_sync" android:contentDescription="Jetzt abgleichen"/>
     <ImageView android:id="@+id/wgear" android:layout_width="34dp" android:layout_height="34dp" android:layout_gravity="bottom|end"
         android:layout_marginEnd="6dp" android:layout_marginBottom="6dp" android:padding="7dp" android:background="@drawable/w_gearbg" android:src="@drawable/w_gear" android:contentDescription="Einstellungen"/>
 </FrameLayout>

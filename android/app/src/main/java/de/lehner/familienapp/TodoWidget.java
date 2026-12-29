@@ -24,6 +24,7 @@ import java.util.Locale;
 public class TodoWidget extends AppWidgetProvider {
     static final String PREF = "lhwidget";
     static final String TICK = "de.lehner.familienapp.WIDGET_TICK";
+    static final String SYNC = "de.lehner.familienapp.WIDGET_SYNC";
     static final String TAP = "de.lehner.familienapp.WIDGET_TAP";
 
     static String today() { return new SimpleDateFormat("yyyy-MM-dd", Locale.GERMANY).format(new Date()); }
@@ -141,13 +142,17 @@ public class TodoWidget extends AppWidgetProvider {
             else if ("_none".equals(key)) { label = "OHNE ZUSTÄNDIGKEIT"; cc = android.graphics.Color.parseColor("#B3B9C2"); }
             else if (key.startsWith("n:")) { label = key.substring(2).toUpperCase(Locale.GERMANY); cc = android.graphics.Color.GRAY; }
             else { label = String.valueOf(nm.get(key)).toUpperCase(Locale.GERMANY); cc = col.containsKey(key) ? col.get(key) : android.graphics.Color.GRAY; }
-            int open = 0; for (JSONObject o : L) if (o.optInt("d") != 1) open++;
+            // Abgehaktes rutscht in der eigenen Gruppe nach unten, getrennt durch eine feine Linie
+            java.util.List<JSONObject> op = new java.util.ArrayList<>(), dn = new java.util.ArrayList<>();
+            for (JSONObject o : L) (o.optInt("d") == 1 ? dn : op).add(o);
+            L = new java.util.ArrayList<>(op); L.addAll(dn);
             for (int k = 0; k < L.size(); k++) {
                 JSONObject o = L.get(k);
                 try {
                     o.put("_g", key);
                     o.put("_gh", k == 0);
-                    if (k == 0) { o.put("_gl", "_ev".equals(key) ? label + " · " + L.size() : label + (open > 0 ? " · " + open + " OFFEN" : " · ERLEDIGT")); o.put("_gc", cc); }
+                    o.put("_sep", k == op.size() && k > 0);
+                    if (k == 0) { o.put("_gl", label); o.put("_gc", cc); }
                 } catch (Exception ignored) {}
                 out.add(o);
             }
@@ -401,6 +406,23 @@ public class TodoWidget extends AppWidgetProvider {
     public void onReceive(Context c, Intent i) {
         super.onReceive(c, i);
         String a = i.getAction();
+        if (SYNC.equals(a)) {
+            final Context ac = c.getApplicationContext();
+            final PendingResult pr = goAsync();
+            android.widget.Toast.makeText(ac, "Abgleich läuft …", android.widget.Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                boolean ok = true;
+                try { LevaAlarm.quick(ac); } catch (Exception e) { ok = false; }
+                try { LevaAlarm.refresh(ac); } catch (Exception e) { ok = false; }
+                final boolean fine = ok;
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    CalData.refreshEverything(ac);
+                    android.widget.Toast.makeText(ac, fine ? "Abgeglichen ✓" : "Abgleich hat nicht geklappt – Internet prüfen", android.widget.Toast.LENGTH_SHORT).show();
+                    pr.finish();
+                });
+            }).start();
+            return;
+        }
         if (TAP.equals(a)) {
             handle(c, i.getStringExtra("op") == null ? "tick" : i.getStringExtra("op"), i.getStringExtra("id"), i.getIntExtra("d", 0), i.getStringExtra("to"));
             return;
@@ -497,6 +519,7 @@ public class TodoWidget extends AppWidgetProvider {
         PendingIntent pi = PendingIntent.getActivity(c, 3, op, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         v.setOnClickPendingIntent(R.id.whead, pi);
         v.setOnClickPendingIntent(R.id.wgear, CalData.config(c, id));
+        v.setOnClickPendingIntent(R.id.wsync, PendingIntent.getBroadcast(c, 34000 + id, new Intent(c, TodoWidget.class).setAction(SYNC), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         {
             Intent qa = new Intent(c, QuickAddActivity.class).putExtra("day", selDay(c)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             v.setOnClickPendingIntent(R.id.wplus, PendingIntent.getActivity(c, 33000 + id, qa, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));

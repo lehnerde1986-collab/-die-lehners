@@ -7,6 +7,8 @@
         <TextView android:id="@+id/rghl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11.5sp"
             android:textStyle="bold" android:letterSpacing="0.06" android:textColor="#6A7380"/>
     </LinearLayout>
+    <ImageView android:id="@+id/rsep" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginStart="28dp" android:layout_marginEnd="6dp"
+        android:src="@drawable/w_dash" android:scaleType="fitXY" android:layerType="software" android:visibility="gone"/>
     <LinearLayout android:id="@+id/rmain" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="24dp"
         android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="1dp" android:paddingBottom="1dp" android:paddingStart="0dp">
         <ImageView android:id="@+id/rbox" android:layout_width="24dp" android:layout_height="24dp" android:padding="3.5dp" android:src="@drawable/w_box" android:layout_marginEnd="4dp"/>
