@@ -472,7 +472,9 @@ public class TodoWidget extends AppWidgetProvider {
                 final boolean fine = ok;
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                     CalData.refreshEverything(ac);
-                    android.widget.Toast.makeText(ac, fine ? "Abgeglichen ✓" : "Abgleich hat nicht geklappt – Internet prüfen", android.widget.Toast.LENGTH_SHORT).show();
+                    StringBuilder tl = new StringBuilder();
+                    try { for (JSONObject e : CalData.list(CalData.load(ac), selDay(ac))) { if (tl.length() > 0) tl.append(", "); tl.append(e.optString("x")).append(e.optInt("td") == 1 ? "*" : ""); } } catch (Exception ignored) {}
+                    android.widget.Toast.makeText(ac, (fine ? "Abgeglichen ✓" : "Abgleich hat nicht geklappt – Internet prüfen") + "\nTermine: " + (tl.length() == 0 ? "keine" : tl), android.widget.Toast.LENGTH_LONG).show();
                     pr.finish();
                 });
             }).start();
