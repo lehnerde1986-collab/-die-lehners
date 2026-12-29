@@ -126,18 +126,18 @@ public class WidgetConfigActivity extends Activity {
                     final TextView lb = new TextView(this);
                     lb.setTextSize(15); lb.setTypeface(Typeface.DEFAULT_BOLD); lb.setTextColor(Color.parseColor("#5B636C"));
                     lb.setPadding(Math.round(6 * dp), Math.round(12 * dp), 0, 0);
-                    final android.widget.SeekBar sb = new android.widget.SeekBar(this);
-                    sb.setMax(hi[k] - lo[k]);
-                    sb.setProgress(Math.max(0, Math.min(hi[k] - lo[k], curG[k] - lo[k])));
-                    final Runnable lab = () -> { int v = sb.getProgress() + lo[kk]; lb.setText(sl[kk] + "   " + (kk == 2 ? (v <= 2 ? "eng" : v >= 9 ? "weit" : "mittel") + " (" + v + ")" : v + " %")); };
+                    final android.widget.SeekBar gsb = new android.widget.SeekBar(this);
+                    gsb.setMax(hi[k] - lo[k]);
+                    gsb.setProgress(Math.max(0, Math.min(hi[k] - lo[k], curG[k] - lo[k])));
+                    final Runnable lab = () -> { int v = gsb.getProgress() + lo[kk]; lb.setText(sl[kk] + "   " + (kk == 2 ? (v <= 2 ? "eng" : v >= 9 ? "weit" : "mittel") + " (" + v + ")" : v + " %")); };
                     lab.run();
-                    sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                    gsb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
                         public void onProgressChanged(android.widget.SeekBar b, int pr, boolean u) { lab.run(); }
                         public void onStartTrackingTouch(android.widget.SeekBar b) {}
                         public void onStopTrackingTouch(android.widget.SeekBar b) { gp.edit().putInt(key[kk] + id, b.getProgress() + lo[kk]).putBoolean("dyn_" + id, false).commit(); TodoWidget.refreshAll(getApplicationContext()); }
                     });
                     root.addView(lb);
-                    root.addView(sb);
+                    root.addView(gsb);
                 }
                 android.widget.CheckBox tap = new android.widget.CheckBox(this);
                 tap.setText("Große Tippfläche zum Abhaken (auch knapp daneben tippen hakt ab)");
