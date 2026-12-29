@@ -563,12 +563,15 @@ public class TodoWidget extends AppWidgetProvider {
                 v.setViewLayoutMargin(R.id.wsync, RemoteViews.MARGIN_END, 8f + tw + 4f, U);
             }
         } catch (Throwable ignored) {}
-        // Reiter: ab heute 7 Tage, antippen zeigt den Tag
+        // Reiter fest Mo–So; jeder zeigt den nächsten passenden Tag ab heute (vergangene Tage = schon nächste Woche)
         v.removeAllViews(R.id.wtabs);
-        Calendar tc = Calendar.getInstance();
-        String selT = selDay(c);
+        String selT = selDay(c), todayS = CalData.today();
         SimpleDateFormat wdf = new SimpleDateFormat("EE", Locale.GERMANY);
+        Calendar now0 = Calendar.getInstance();
+        int todayIdx = (now0.get(Calendar.DAY_OF_WEEK) + 5) % 7; // Mo = 0 … So = 6
         for (int ti = 0; ti < nTabs; ti++) {
+            Calendar tc = Calendar.getInstance();
+            tc.add(Calendar.DAY_OF_YEAR, (ti - todayIdx + 7) % 7);
             String ds = CalData.iso(tc);
             RemoteViews tb = new RemoteViews(c.getPackageName(), R.layout.w_dtab);
             // T5: Wochentag klein oben, Tageszahl groß darunter; gewählter Tag dunkel; äußere Reiter folgen der Rahmenrundung
@@ -578,13 +581,13 @@ public class TodoWidget extends AppWidgetProvider {
             sp.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), wd.length() + 1, sp.length(), 0);
             tb.setTextViewText(R.id.dtab, sp);
             tb.setTextViewTextSize(R.id.dtab, android.util.TypedValue.COMPLEX_UNIT_SP, tabSp);
-            boolean on = ds.equals(selT);
-            int bg = ti == 0 ? (on ? R.drawable.w_t5sl : R.drawable.w_t5l) : ti == nTabs - 1 ? (on ? R.drawable.w_t5sr : R.drawable.w_t5r) : (on ? R.drawable.w_t5s : R.drawable.w_t5);
+            boolean on = ds.equals(selT), isTd = ds.equals(todayS);
+            // gewählt = dunkel; heute (wenn ein anderer Tag gewählt ist) = dunkler Rahmen
+            int bg = ti == 0 ? (on ? R.drawable.w_t5sl : isTd ? R.drawable.w_t5tl : R.drawable.w_t5l) : ti == nTabs - 1 ? (on ? R.drawable.w_t5sr : isTd ? R.drawable.w_t5tr : R.drawable.w_t5r) : (on ? R.drawable.w_t5s : isTd ? R.drawable.w_t5t : R.drawable.w_t5);
             tb.setInt(R.id.dtab, "setBackgroundResource", bg);
             tb.setTextColor(R.id.dtab, android.graphics.Color.parseColor(on ? "#FFFFFF" : "#5B636C"));
             tb.setOnClickPendingIntent(R.id.dtab, CalMonthWidget.dayTap(c, ds, 31000 + ti));
             v.addView(R.id.wtabs, tb);
-            tc.add(Calendar.DAY_OF_YEAR, 1);
         }
         v.setOnClickPendingIntent(R.id.wempty, pi);
         Intent tap = new Intent(c, WidgetTap.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
