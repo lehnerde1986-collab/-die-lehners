@@ -5,8 +5,13 @@
         android:src="@drawable/w_bg" android:scaleType="fitXY"/>
     <LinearLayout android:id="@+id/wroot" android:layout_width="match_parent" android:layout_height="match_parent"
         android:orientation="vertical" android:paddingStart="8dp" android:paddingEnd="6dp" android:paddingTop="8dp" android:paddingBottom="6dp">
-        <LinearLayout android:id="@+id/wtabs" android:layout_width="match_parent" android:layout_height="52dp" android:orientation="horizontal"
-            android:layout_marginBottom="6dp" android:layout_marginEnd="2dp"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="30dp" android:orientation="horizontal"
+            android:layout_marginBottom="4dp" android:layout_marginEnd="2dp">
+            <LinearLayout android:id="@+id/wtabs" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="horizontal"/>
+            <TextView android:id="@+id/wplus" android:layout_width="34dp" android:layout_height="match_parent"
+                android:background="@drawable/w_kboxdarktr" android:gravity="center" android:text="+" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold"
+                android:includeFontPadding="false" android:contentDescription="Neu anlegen"/>
+        </LinearLayout>
         <LinearLayout android:id="@+id/whead" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
             <TextView android:id="@+id/wdate" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
                 android:text="Heute" android:textColor="#22252B" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
@@ -24,11 +29,6 @@
                 android:text="Heute keine To-Dos" android:textColor="#6B7280" android:textSize="14sp"/>
         </FrameLayout>
     </LinearLayout>
-    <!-- Plus oben rechts unter der Tages-Leiste (Überschrift entfällt, die Leiste zeigt den Tag) -->
-    <TextView android:id="@+id/wplus" android:layout_width="46dp" android:layout_height="40dp" android:layout_gravity="top|end"
-        android:layout_marginTop="66dp" android:layout_marginEnd="8dp"
-        android:background="@drawable/w_kboxdark" android:gravity="center" android:text="+" android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold"
-        android:includeFontPadding="false" android:contentDescription="Neu anlegen"/>
     <ImageView android:id="@+id/wsync" android:layout_width="46dp" android:layout_height="40dp" android:layout_gravity="bottom|end"
         android:layout_marginEnd="58dp" android:layout_marginBottom="8dp" android:padding="9dp" android:background="@drawable/w_kbox" android:src="@drawable/w_sync" android:contentDescription="Jetzt abgleichen"/>
     <ImageView android:id="@+id/wgear" android:layout_width="46dp" android:layout_height="40dp" android:layout_gravity="bottom|end"

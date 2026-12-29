@@ -553,13 +553,14 @@ public class TodoWidget extends AppWidgetProvider {
         } catch (Throwable ignored) {}
         // Immer 7 Tage (heute + 6); die Größe der Reiter und Knöpfe passt sich der Widget-Breite an
         final int nTabs = 7;
-        final float tabSp = ww <= 0 ? 11f : Math.max(7.5f, Math.min(11f, ((ww - 16f - 21f) / 7f) * 0.24f));
+        final float tabSp = ww <= 0 ? 15f : Math.max(10f, Math.min(15f, ((ww - 16f - 24f - 34f) / 7f) * 0.30f));
         if (android.os.Build.VERSION.SDK_INT >= 31) try {
             if (ww > 0) {
                 float tw = Math.max(26f, Math.min(64f, (ww - 8f - 8f - nTabs * 3f) / nTabs));
-                float th = Math.max(30f, Math.min(46f, tw * 0.85f));
+                float th = Math.max(30f, Math.min(40f, tw * 0.75f));
                 int U = android.util.TypedValue.COMPLEX_UNIT_DIP;
-                for (int bid : new int[]{R.id.wplus, R.id.wsync, R.id.wgear}) { v.setViewLayoutWidth(bid, tw, U); v.setViewLayoutHeight(bid, th, U); }
+                v.setViewLayoutWidth(R.id.wplus, Math.max(30f, Math.min(44f, tw * 0.8f)), U);
+                for (int bid : new int[]{R.id.wsync, R.id.wgear}) { v.setViewLayoutWidth(bid, tw, U); v.setViewLayoutHeight(bid, th, U); }
                 v.setViewLayoutMargin(R.id.wsync, RemoteViews.MARGIN_END, 8f + tw + 4f, U);
             }
         } catch (Throwable ignored) {}
@@ -576,14 +577,16 @@ public class TodoWidget extends AppWidgetProvider {
             RemoteViews tb = new RemoteViews(c.getPackageName(), R.layout.w_dtab);
             // T5: Wochentag klein oben, Tageszahl groß darunter; gewählter Tag dunkel; äußere Reiter folgen der Rahmenrundung
             String wd = wdf.format(tc.getTime()).replace(".", "").toUpperCase(Locale.GERMANY), dn = String.valueOf(tc.get(Calendar.DAY_OF_MONTH));
-            android.text.SpannableString sp = new android.text.SpannableString(wd + "\n" + dn);
-            sp.setSpan(new android.text.style.RelativeSizeSpan(1.85f), wd.length() + 1, sp.length(), 0);
+            // S3: Wochentag klein vor der Zahl, eine Zeile
+            wd = wd.charAt(0) + wd.substring(1).toLowerCase(Locale.GERMANY);
+            android.text.SpannableString sp = new android.text.SpannableString(wd + " " + dn);
+            sp.setSpan(new android.text.style.RelativeSizeSpan(0.62f), 0, wd.length(), 0);
             sp.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), wd.length() + 1, sp.length(), 0);
             tb.setTextViewText(R.id.dtab, sp);
             tb.setTextViewTextSize(R.id.dtab, android.util.TypedValue.COMPLEX_UNIT_SP, tabSp);
             boolean on = ds.equals(selT), isTd = ds.equals(todayS);
             // gewählt = dunkel; heute (wenn ein anderer Tag gewählt ist) = dunkler Rahmen
-            int bg = ti == 0 ? (on ? R.drawable.w_t5sl : isTd ? R.drawable.w_t5tl : R.drawable.w_t5l) : ti == nTabs - 1 ? (on ? R.drawable.w_t5sr : isTd ? R.drawable.w_t5tr : R.drawable.w_t5r) : (on ? R.drawable.w_t5s : isTd ? R.drawable.w_t5t : R.drawable.w_t5);
+            int bg = ti == 0 ? (on ? R.drawable.w_t5sl : isTd ? R.drawable.w_t5tl : R.drawable.w_t5l) : (on ? R.drawable.w_t5s : isTd ? R.drawable.w_t5t : R.drawable.w_t5);
             tb.setInt(R.id.dtab, "setBackgroundResource", bg);
             tb.setTextColor(R.id.dtab, android.graphics.Color.parseColor(on ? "#FFFFFF" : "#5B636C"));
             tb.setOnClickPendingIntent(R.id.dtab, CalMonthWidget.dayTap(c, ds, 31000 + ti));
