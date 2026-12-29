@@ -261,6 +261,26 @@ public class TodoWidget extends AppWidgetProvider {
             p.edit().putString("acts", q.toString()).commit();
         } catch (Exception ignored) {}
     }
+    /** Schnell-Anlegen, das noch nicht in der Datenbank angekommen ist, erneut senden. */
+    static void retryNew(Context c, String code) {
+        try {
+            SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            JSONArray q = new JSONArray(p.getString("acts", "[]"));
+            boolean ch = false;
+            for (int k = 0; k < q.length(); k++) {
+                JSONObject a = q.optJSONObject(k);
+                if (a == null || !"new".equals(a.optString("op")) || a.optBoolean("ok")) continue;
+                if (FamSync.create(c, code, a.optString("c"), a.optString("id"), a.optJSONObject("o"))) { a.put("ok", true); ch = true; }
+            }
+            if (ch) synchronized (TodoWidget.class) {
+                JSONArray cur = new JSONArray(p.getString("acts", "[]"));
+                for (int k = 0; k < cur.length(); k++) { JSONObject a = cur.optJSONObject(k); if (a == null || !"new".equals(a.optString("op"))) continue;
+                    for (int j = 0; j < q.length(); j++) { JSONObject b = q.optJSONObject(j); if (b != null && b.optBoolean("ok") && b.optString("id").equals(a.optString("id"))) a.put("ok", true); } }
+                p.edit().putString("acts", cur.toString()).commit();
+            }
+        } catch (Exception ignored) {}
+    }
+
     static synchronized String takeActs(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         String q = p.getString("acts", "[]");

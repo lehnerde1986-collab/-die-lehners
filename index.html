@@ -238,6 +238,7 @@ function wgPh(u){let h=5381;const t=u.length>4000?u.slice(0,2000)+u.slice(-2000)
  if(!__wgPhSent.has(key)&&window.LHApp&&LHApp.widgetPhoto){__wgPhSent.add(key);setTimeout(()=>{try{LHApp.widgetPhoto(key,u)}catch(e){}},0)}return key}
 function wgActs(){try{if(!window.LHApp||!LHApp.widgetActs)return 0;const a=JSON.parse(LHApp.widgetActs()||'[]');let n=0;batching=true;
  for(const x of a){if(x.op==='ord'&&/^\d{4}-\d\d-\d\d$/.test(x.date||'')&&Array.isArray(x.ids)){put('settings','tord_'+x.date,{ids:x.ids.map(String)});n++}
+  if(x.op==='new'&&(x.c==='todos'||x.c==='events')&&x.id&&x.o&&typeof x.o==='object'){if(!x.ok&&!S[x.c][x.id]){put(x.c,String(x.id),x.o);n++}continue}
   if(x.op==='to'&&Array.isArray(x.w)){const l=(/^\d{4}-\d\d-\d\d$/.test(x.date||'')&&wgL(x.date))||tlists().find(y=>y.wd&&y.today);const t=l&&tItems(l).find(y=>y.id===x.id);if(!t)continue;const w=x.w.filter(M);if(!w.length)continue;put('todos',t.id,{...tClean(t),who:'',whos:w});try{evSync(t,w)}catch(e){}n++}}
  batching=false;return n}catch(e){batching=false;return 0}}
 document.addEventListener('click',e=>{if(Date.now()-(window.__hoT||0)<800&&!(e.target&&e.target.closest&&e.target.closest('[data-act=hosend]'))){e.stopPropagation();e.preventDefault()}},true);

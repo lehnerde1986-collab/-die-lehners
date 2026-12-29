@@ -136,13 +136,20 @@ public class FamSync {
     }
 
     /** Neuen Eintrag (To-Do oder Termin) anlegen – wie in der App. */
+    static volatile String lastErr = "";
     static boolean create(Context c, String code, String coll, String id, JSONObject obj) {
+        lastErr = "";
         try {
             if (code == null || code.isEmpty()) return false;
             String tok = token(c);
             String url = base(code) + coll + "/" + java.net.URLEncoder.encode(id, "UTF-8") + "?currentDocument.exists=false";
             http("PATCH", url, new JSONObject().put("fields", fields(obj)).toString(), tok);
             return true;
-        } catch (Exception e) { return false; }
+        } catch (Exception e) {
+            String m = String.valueOf(e.getMessage());
+            if (m.contains("409") || m.contains("ALREADY_EXISTS")) return true;
+            lastErr = e.getClass().getSimpleName() + ": " + (m.length() > 140 ? m.substring(0, 140) : m);
+            return false;
+        }
     }
 }

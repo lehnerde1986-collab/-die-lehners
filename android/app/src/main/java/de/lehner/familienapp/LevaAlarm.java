@@ -229,6 +229,7 @@ public class LevaAlarm extends BroadcastReceiver {
         long now = System.currentTimeMillis();
         long last = rp.getLong("qs_last", 0);
         if (last <= 0 || now - last > 3 * 86400000L) last = now - 10 * 60 * 1000L;
+        TodoWidget.retryNew(c, code);
         String tok = FamSync.token(c);
         long max = last;
         boolean ch = false, added = false;

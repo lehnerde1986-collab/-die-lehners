@@ -518,15 +518,18 @@ public class QuickAddActivity extends Activity {
         } catch (Exception e) { fail("Konnte nicht vorbereitet werden."); return; }
         busy = true; paint();
         final Context ac = getApplicationContext();
+        // Sicherheitsnetz: auch für die App merken – sie legt es beim nächsten Öffnen an, falls es noch fehlt
+        try { TodoWidget.addAct(ac, new JSONObject().put("op", "new").put("c", ev ? "events" : "todos").put("id", id).put("o", o)); } catch (Exception ignored) {}
         new Thread(() -> {
             boolean ok = FamSync.create(ac, code, ev ? "events" : "todos", id, o);
-            if (ok) local(ac, ev, id, title, date, time, who);
+            final String why = FamSync.lastErr;
+            local(ac, ev, id, title, date, time, who);
+            if (ok) TodoWidget.retryNew(ac, code);
             h.post(() -> {
                 busy = false;
-                if (ok) {
-                    Toast.makeText(ac, (ev ? "Termin" : "To-Do") + " angelegt für " + dayText(date), Toast.LENGTH_SHORT).show();
-                    close();
-                } else { paint(); fail("Speichern hat nicht geklappt – bitte Internet prüfen und nochmal tippen."); }
+                if (ok) Toast.makeText(ac, (ev ? "Termin" : "To-Do") + " angelegt für " + dayText(date), Toast.LENGTH_SHORT).show();
+                else Toast.makeText(ac, (ev ? "Termin" : "To-Do") + " gemerkt – wird übertragen, sobald es klappt (" + why + ")", Toast.LENGTH_LONG).show();
+                close();
             });
         }).start();
     }
