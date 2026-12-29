@@ -111,23 +111,41 @@ public class WidgetConfigActivity extends Activity {
             root.addView(bold);
             {
                 TextView t5 = new TextView(this);
-                t5.setText("Schriftgröße");
+                t5.setText("Größe");
                 t5.setTextSize(21); t5.setTypeface(Typeface.DEFAULT_BOLD); t5.setTextColor(Color.parseColor("#22252B"));
                 t5.setPadding(0, Math.round(18 * dp), 0, Math.round(4 * dp));
                 root.addView(t5);
-                android.widget.RadioGroup rgS = new android.widget.RadioGroup(this);
-                String[] lbS = {"Fest (wie jetzt)", "Dynamisch: passt sich der Widget-Größe an, so groß wie möglich ohne Abschneiden"};
-                boolean dynNow = TodoWidget.dynSize(this, id);
-                for (int k = 0; k < 2; k++) {
-                    android.widget.RadioButton rbS = new android.widget.RadioButton(this);
-                    rbS.setText(lbS[k]); rbS.setTextSize(16); rbS.setTextColor(Color.parseColor("#22252B"));
-                    rbS.setId(2000 + k);
-                    rbS.setPadding(Math.round(6 * dp), Math.round(8 * dp), 0, Math.round(8 * dp));
-                    rgS.addView(rbS);
-                    if ((k == 1) == dynNow) rbS.setChecked(true);
+                final android.content.SharedPreferences gp = getSharedPreferences(CalData.PREF, MODE_PRIVATE);
+                // Schrift 80–160 %, Abhak-Kästchen 80–200 %, Zeilenabstand 0–12 dp
+                String[] sl = {"Schrift", "Abhak-Kästchen", "Zeilenabstand"};
+                String[] key = {"fs_", "cb_", "lg_"};
+                int[] lo = {80, 80, 0}, hi = {160, 200, 12};
+                int[] curG = {gp.getInt("fs_" + id, Math.round(100 * TodoWidget.scale(this, id))), gp.getInt("cb_" + id, 100), gp.getInt("lg_" + id, 0)};
+                for (int k = 0; k < 3; k++) {
+                    final int kk = k;
+                    final TextView lb = new TextView(this);
+                    lb.setTextSize(15); lb.setTypeface(Typeface.DEFAULT_BOLD); lb.setTextColor(Color.parseColor("#5B636C"));
+                    lb.setPadding(Math.round(6 * dp), Math.round(12 * dp), 0, 0);
+                    final android.widget.SeekBar sb = new android.widget.SeekBar(this);
+                    sb.setMax(hi[k] - lo[k]);
+                    sb.setProgress(Math.max(0, Math.min(hi[k] - lo[k], curG[k] - lo[k])));
+                    final Runnable lab = () -> { int v = sb.getProgress() + lo[kk]; lb.setText(sl[kk] + "   " + (kk == 2 ? (v <= 2 ? "eng" : v >= 9 ? "weit" : "mittel") + " (" + v + ")" : v + " %")); };
+                    lab.run();
+                    sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                        public void onProgressChanged(android.widget.SeekBar b, int pr, boolean u) { lab.run(); }
+                        public void onStartTrackingTouch(android.widget.SeekBar b) {}
+                        public void onStopTrackingTouch(android.widget.SeekBar b) { gp.edit().putInt(key[kk] + id, b.getProgress() + lo[kk]).putBoolean("dyn_" + id, false).commit(); TodoWidget.refreshAll(getApplicationContext()); }
+                    });
+                    root.addView(lb);
+                    root.addView(sb);
                 }
-                rgS.setOnCheckedChangeListener((g2, cid2) -> { getSharedPreferences(CalData.PREF, MODE_PRIVATE).edit().putBoolean("dyn_" + id, cid2 == 2001).commit(); TodoWidget.refreshAll(getApplicationContext()); });
-                root.addView(rgS);
+                android.widget.CheckBox tap = new android.widget.CheckBox(this);
+                tap.setText("Große Tippfläche zum Abhaken (auch knapp daneben tippen hakt ab)");
+                tap.setTextSize(16); tap.setTextColor(Color.parseColor("#22252B"));
+                tap.setChecked(gp.getBoolean("tap_" + id, false));
+                tap.setPadding(Math.round(6 * dp), Math.round(12 * dp), 0, Math.round(10 * dp));
+                tap.setOnCheckedChangeListener((cb, on) -> { gp.edit().putBoolean("tap_" + id, on).commit(); TodoWidget.refreshAll(getApplicationContext()); });
+                root.addView(tap);
             }
             org.json.JSONArray mem = TodoWidget.members(this);
             {

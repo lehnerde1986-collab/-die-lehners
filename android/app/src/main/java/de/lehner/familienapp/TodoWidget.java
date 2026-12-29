@@ -218,6 +218,8 @@ public class TodoWidget extends AppWidgetProvider {
 
     /** Schrift-Faktor: fest = 1; dynamisch = so groß wie möglich, ohne dass etwas abgeschnitten wird. */
     static float scale(Context c, int wid) {
+        android.content.SharedPreferences fp = c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE);
+        if (fp.contains("fs_" + wid)) return Math.max(0.8f, Math.min(1.6f, fp.getInt("fs_" + wid, 100) / 100f));
         if (!dynSize(c, wid)) return 1f;
         try {
             android.os.Bundle o = AppWidgetManager.getInstance(c).getAppWidgetOptions(wid);

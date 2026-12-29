@@ -39,6 +39,24 @@ public class TodoWidgetService extends RemoteViewsService {
             mem = TodoWidget.members(c);
             rows.addAll(TodoWidget.grouped(c));
             sc = TodoWidget.scale(c, wid);
+            android.content.SharedPreferences sp = c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE);
+            cbs = Math.max(0.8f, Math.min(2f, sp.getInt("cb_" + wid, 100) / 100f));
+            lgap = Math.max(0, Math.min(12, sp.getInt("lg_" + wid, 0)));
+            bigTap = sp.getBoolean("tap_" + wid, false);
+        }
+        float cbs = 1f; int lgap = 0; boolean bigTap = false;
+
+        /** Abhak-Kästchen nach Einstellung: Größe, und bei „Große Tippfläche“ ein breiteres, unsichtbares Tippfeld drumherum. */
+        void boxSize(RemoteViews r, float pad) {
+            float dn = c.getResources().getDisplayMetrics().density;
+            float box = 24f * cbs, w = bigTap ? box + 26f : box, h = bigTap ? Math.max(box, 40f) : box;
+            float pp = pad * cbs, ex = (w - box) / 2f, ey = (h - box) / 2f;
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                r.setViewLayoutWidth(R.id.rbox, w, android.util.TypedValue.COMPLEX_UNIT_DIP);
+                r.setViewLayoutHeight(R.id.rbox, h, android.util.TypedValue.COMPLEX_UNIT_DIP);
+            } else { pp = pad; ex = 0; ey = 0; }
+            r.setViewPadding(R.id.rbox, Math.round((pp + ex) * dn), Math.round((pp + ey) * dn), Math.round((pp + ex) * dn), Math.round((pp + ey) * dn));
+            r.setViewPadding(R.id.rmain, 0, Math.round((1 + lgap) * dn), 0, Math.round((1 + lgap) * dn));
         }
         public void onDestroy() { rows.clear(); }
         public int getCount() { return rows.size(); }
@@ -169,7 +187,7 @@ public class TodoWidgetService extends RemoteViewsService {
                 r.setImageViewResource(R.id.rbox, R.drawable.w_dot);
                 int ec; try { ec = Color.parseColor(o.optString("c")); } catch (Exception e) { ec = Color.GRAY; }
                 r.setInt(R.id.rbox, "setColorFilter", alpha(ec, done ? 45 : ta));
-                r.setViewPadding(R.id.rbox, Math.round(7.5f * dn), Math.round(7.5f * dn), Math.round(7.5f * dn), Math.round(7.5f * dn));
+                boxSize(r, 7.5f);
                 r.setViewVisibility(R.id.rgrip, View.GONE);
                 r.setViewVisibility(R.id.rstrike, View.GONE);
                 r.setTextColor(R.id.rtext, alpha(Color.parseColor(done ? "#7D858F" : "#22252B"), ta));
@@ -179,7 +197,7 @@ public class TodoWidgetService extends RemoteViewsService {
                 return r;
             }
             r.setInt(R.id.rbox, "setColorFilter", 0);
-            r.setViewPadding(R.id.rbox, Math.round(3.5f * c.getResources().getDisplayMetrics().density), Math.round(3.5f * c.getResources().getDisplayMetrics().density), Math.round(3.5f * c.getResources().getDisplayMetrics().density), Math.round(3.5f * c.getResources().getDisplayMetrics().density));
+            boxSize(r, 3.5f);
             r.setViewVisibility(R.id.rgrip, View.GONE);
             r.setOnClickFillInIntent(R.id.rbox, new Intent().putExtra("op", "tick").putExtra("id", id).putExtra("d", done ? 1 : 0));
             r.setOnClickFillInIntent(R.id.rmain, new Intent().putExtra("op", "exp").putExtra("id", id));
