@@ -74,6 +74,8 @@ public class TodoWidgetService extends RemoteViewsService {
                 r.setInt(R.id.rghdot, "setColorFilter", o.optInt("_gc", Color.GRAY));
             } else r.setViewVisibility(R.id.rgh, View.GONE);
             r.setViewVisibility(R.id.rsep, o.optBoolean("_sep") ? View.VISIBLE : View.GONE);
+            // erste Zeile neben dem Plus-Knopf: Platz lassen, damit nichts dahinter verschwindet
+            r.setViewVisibility(R.id.rtop, p == 0 ? View.VISIBLE : View.GONE);
             // Zeile
             String x = o.optString("x");
             r.setTextViewText(R.id.rtext, x);
