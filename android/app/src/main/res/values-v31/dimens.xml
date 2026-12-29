@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ecken genau wie der Widget-Rahmen des Handys -->
+    <dimen name="w_r_out">@android:dimen/system_app_widget_background_radius</dimen>
+    <dimen name="w_r_in">@android:dimen/system_app_widget_inner_radius</dimen>
+</resources>
