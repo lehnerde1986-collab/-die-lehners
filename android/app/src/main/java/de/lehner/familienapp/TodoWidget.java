@@ -559,7 +559,7 @@ public class TodoWidget extends AppWidgetProvider {
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             TodoWidgetService.F f = new TodoWidgetService.F(c, id);
             f.onDataSetChanged();
-            RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1);
+            RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(2);
             for (int k = 0; k < f.getCount(); k++) b.addItem(k, f.getViewAt(k));
             v.setRemoteAdapter(R.id.wlist, b.build());
         } else {
