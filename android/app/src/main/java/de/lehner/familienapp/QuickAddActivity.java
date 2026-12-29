@@ -579,7 +579,8 @@ public class QuickAddActivity extends Activity {
                         .put("t", time).put("d", 0).put("w", w).put("r", 1));
                 TodoWidget.saveData(c, d);
             }
-            if (ev) {
+            if (ev) synchronized (CalData.class) {
+                // frisch laden und sofort schreiben (gleiche Sperre wie die App), damit nichts Älteres darüber geschrieben wird
                 JSONObject cd = CalData.load(c);
                 if (cd != null) {
                     if (cd.optJSONObject("days") == null) cd.put("days", new JSONObject());

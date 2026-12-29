@@ -296,7 +296,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void calWidget(String json) {
             try {
                 int tr = new JSONObject(json).optInt("tr", 0);
-                getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE).edit().putString("cal", json).commit();
+                synchronized (CalData.class) { getSharedPreferences(TodoWidget.PREF, MODE_PRIVATE).edit().putString("cal", json).commit(); }
                 CalData.setGlobal(getApplicationContext(), tr);
                 CalData.refreshEverything(getApplicationContext());
             } catch (Exception ignored) {}
