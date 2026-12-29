@@ -258,7 +258,13 @@ public class LevaAlarm extends BroadcastReceiver {
                     String due = sv(fl, "due");
                     boolean weekly = fl != null && fl.optJSONObject("weekly") != null && fl.optJSONObject("weekly").optBoolean("booleanValue");
                     if (!weekly) TodoWidget.applySync(c, "todos", id, !sv(fl, "doneOn").isEmpty(), null);
-                    if (!due.isEmpty() && !weekly && sv(fl, "doneOn").isEmpty())
+                    // bestehendes To-Do: Uhrzeit, Text, Zuständigkeit, Tag nachziehen (z. B. Bring-/Holzeiten aus dem Pensionsplaner)
+                    String tm0 = sv(fl, "time");
+                    if (tm0.isEmpty()) { java.util.regex.Matcher mm = java.util.regex.Pattern.compile("^(\\d{1,2}:\\d\\d)").matcher(sv(fl, "text").trim()); if (mm.find()) tm0 = mm.group(1); }
+                    if (tm0.length() == 4) tm0 = "0" + tm0;
+                    boolean lv = "leva".equals(sv(fl, "src"));
+                    boolean known = !weekly && TodoWidget.patchTodo(c, id, lv ? null : sv(fl, "text").trim().replaceFirst("^\\d{1,2}:\\d\\d\\s*(?:[–-]\\s*\\d{1,2}:\\d\\d)?\\s*", ""), tm0, av(fl, "whos"), due);
+                    if (!known && !due.isEmpty() && !weekly && sv(fl, "doneOn").isEmpty())
                         { if (QuickAddActivity.local(c, false, id, sv(fl, "text"), due, sv(fl, "time"), av(fl, "whos"), false)) added = true; }
                 } else {
                     boolean done = fl != null && fl.optJSONObject("done") != null && fl.optJSONObject("done").optBoolean("booleanValue");

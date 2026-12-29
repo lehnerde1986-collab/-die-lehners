@@ -216,6 +216,55 @@ public class TodoWidget extends AppWidgetProvider {
     }
 
     /** Push vom anderen Handy: Erledigt-Stand im gespeicherten Widget-Stand nachziehen und neu zeichnen. */
+    /** Geändertes To-Do (z. B. neue Uhrzeit aus dem Pensionsplaner) direkt im Widget nachziehen. true = etwas geändert. */
+    static synchronized boolean patchTodo(Context c, String id, String text, String time, java.util.List<String> whos, String due) {
+        if (id == null) return false;
+        try {
+            JSONObject d = data(c);
+            JSONObject days = d == null ? null : d.optJSONObject("days");
+            if (days == null) return false;
+            JSONArray mem = d.optJSONArray("mem");
+            boolean changed = false, found = false;
+            JSONObject moved = null;
+            java.util.Iterator<String> ks = days.keys();
+            java.util.List<String> keys = new java.util.ArrayList<>(); while (ks.hasNext()) keys.add(ks.next());
+            for (String day : keys) {
+                JSONArray a = days.optJSONArray(day);
+                if (a == null) continue;
+                for (int k = 0; k < a.length(); k++) {
+                    JSONObject o = a.optJSONObject(k);
+                    if (o == null || !id.equals(o.optString("i"))) continue;
+                    found = true;
+                    if (time != null && !time.equals(o.optString("t"))) { o.put("t", time); changed = true; }
+                    if (text != null && !text.isEmpty() && !text.equals(o.optString("f"))) {
+                        boolean plain = o.optString("x").equals(o.optString("f"));
+                        o.put("f", text); if (plain) o.put("x", text); changed = true;
+                    }
+                    if (whos != null) {
+                        JSONArray oo = o.optJSONArray("o"); String was = oo == null ? "" : oo.toString();
+                        JSONArray no = new JSONArray(); for (String w : whos) no.put(w);
+                        if (!no.toString().equals(was)) {
+                            o.put("o", no);
+                            JSONArray w = new JSONArray();
+                            if (mem != null) for (String wid : whos) for (int q = 0; q < mem.length(); q++) { JSONObject m = mem.optJSONObject(q); if (m != null && wid.equals(m.optString("id"))) w.put(new JSONObject().put("n", m.optString("n")).put("c", m.optString("c"))); }
+                            o.put("w", w); changed = true;
+                        }
+                    }
+                    // Tag verschoben: in den neuen Tag umziehen
+                    if (due != null && !due.isEmpty() && !due.equals(day) && days.has(due)) {
+                        JSONArray na = new JSONArray(); for (int q = 0; q < a.length(); q++) if (q != k) na.put(a.opt(q));
+                        days.put(day, na); moved = o; changed = true;
+                        break;
+                    }
+                }
+                if (moved != null) break;
+            }
+            if (moved != null) days.optJSONArray(due).put(moved);
+            if (changed) { saveData(c, d); refreshAll(c); }
+            return found;
+        } catch (Exception e) { return false; }
+    }
+
     static synchronized void applySync(Context c, String coll, String id, boolean done, String occ) {
         if (id == null) return;
         try {
