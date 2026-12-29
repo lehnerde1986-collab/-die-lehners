@@ -74,6 +74,23 @@ public class TodoWidgetService extends RemoteViewsService {
             RemoteViews r = new RemoteViews(c.getPackageName(), R.layout.widget_row);
             if (p >= rows.size()) return r;
             JSONObject o = rows.get(p);
+            if (o.optBoolean("_bars")) {
+                RemoteViews bv = new RemoteViews(c.getPackageName(), R.layout.w_bars);
+                float dnb = c.getResources().getDisplayMetrics().density;
+                int[] ids = {R.id.rb1, R.id.rb2};
+                for (int z = 0; z < 2; z++) {
+                    String x = o.optString("x" + z, "");
+                    if (x.isEmpty()) { bv.setViewVisibility(ids[z], z == 1 ? View.INVISIBLE : View.GONE); continue; }
+                    bv.setTextViewText(ids[z], x);
+                    bv.setTextViewTextSize(ids[z], android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f * sc);
+                    int bc; try { bc = Color.parseColor(o.optString("c" + z)); } catch (Exception e) { bc = Color.GRAY; }
+                    if (android.os.Build.VERSION.SDK_INT >= 31) bv.setColorStateList(ids[z], "setBackgroundTintList", android.content.res.ColorStateList.valueOf(bc));
+                    else bv.setInt(ids[z], "setBackgroundColor", bc);
+                    bv.setOnClickFillInIntent(ids[z], new Intent().putExtra("op", "cal").putExtra("id", o.optString("e" + z)));
+                }
+                bv.setViewPadding(R.id.rbars, 0, Math.round(2 * dnb), p < 3 ? Math.round(48 * dnb) : 0, Math.round(2 * dnb));
+                return bv;
+            }
             int ta = TodoWidget.textAlpha(c, wid);
             boolean bold = TodoWidget.textBold(c, wid);
             final int SP = android.util.TypedValue.COMPLEX_UNIT_SP;
@@ -205,7 +222,7 @@ public class TodoWidgetService extends RemoteViewsService {
             return r;
         }
         public RemoteViews getLoadingView() { return null; }
-        public int getViewTypeCount() { return 1; }
+        public int getViewTypeCount() { return 2; }
         public long getItemId(int p) { return p; }
         public boolean hasStableIds() { return false; }
     }

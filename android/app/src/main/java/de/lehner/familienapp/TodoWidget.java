@@ -114,6 +114,26 @@ public class TodoWidget extends AppWidgetProvider {
         try {
             for (JSONObject e : CalData.list(CalData.load(c), selDay(c))) {
                 if (e.optInt("td") == 1) continue;
+                // Termin ist jemandem zugeordnet → in dessen Liste (als Termin, ohne Haken)
+                JSONArray mi = e.optJSONArray("mi");
+                java.util.List<String> who = new java.util.ArrayList<>();
+                if (mi != null) for (int q = 0; q < mi.length(); q++) if (par.contains(mi.optString(q)) && !who.contains(mi.optString(q))) who.add(mi.optString(q));
+                if (!who.isEmpty()) {
+                    JSONObject o = new JSONObject();
+                    o.put("i", "ev:" + e.optString("i") + ":m" + evs.size());
+                    o.put("x", e.optString("x"));
+                    o.put("t", e.optInt("ad") == 1 ? "" : e.optString("t"));
+                    o.put("_ev", true);
+                    o.put("c", e.optString("c"));
+                    o.put("d", e.optInt("dn"));
+                    java.util.List<JSONObject> tgt = all.get(who.size() > 1 ? "_both" : who.get(0));
+                    if (tgt != null) {
+                        int pos = 0; String tt = o.optString("t");
+                        while (pos < tgt.size() && tgt.get(pos).optBoolean("_ev") && (tt.isEmpty() || tgt.get(pos).optString("t").compareTo(tt) <= 0)) pos++;
+                        tgt.add(pos, o);
+                        continue;
+                    }
+                }
                 JSONObject o = new JSONObject();
                 o.put("i", "ev:" + e.optString("i") + ":" + evs.size());
                 o.put("x", e.optString("x"));
@@ -124,7 +144,20 @@ public class TodoWidget extends AppWidgetProvider {
                 evs.add(o);
             }
         } catch (Exception ignored) {}
-        all.put("_ev", evs);
+        // Übrige Termine (Kindergarten, Müll, Geburtstage …) als Farbbalken wie im Kalender, je 2 nebeneinander, ohne Überschrift
+        java.util.List<JSONObject> bars = new java.util.ArrayList<>();
+        try {
+            for (int q = 0; q < evs.size(); q += 2) {
+                JSONObject b = new JSONObject().put("i", "bars:" + q).put("_bars", true).put("d", 0);
+                for (int z = 0; z < 2 && q + z < evs.size(); z++) {
+                    JSONObject e = evs.get(q + z);
+                    String t = e.optString("t");
+                    b.put("x" + z, (t.isEmpty() ? "" : t + " ") + e.optString("x")).put("c" + z, e.optString("c")).put("e" + z, e.optString("i"));
+                }
+                bars.add(b);
+            }
+        } catch (Exception ignored) {}
+        all.put("_ev", bars);
         if (other.containsKey("_none")) all.put("_none", other.get("_none"));
         // eingestellte Reihenfolge
         java.util.List<String> ord = groupOrder(c);
@@ -150,7 +183,7 @@ public class TodoWidget extends AppWidgetProvider {
                 JSONObject o = L.get(k);
                 try {
                     o.put("_g", key);
-                    o.put("_gh", k == 0);
+                    o.put("_gh", k == 0 && !"_ev".equals(key));
                     o.put("_sep", k == op.size() && k > 0);
                     if (k == 0) { o.put("_gl", label); o.put("_gc", cc); }
                 } catch (Exception ignored) {}
