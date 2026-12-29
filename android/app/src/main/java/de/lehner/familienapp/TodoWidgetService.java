@@ -76,6 +76,8 @@ public class TodoWidgetService extends RemoteViewsService {
             r.setViewVisibility(R.id.rsep, o.optBoolean("_sep") ? View.VISIBLE : View.GONE);
             // erste Zeile neben dem Plus-Knopf: Platz lassen, damit nichts dahinter verschwindet
             r.setViewVisibility(R.id.rtop, p == 0 ? View.VISIBLE : View.GONE);
+            // die ersten Zeilen laufen neben der Knopf-Spalte (↻ / ⚙) – rechts Platz lassen, damit nichts dahinter verschwindet
+            { int padE = p < 3 ? Math.round(48 * c.getResources().getDisplayMetrics().density) : 0; r.setViewPadding(R.id.rrow, 0, 0, padE, 0); }
             // Zeile
             String x = o.optString("x");
             r.setTextViewText(R.id.rtext, x);

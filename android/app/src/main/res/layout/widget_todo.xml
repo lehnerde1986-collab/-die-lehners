@@ -29,8 +29,8 @@
                 android:text="Heute keine To-Dos" android:textColor="#6B7280" android:textSize="14sp"/>
         </FrameLayout>
     </LinearLayout>
-    <ImageView android:id="@+id/wsync" android:layout_width="46dp" android:layout_height="40dp" android:layout_gravity="bottom|end"
-        android:layout_marginEnd="58dp" android:layout_marginBottom="8dp" android:padding="9dp" android:background="@drawable/w_kbox" android:src="@drawable/w_sync" android:contentDescription="Jetzt abgleichen"/>
-    <ImageView android:id="@+id/wgear" android:layout_width="46dp" android:layout_height="40dp" android:layout_gravity="bottom|end"
-        android:layout_marginEnd="8dp" android:layout_marginBottom="8dp" android:padding="9dp" android:background="@drawable/w_kboxbr" android:src="@drawable/w_gear" android:contentDescription="Einstellungen"/>
+    <ImageView android:id="@+id/wsync" android:layout_width="34dp" android:layout_height="28dp" android:layout_gravity="top|end"
+        android:layout_marginEnd="8dp" android:layout_marginTop="42dp" android:padding="6dp" android:background="@drawable/w_kbox" android:src="@drawable/w_sync" android:contentDescription="Jetzt abgleichen"/>
+    <ImageView android:id="@+id/wgear" android:layout_width="34dp" android:layout_height="28dp" android:layout_gravity="top|end"
+        android:layout_marginEnd="8dp" android:layout_marginTop="73dp" android:padding="6dp" android:background="@drawable/w_kbox" android:src="@drawable/w_gear" android:contentDescription="Einstellungen"/>
 </FrameLayout>

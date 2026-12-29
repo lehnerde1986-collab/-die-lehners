@@ -559,9 +559,10 @@ public class TodoWidget extends AppWidgetProvider {
                 float tw = Math.max(26f, Math.min(64f, (ww - 8f - 8f - nTabs * 3f) / nTabs));
                 float th = Math.max(30f, Math.min(40f, tw * 0.75f));
                 int U = android.util.TypedValue.COMPLEX_UNIT_DIP;
-                v.setViewLayoutWidth(R.id.wplus, Math.max(30f, Math.min(44f, tw * 0.8f)), U);
-                for (int bid : new int[]{R.id.wsync, R.id.wgear}) { v.setViewLayoutWidth(bid, tw, U); v.setViewLayoutHeight(bid, th, U); }
-                v.setViewLayoutMargin(R.id.wsync, RemoteViews.MARGIN_END, 8f + tw + 4f, U);
+                // W2: Plus oben in der Leiste, darunter ↻ und ⚙ als schmale Spalte – alle gleich breit
+                float pw = Math.max(30f, Math.min(44f, tw * 0.8f));
+                v.setViewLayoutWidth(R.id.wplus, pw, U);
+                for (int bid : new int[]{R.id.wsync, R.id.wgear}) v.setViewLayoutWidth(bid, pw, U);
             }
         } catch (Throwable ignored) {}
         // Reiter fest Mo–So; jeder zeigt den nächsten passenden Tag ab heute (vergangene Tage = schon nächste Woche)
