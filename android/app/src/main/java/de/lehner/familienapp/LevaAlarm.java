@@ -247,7 +247,14 @@ public class LevaAlarm extends BroadcastReceiver {
             String me = sy == null ? "" : sy.optString("me");
             java.util.Iterator<String> pk = pn.keys();
             while (pk.hasNext()) { String pid = pk.next(); JSONObject e = pn.optJSONObject(pid);
-                if (e != null && e.optBoolean("r") && System.currentTimeMillis() - e.optLong("ts") > 15_000L) FamSync.setDone(c, code, me, pid, e.optInt("d") == 1); }
+                if (e == null || !e.optBoolean("r")) continue;
+                // direkt nachsehen, ob die Datenbank den Haken schon hat
+                try {
+                    JSONObject dd = new JSONObject(FamSync.http("GET", col(code) + "/" + URLEncoder.encode(pid, "UTF-8") + "?mask.fieldPaths=doneOn", null, FamSync.token(c)));
+                    boolean dbDone = !sv(dd.optJSONObject("fields"), "doneOn").isEmpty();
+                    if (dbDone == (e.optInt("d") == 1)) { TodoWidget.clearPend(c, pid); TodoWidget.applySync(c, "todos", pid, dbDone, null); continue; }
+                } catch (Exception ignored) {}
+                if (System.currentTimeMillis() - e.optLong("ts") > 15_000L) FamSync.setDone(c, code, me, pid, e.optInt("d") == 1); }
         } catch (Exception ignored) {}
         String tok = FamSync.token(c);
         long max = last;
@@ -256,7 +263,7 @@ public class LevaAlarm extends BroadcastReceiver {
             JSONObject q = new JSONObject().put("structuredQuery", new JSONObject()
                     .put("from", new JSONArray().put(new JSONObject().put("collectionId", coll)))
                     .put("where", new JSONObject().put("fieldFilter", new JSONObject().put("field", new JSONObject().put("fieldPath", "t"))
-                            .put("op", "GREATER_THAN").put("value", new JSONObject().put("integerValue", String.valueOf(last)))))
+                            .put("op", "GREATER_THAN").put("value", new JSONObject().put("integerValue", String.valueOf(last - 120_000L)))))
                     .put("limit", 200));
             String url = BASE + "data/users/" + URLEncoder.encode(code, "UTF-8") + "/lehners:runQuery";
             JSONArray r = new JSONArray(FamSync.http("POST", url, q.toString(), tok));
