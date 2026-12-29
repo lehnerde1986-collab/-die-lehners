@@ -309,13 +309,102 @@ public class QuickAddActivity extends Activity {
                 k.get(Calendar.YEAR), k.get(Calendar.MONTH), k.get(Calendar.DAY_OF_MONTH)).show();
     }
 
+    /** Dasselbe Uhrzeit-Fenster wie in der App: Ziffern antippen, :15/:30/:45/:00, ±1 Std., „Keine Zeit“. */
+    final char[] tpd = new char[4]; int tpPos; TextView[] tpSl = new TextView[4];
+
     void pickTime() {
-        int hh = 12, mm = 0;
-        if (st.time.matches("\\d\\d:\\d\\d")) { hh = Integer.parseInt(st.time.substring(0, 2)); mm = Integer.parseInt(st.time.substring(3)); }
-        else { Calendar n = Calendar.getInstance(); hh = n.get(Calendar.HOUR_OF_DAY); mm = (n.get(Calendar.MINUTE) / 15) * 15; }
-        TimePickerDialog d = new TimePickerDialog(this, (v, H, M) -> { st.time = String.format(Locale.GERMANY, "%02d:%02d", H, M); paint(); }, hh, mm, true);
-        if (!st.time.isEmpty()) d.setButton(TimePickerDialog.BUTTON_NEUTRAL, "Ohne Uhrzeit", (x, w) -> { st.time = ""; paint(); });
-        d.show();
+        String v = st.time;
+        if (!v.matches("\\d\\d:\\d\\d")) { Calendar n = Calendar.getInstance(); v = String.format(Locale.GERMANY, "%02d:00", (n.get(Calendar.HOUR_OF_DAY) + 1) % 24); }
+        String dd = v.replace(":", "");
+        for (int k = 0; k < 4; k++) tpd[k] = dd.charAt(k);
+        tpPos = 0;
+        final android.app.Dialog dlg = new android.app.Dialog(this);
+        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(px(18), px(18), px(18), px(18));
+        box.setBackground(round(0xFFF4F5F6, px(24), 0, 0));
+        TextView hd = tv("Uhrzeit", 15, 0xFF5D636B, true);
+        box.addView(hd);
+        LinearLayout disp = new LinearLayout(this);
+        disp.setGravity(Gravity.CENTER);
+        for (int k = 0; k < 4; k++) {
+            if (k == 2) { TextView c = tv(":", 34, 0xFF1F2328, true); c.setPadding(px(4), 0, px(4), 0); disp.addView(c); }
+            final int ix = k;
+            TextView sl = tv("", 34, 0xFF1F2328, false);
+            sl.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            sl.setGravity(Gravity.CENTER);
+            sl.setOnClickListener(x -> { tpPos = ix; tpPaint(); });
+            LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(px(52), px(64)); ll.setMargins(px(3), 0, px(3), 0);
+            disp.addView(sl, ll);
+            tpSl[k] = sl;
+        }
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2); dl.setMargins(0, px(8), 0, px(14));
+        box.addView(disp, dl);
+        String[][] rows = {{"1", "2", "3", "15"}, {"4", "5", "6", "30"}, {"7", "8", "9", "45"}, {"−1h", "0", "+1h", "00"}};
+        for (String[] r : rows) {
+            LinearLayout row = new LinearLayout(this);
+            for (int c = 0; c < 4; c++) {
+                final String k = r[c];
+                boolean min = c == 3, hr = k.endsWith("h");
+                TextView b = tv(k, hr ? 19 : 22, min ? 0xFFA3ACB6 : 0xFF1F2328, false);
+                b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                b.setGravity(Gravity.CENTER);
+                b.setBackground(round(min ? 0xFF1F2328 : hr ? 0xFFE1E3E6 : 0xFFECEEF0, px(14), 0, 0));
+                b.setOnClickListener(x -> {
+                    if (min) { tpd[2] = k.charAt(0); tpd[3] = k.charAt(1); tpPos = 0; }
+                    else if (hr) { int h0 = ((tpd[0] - '0') * 10 + (tpd[1] - '0') + (k.startsWith("+") ? 1 : -1) + 24) % 24; String s2 = String.format(Locale.GERMANY, "%02d", h0); tpd[0] = s2.charAt(0); tpd[1] = s2.charAt(1); }
+                    else tpDigit(k.charAt(0));
+                    tpPaint();
+                });
+                LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, px(56), 1); bl.setMargins(px(4), px(4), px(4), px(4));
+                row.addView(b, bl);
+            }
+            box.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        }
+        LinearLayout foot = new LinearLayout(this);
+        foot.setGravity(Gravity.CENTER_VERTICAL);
+        TextView clr = tv("Keine Zeit", 15, 0xFF1F2328, true), cancel = tv("Abbrechen", 15, 0xFF1F2328, true), ok = tv("OK", 15, Color.WHITE, true);
+        for (TextView b : new TextView[]{clr, cancel, ok}) { b.setGravity(Gravity.CENTER); b.setPadding(px(16), px(11), px(16), px(11)); }
+        clr.setBackground(round(0xFFECEEF0, px(12), 0, 0));
+        cancel.setBackground(round(0xFFECEEF0, px(12), 0, 0));
+        ok.setBackground(round(0xFF5D6670, px(12), 0, 0));
+        foot.addView(clr);
+        foot.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2); cl.setMarginEnd(px(8));
+        foot.addView(cancel, cl);
+        foot.addView(ok);
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-1, -2); fl.topMargin = px(12);
+        box.addView(foot, fl);
+        clr.setOnClickListener(x -> { st.time = ""; dlg.dismiss(); paint(); });
+        cancel.setOnClickListener(x -> dlg.dismiss());
+        ok.setOnClickListener(x -> { st.time = "" + tpd[0] + tpd[1] + ":" + tpd[2] + tpd[3]; dlg.dismiss(); paint(); });
+        dlg.setContentView(box);
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            dlg.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - px(32), px(360)), ViewGroup.LayoutParams.WRAP_CONTENT);
+            dlg.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
+        }
+        InputMethodManager im = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (im != null && what != null) im.hideSoftInputFromWindow(what.getWindowToken(), 0);
+        tpPaint();
+        dlg.show();
+        if (dlg.getWindow() != null) dlg.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - px(32), px(360)), ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    void tpDigit(char n) {
+        int v = n - '0';
+        if (tpPos == 0) { if (v > 2) { tpd[0] = '0'; tpd[1] = n; tpPos = 2; } else { tpd[0] = n; if (v == 2 && tpd[1] > '3') tpd[1] = '3'; tpPos = 1; } }
+        else if (tpPos == 1) { if (tpd[0] == '2' && v > 3) return; tpd[1] = n; tpPos = 2; }
+        else if (tpPos == 2) { if (v > 5) { tpd[2] = '0'; tpd[3] = n; tpPos = 0; } else { tpd[2] = n; tpPos = 3; } }
+        else { tpd[3] = n; tpPos = 0; }
+    }
+
+    void tpPaint() {
+        for (int k = 0; k < 4; k++) {
+            tpSl[k].setText(String.valueOf(tpd[k]));
+            tpSl[k].setBackground(round(Color.WHITE, px(14), tpPos == k ? 0xFF5D6670 : 0xFFECEEF0, px(tpPos == k ? 2 : 1)));
+        }
     }
 
     Uri camUri;
