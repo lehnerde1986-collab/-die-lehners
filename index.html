@@ -271,7 +271,7 @@ setTimeout(updCheck,2500);document.addEventListener('visibilitychange',()=>{if(d
 window.__wgFlush=()=>{try{if(!window.LHApp||!LHApp.widgetQueue)return;uidNow().then(()=>{const n0=wgActs();const me=meNow();if(!me){if(n0){__wgLast='';render(true)}return}let q={};try{q=JSON.parse(LHApp.widgetQueue()||'{}')}catch(e){}let n=0;
  for(const [id,want] of Object.entries(q)){const t=tGet(id);if(!t)continue;const vd=(String(id).match(/_(\d{4}-\d\d-\d\d)$/)||[])[1]||(t.due&&t.due>addD(iso(new Date()),6)?t.due:'');const l=(vd&&wgL(vd))||tlist(t.list)||tlists().find(x=>x.wd&&x.today);const tv=l?tItems(l).find(x=>x.id===id):null;const dups=(tv&&tv.dups)||[];const dn=tDone(t,l);
   if(want&&!dn){doneTodo(id,me,l&&l.occ);dups.forEach(x=>doneTodo(x,me,l&&l.occ));n++}else if(!want&&dn){tUndoAll(t,l,dups);n++}}
- n+=n0;if(n){__wgLast='';render(true)}})}catch(e){}};setTimeout(()=>window.__wgFlush(),3000);
+ n+=n0;if(n){__wgLast='';render(true)}})}catch(e){}};setTimeout(()=>window.__wgFlush(),3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>window.__wgFlush(),1200)});setInterval(()=>{if(document.visibilityState==='visible')window.__wgFlush()},60000);
 window.__lhResume=()=>{window.__wgFlush();setTimeout(updCheck,800);__wgLast='';__cwLast='';setTimeout(()=>{widgetSync();calWidgetSync()},500)};
 {let hLast=0,hDown=null;const HSEL='button,a[href],[role=button],[role=switch],input[type=checkbox],input[type=radio],select,.tgl';
  const hBuzz=()=>{const n=Date.now();if(n-hLast<60)return;hLast=n;try{if(window.LHApp&&LHApp.haptic)LHApp.haptic();else if(navigator.vibrate)navigator.vibrate(18)}catch(x){}};

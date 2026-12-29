@@ -71,6 +71,13 @@ public class QuickAddActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         dp = getResources().getDisplayMetrics().density;
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        final Context ac0 = getApplicationContext();
+        Thread.setDefaultUncaughtExceptionHandler((th, ex) -> {
+            try { java.io.StringWriter sw = new java.io.StringWriter(); ex.printStackTrace(new java.io.PrintWriter(sw)); String t = sw.toString();
+                ac0.getSharedPreferences(TodoWidget.PREF, Context.MODE_PRIVATE).edit().putString("qa_crash", t.length() > 600 ? t.substring(0, 600) : t).commit(); } catch (Throwable ignored) {}
+            if (prev != null) prev.uncaughtException(th, ex);
+        });
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         JSONObject d = TodoWidget.data(this);
         mem = d == null ? null : d.optJSONArray("mem");
@@ -210,6 +217,11 @@ public class QuickAddActivity extends Activity {
         card.addView(save, svl);
 
         paint();
+        try {
+            android.content.SharedPreferences pp = getSharedPreferences(TodoWidget.PREF, Context.MODE_PRIVATE);
+            String cr = pp.getString("qa_crash", null), lg = pp.getString("qa_log", null);
+            if (cr != null || lg != null) { fail((cr != null ? "Letzter Fehler: " + cr : "") + (lg != null ? "\nLetzter Ablauf: " + lg : "")); pp.edit().remove("qa_crash").remove("qa_log").commit(); }
+        } catch (Exception ignored) {}
         if (st.text.isEmpty()) { what.requestFocus(); h.postDelayed(() -> { InputMethodManager im = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE); if (im != null) im.showSoftInput(what, 0); }, 250); }
     }
 
@@ -486,7 +498,13 @@ public class QuickAddActivity extends Activity {
 
     static String newId() { return "x" + Long.toString(System.currentTimeMillis(), 36) + Long.toString((long) (Math.random() * 60466176L), 36); }
 
+    void log(String x) {
+        try { android.content.SharedPreferences pp = getApplicationContext().getSharedPreferences(TodoWidget.PREF, Context.MODE_PRIVATE);
+            String o = pp.getString("qa_log", ""); pp.edit().putString("qa_log", (o.length() > 300 ? o.substring(o.length() - 300) : o) + x + " › ").commit(); } catch (Exception ignored) {}
+    }
+
     void save() {
+        log("Tippen");
         if (busy) return;
         keep();
         err.setVisibility(View.GONE);
@@ -519,12 +537,15 @@ public class QuickAddActivity extends Activity {
         busy = true; paint();
         final Context ac = getApplicationContext();
         // Sicherheitsnetz: auch für die App merken – sie legt es beim nächsten Öffnen an, falls es noch fehlt
-        try { TodoWidget.addAct(ac, new JSONObject().put("op", "new").put("c", ev ? "events" : "todos").put("id", id).put("o", o)); } catch (Exception ignored) {}
+        try { TodoWidget.addAct(ac, new JSONObject().put("op", "new").put("c", ev ? "events" : "todos").put("id", id).put("o", o)); log("gemerkt"); } catch (Throwable e) { log("merken-Fehler " + e); }
+        try { log("Widget " + local(ac, ev, id, title, date, time, who, true)); } catch (Throwable e) { log("Widget-Fehler " + e); }
         new Thread(() -> {
-            boolean ok = FamSync.create(ac, code, ev ? "events" : "todos", id, o);
+            boolean ok0 = false;
+            try { ok0 = FamSync.create(ac, code, ev ? "events" : "todos", id, o); } catch (Throwable e) { FamSync.lastErr = String.valueOf(e); }
+            final boolean ok = ok0;
             final String why = FamSync.lastErr;
-            local(ac, ev, id, title, date, time, who);
-            if (ok) TodoWidget.retryNew(ac, code);
+            log(ok ? "gespeichert" : "Fehler " + why);
+            if (ok) { try { TodoWidget.retryNew(ac, code); } catch (Throwable ignored) {} getApplicationContext().getSharedPreferences(TodoWidget.PREF, Context.MODE_PRIVATE).edit().remove("qa_log").commit(); }
             h.post(() -> {
                 busy = false;
                 if (ok) Toast.makeText(ac, (ev ? "Termin" : "To-Do") + " angelegt für " + dayText(date), Toast.LENGTH_SHORT).show();
