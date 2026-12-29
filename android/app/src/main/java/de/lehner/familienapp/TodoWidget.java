@@ -62,13 +62,38 @@ public class TodoWidget extends AppWidgetProvider {
             if (d == null || d.optJSONObject("days") == null) return null;
             JSONArray a = d.optJSONObject("days").optJSONArray(selDay(c));
             if (a == null) return null;
-            JSONObject q = queue(c);
+            JSONObject q = queue(c), pn = pend(c);
             for (int k = 0; k < a.length(); k++) {
                 JSONObject o = a.optJSONObject(k);
-                if (o != null && q.has(o.optString("i"))) o.put("d", q.optInt(o.optString("i")));
+                if (o == null) continue;
+                String id = o.optString("i");
+                if (q.has(id)) o.put("d", q.optInt(id));
+                // eigener Haken der letzten 10 Minuten gewinnt, bis die Datenbank ihn bestätigt hat
+                JSONObject pe = pn.optJSONObject(id);
+                if (pe != null) o.put("d", pe.optInt("d"));
             }
             return a;
         } catch (Exception e) { return null; }
+    }
+
+    /** Eigene Haken, die die Datenbank noch nicht bestätigt hat (höchstens 10 Minuten alt). */
+    static synchronized JSONObject pend(Context c) {
+        try {
+            JSONObject p = new JSONObject(c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("pend", "{}"));
+            long now = System.currentTimeMillis(); boolean ch = false;
+            java.util.List<String> ks = new java.util.ArrayList<>(); java.util.Iterator<String> it = p.keys(); while (it.hasNext()) ks.add(it.next());
+            for (String k : ks) { JSONObject e = p.optJSONObject(k); if (e == null || now - e.optLong("ts") > 10 * 60_000L) { p.remove(k); ch = true; } }
+            if (ch) c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("pend", p.toString()).apply();
+            return p;
+        } catch (Exception e) { return new JSONObject(); }
+    }
+
+    static synchronized void setPend(Context c, String id, int d, boolean real) {
+        try { JSONObject p = pend(c); if (id == null) return; p.put(id, new JSONObject().put("d", d).put("ts", System.currentTimeMillis()).put("r", real)); c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("pend", p.toString()).commit(); } catch (Exception ignored) {}
+    }
+
+    static synchronized void clearPend(Context c, String id) {
+        try { JSONObject p = pend(c); if (p.has(id)) { p.remove(id); c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("pend", p.toString()).commit(); } } catch (Exception ignored) {}
     }
 
     static JSONObject queue(Context c) {
@@ -266,6 +291,10 @@ public class TodoWidget extends AppWidgetProvider {
     }
 
     static synchronized void applySync(Context c, String coll, String id, boolean done, String occ) {
+        if ("todos".equals(coll) && id != null) {
+            JSONObject pe = pend(c).optJSONObject(id);
+            if (pe != null) { if ((pe.optInt("d") == 1) == done) clearPend(c, id); else return; }
+        }
         if (id == null) return;
         try {
             JSONObject d = data(c);
@@ -388,6 +417,7 @@ public class TodoWidget extends AppWidgetProvider {
             boolean real = false;
             if (it != null) for (int k = 0; k < it.length(); k++) { JSONObject o = it.optJSONObject(k); if (o != null && o.optString("i").equals(tid)) { cur = o.optInt("d"); real = o.optInt("r") == 1; } }
             toggle(c, tid, cur);
+            setPend(c, tid, cur == 1 ? 0 : 1, real);
             refreshAll(c);
             MainActivity.flushWidget();
             JSONObject dat = data(c);
@@ -396,7 +426,7 @@ public class TodoWidget extends AppWidgetProvider {
                 final String code = sy.optString("c"), me = sy.optString("me");
                 final boolean want = cur != 1;
                 final Context ac = c.getApplicationContext();
-                new Thread(() -> FamSync.setDone(ac, code, me, tid, want)).start();
+                new Thread(() -> { if (!FamSync.setDone(ac, code, me, tid, want)) LevaAlarm.kickQuick(ac); }).start();
             }
             return;
         }
@@ -523,7 +553,7 @@ public class TodoWidget extends AppWidgetProvider {
                     CalData.refreshEverything(ac);
                     StringBuilder tl = new StringBuilder();
                     try { for (JSONObject e : CalData.list(CalData.load(ac), selDay(ac))) { if (tl.length() > 0) tl.append(", "); tl.append(e.optString("x")).append(e.optInt("td") == 1 ? "*" : ""); } } catch (Exception ignored) {}
-                    android.widget.Toast.makeText(ac, (fine ? "Abgeglichen ✓" : "Abgleich hat nicht geklappt – Internet prüfen") + "\nTermine: " + (tl.length() == 0 ? "keine" : tl), android.widget.Toast.LENGTH_LONG).show();
+                    android.widget.Toast.makeText(ac, (fine ? "Abgeglichen ✓" : "Abgleich hat nicht geklappt – Internet prüfen") + (pend(ac).length() > 0 ? "\nNoch nicht bestätigte Haken: " + pend(ac).length() + (FamSync.lastErr.isEmpty() ? "" : " (" + FamSync.lastErr + ")") : ""), android.widget.Toast.LENGTH_LONG).show();
                     pr.finish();
                 });
             }).start();

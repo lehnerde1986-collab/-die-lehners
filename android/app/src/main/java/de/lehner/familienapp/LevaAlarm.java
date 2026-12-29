@@ -192,6 +192,11 @@ public class LevaAlarm extends BroadcastReceiver {
     }
 
     /** Schneller Abgleich in 1 Minute (Android kann ihn im Tiefschlaf des Handys etwas verzögern). */
+    /** Gleich (in ~20 s) nochmal abgleichen, z. B. wenn das Speichern eines Hakens nicht geklappt hat. */
+    static void kickQuick(Context c) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> new Thread(() -> { try { quick(c); } catch (Exception ignored) {} }).start(), 20_000L);
+    }
+
     static void quickNext(Context c) {
         try {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
@@ -236,6 +241,14 @@ public class LevaAlarm extends BroadcastReceiver {
         long last = rp.getLong("qs_last", 0);
         if (last <= 0 || now - last > 3 * 86400000L) last = now - 10 * 60 * 1000L;
         TodoWidget.retryNew(c, code);
+        // eigene Haken, die noch nicht bestätigt sind, erneut senden
+        try {
+            JSONObject pn = TodoWidget.pend(c), wd = TodoWidget.data(c), sy = wd == null ? null : wd.optJSONObject("sync");
+            String me = sy == null ? "" : sy.optString("me");
+            java.util.Iterator<String> pk = pn.keys();
+            while (pk.hasNext()) { String pid = pk.next(); JSONObject e = pn.optJSONObject(pid);
+                if (e != null && e.optBoolean("r") && System.currentTimeMillis() - e.optLong("ts") > 15_000L) FamSync.setDone(c, code, me, pid, e.optInt("d") == 1); }
+        } catch (Exception ignored) {}
         String tok = FamSync.token(c);
         long max = last;
         boolean ch = false, added = false;

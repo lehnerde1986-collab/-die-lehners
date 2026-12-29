@@ -70,8 +70,9 @@ public class FamSync {
             String url = "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents/" + path
                     + "?updateMask.fieldPaths=doneOn&updateMask.fieldPaths=doneBy&updateMask.fieldPaths=doneTs&updateMask.fieldPaths=t&currentDocument.exists=true";
             http("PATCH", url, new JSONObject().put("fields", f).toString(), tok);
+            lastErr = "";
             return true;
-        } catch (Exception e) { return false; }
+        } catch (Exception e) { String m = String.valueOf(e.getMessage()); lastErr = e.getClass().getSimpleName() + ": " + (m.length() > 120 ? m.substring(0, 120) : m); return false; }
     }
 
     static String base(String code) throws Exception {
