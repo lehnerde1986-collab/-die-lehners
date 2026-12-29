@@ -61,3 +61,35 @@ exports.handoffPush = functions.region('europe-west1').firestore
     });
     await Promise.all(jobs);
   });
+
+/* Abhaken auf einem Handy: alle anderen Handys bekommen sofort ein stilles Signal,
+   damit ihr Widget den neuen Stand zeigt (auch wenn die App geschlossen ist). */
+async function sendAll(code, data) {
+  const toks = await admin.firestore().collection(`data/users/${code}/lehners/ptok`).get();
+  const jobs = [];
+  toks.forEach(d => {
+    const k = d.data() || {};
+    if (!k.token) return;
+    jobs.push(admin.messaging().send({ token: k.token, android: { priority: 'high', ttl: 3600 * 1000 }, data })
+      .catch(async e => {
+        const c = (e && (e.code || e.errorInfo && e.errorInfo.code)) || '';
+        if (/registration-token-not-registered|invalid-registration-token/.test(c)) await d.ref.delete().catch(() => {});
+      }));
+  });
+  await Promise.all(jobs);
+}
+exports.todoSyncPush = functions.region('europe-west1').firestore
+  .document('data/users/{code}/lehners/todos/{id}')
+  .onUpdate(async (chg, ctx) => {
+    const a = chg.before.data() || {}, b = chg.after.data() || {};
+    if (!!a.doneOn === !!b.doneOn) return;
+    await sendAll(ctx.params.code, { k: 'sync', c: 'todos', id: ctx.params.id, d: b.doneOn ? '1' : '0' });
+  });
+exports.eventSyncPush = functions.region('europe-west1').firestore
+  .document('data/users/{code}/lehners/events/{id}')
+  .onUpdate(async (chg, ctx) => {
+    const a = chg.before.data() || {}, b = chg.after.data() || {};
+    const occ = o => JSON.stringify(Object.keys(o.doneOcc || {}).sort());
+    if (!!a.done === !!b.done && occ(a) === occ(b)) return;
+    await sendAll(ctx.params.code, { k: 'sync', c: 'events', id: ctx.params.id, d: b.done ? '1' : '0', occ: Object.keys(b.doneOcc || {}).join(',') });
+  });

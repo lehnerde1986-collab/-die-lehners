@@ -177,6 +177,38 @@ public class TodoWidget extends AppWidgetProvider {
         return out;
     }
 
+    /** Push vom anderen Handy: Erledigt-Stand im gespeicherten Widget-Stand nachziehen und neu zeichnen. */
+    static synchronized void applySync(Context c, String coll, String id, boolean done, String occ) {
+        if (id == null) return;
+        try {
+            JSONObject d = data(c);
+            JSONObject days = d == null ? null : d.optJSONObject("days");
+            if (days == null) return;
+            java.util.Set<String> occs = new java.util.HashSet<>();
+            if (occ != null && !occ.isEmpty()) for (String x : occ.split(",")) occs.add(x.trim());
+            boolean changed = false;
+            java.util.Iterator<String> ks = days.keys();
+            while (ks.hasNext()) {
+                String day = ks.next();
+                JSONArray a = days.optJSONArray(day);
+                if (a == null) continue;
+                for (int k = 0; k < a.length(); k++) {
+                    JSONObject o = a.optJSONObject(k);
+                    if (o == null) continue;
+                    String i = o.optString("i");
+                    int want = -1;
+                    if ("todos".equals(coll) && id.equals(i)) want = done ? 1 : 0;
+                    else if ("events".equals(coll) && i.startsWith("ev_" + id + "_")) {
+                        String od = i.substring(("ev_" + id + "_").length());
+                        want = (done || occs.contains(od)) ? 1 : 0;
+                    }
+                    if (want >= 0 && o.optInt("d") != want) { o.put("d", want); changed = true; }
+                }
+            }
+            if (changed) { saveData(c, d); refreshAll(c); }
+        } catch (Exception ignored) {}
+    }
+
     static boolean dynSize(Context c, int wid) { return c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE).getBoolean("dyn_" + wid, false); }
 
     /** Schrift-Faktor: fest = 1; dynamisch = so groß wie möglich, ohne dass etwas abgeschnitten wird. */
@@ -465,6 +497,22 @@ public class TodoWidget extends AppWidgetProvider {
         PendingIntent pi = PendingIntent.getActivity(c, 3, op, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         v.setOnClickPendingIntent(R.id.whead, pi);
         v.setOnClickPendingIntent(R.id.wgear, CalData.config(c, id));
+        // Reiter: ab heute 7 Tage, antippen zeigt den Tag
+        v.removeAllViews(R.id.wtabs);
+        Calendar tc = Calendar.getInstance();
+        String selT = selDay(c);
+        SimpleDateFormat wdf = new SimpleDateFormat("EE", Locale.GERMANY);
+        for (int ti = 0; ti < 7; ti++) {
+            String ds = CalData.iso(tc);
+            RemoteViews tb = new RemoteViews(c.getPackageName(), R.layout.w_dtab);
+            tb.setTextViewText(R.id.dtab, wdf.format(tc.getTime()).replace(".", ""));
+            boolean on = ds.equals(selT);
+            tb.setInt(R.id.dtab, "setBackgroundResource", on ? R.drawable.w_tabsel : R.drawable.w_tab);
+            tb.setTextColor(R.id.dtab, android.graphics.Color.parseColor(on ? "#22252B" : "#6B7280"));
+            tb.setOnClickPendingIntent(R.id.dtab, CalMonthWidget.dayTap(c, ds, 31000 + ti));
+            v.addView(R.id.wtabs, tb);
+            tc.add(Calendar.DAY_OF_YEAR, 1);
+        }
         v.setOnClickPendingIntent(R.id.wempty, pi);
         Intent tap = new Intent(c, WidgetTap.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
         PendingIntent tpl = PendingIntent.getActivity(c, 5, tap, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
