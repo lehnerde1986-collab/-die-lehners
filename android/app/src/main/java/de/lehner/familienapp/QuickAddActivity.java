@@ -1,0 +1,504 @@
+package de.lehner.familienapp;
+
+import android.app.Activity;
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.Matrix;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.util.Base64;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Schnell-Anlegen vom Widget (Vorschlag S1): To-Do oder Termin, Was?, Für wen, Datum, Uhrzeit,
+ * „＋ Foto“ (erst beim Antippen: Kamera / Galerie) und „＋ Notiz“. Speichert direkt in die Familien-Daten,
+ * ohne die App zu öffnen.
+ */
+public class QuickAddActivity extends Activity {
+    static final int TEAL = 0xFF14A3A0, DARK = 0xFF22252B, GREY = 0xFFF1F3F5, PILL = 0xFFEEF1F4;
+    static final int REQ_CAM = 41, REQ_GAL = 42, MAXPH = 4;
+
+    /** Zustand überlebt das Neuerstellen der Ansicht (z. B. nach der Kamera). */
+    static class St { boolean ev; String text = "", date = "", time = "", note = ""; List<String> who = new ArrayList<>(); List<String> ph = new ArrayList<>(); boolean phOpen, noteOpen; }
+    static St st;
+
+    final Handler h = new Handler(Looper.getMainLooper());
+    float dp;
+    int px(float v) { return Math.round(v * dp); }
+
+    LinearLayout card, whoRow, phPanel, phThumbs;
+    Flow pills;
+    TextView segTd, segEv, err, save;
+    EditText what, note;
+    JSONArray mem;
+    String code = "", me = "";
+    boolean busy;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        dp = getResources().getDisplayMetrics().density;
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        JSONObject d = TodoWidget.data(this);
+        mem = d == null ? null : d.optJSONArray("mem");
+        JSONObject sy = d == null ? null : d.optJSONObject("sync");
+        if (sy != null) { code = sy.optString("c"); me = sy.optString("me"); }
+        if (b == null || st == null) {
+            st = new St();
+            String day = getIntent().getStringExtra("day");
+            st.date = day == null || day.isEmpty() ? CalData.today() : day;
+            if (!me.isEmpty()) st.who.add(me);
+        }
+        build();
+    }
+
+    @Override public void onBackPressed() { close(); }
+
+    @Override protected void onPause() { super.onPause(); keep(); }
+
+    void keep() { if (st == null) return; if (what != null) st.text = what.getText().toString(); if (note != null) st.note = note.getText().toString(); }
+
+    static GradientDrawable round(int fill, float r, int stroke, int sw) {
+        GradientDrawable g = new GradientDrawable(); g.setColor(fill); g.setCornerRadius(r); if (sw > 0) g.setStroke(sw, stroke); return g;
+    }
+
+    TextView tv(String s, float sp, int col, boolean bold) {
+        TextView t = new TextView(this); t.setText(s); t.setTextSize(sp); t.setTextColor(col); if (bold) t.setTypeface(Typeface.DEFAULT_BOLD); return t;
+    }
+
+    TextView pill(String s, int fill, int col) {
+        TextView t = tv(s, 13, col, false);
+        t.setPadding(px(11), px(6), px(11), px(6));
+        t.setBackground(round(fill, px(99), 0, 0));
+        t.setSingleLine(true);
+        return t;
+    }
+
+    void build() {
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0x88000000);
+        root.setOnClickListener(v -> close());
+        ScrollView sc = new ScrollView(this);
+        sc.setFillViewport(false);
+        card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(px(12), px(12), px(12), px(12));
+        card.setBackground(round(Color.WHITE, px(18), 0, 0));
+        card.setClickable(true);
+        sc.addView(card, new FrameLayout.LayoutParams(-1, -2));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        lp.setMargins(px(12), px(56), px(12), px(12));
+        root.addView(sc, lp);
+        setContentView(root);
+
+        // Kopf: To-Do / Termin + Schließen
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        segTd = seg("✓ To-Do"); segEv = seg("📅 Termin");
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, -2, 1); sl.setMarginEnd(px(6));
+        top.addView(segTd, sl);
+        top.addView(segEv, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView x = tv("×", 18, Color.WHITE, true);
+        x.setGravity(Gravity.CENTER);
+        x.setBackground(round(TEAL, px(99), 0, 0));
+        x.setContentDescription("Schließen");
+        x.setOnClickListener(v -> close());
+        LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(px(32), px(32)); xl.setMarginStart(px(8));
+        top.addView(x, xl);
+        card.addView(top);
+        segTd.setOnClickListener(v -> { st.ev = false; paint(); });
+        segEv.setOnClickListener(v -> { st.ev = true; paint(); });
+
+        what = new EditText(this);
+        what.setHint("Was?");
+        what.setText(st.text);
+        what.setTextSize(15);
+        what.setTextColor(DARK);
+        what.setHintTextColor(0xFF8A919A);
+        what.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        what.setBackground(round(GREY, px(10), 0, 0));
+        what.setPadding(px(11), px(10), px(11), px(10));
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-1, -2); wl.topMargin = px(10);
+        card.addView(what, wl);
+
+        whoRow = new LinearLayout(this);
+        whoRow.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(whoRow);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2); hl.topMargin = px(10);
+        card.addView(hs, hl);
+
+        pills = new Flow(this, px(6));
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, -2); pl.topMargin = px(10);
+        card.addView(pills, pl);
+
+        phPanel = new LinearLayout(this);
+        phPanel.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout btns = new LinearLayout(this);
+        TextView cam = pill("📷 Kamera", TEAL, Color.WHITE), gal = pill("🖼️ Galerie", TEAL, Color.WHITE);
+        cam.setGravity(Gravity.CENTER); gal.setGravity(Gravity.CENTER);
+        cam.setPadding(px(8), px(9), px(8), px(9)); gal.setPadding(px(8), px(9), px(8), px(9));
+        cam.setOnClickListener(v -> camera()); gal.setOnClickListener(v -> gallery());
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1); bl.setMarginEnd(px(6));
+        btns.addView(cam, bl); btns.addView(gal, new LinearLayout.LayoutParams(0, -2, 1));
+        phPanel.addView(btns);
+        phThumbs = new LinearLayout(this);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2); tl.topMargin = px(8);
+        phPanel.addView(phThumbs, tl);
+        LinearLayout.LayoutParams ppl = new LinearLayout.LayoutParams(-1, -2); ppl.topMargin = px(8);
+        card.addView(phPanel, ppl);
+
+        note = new EditText(this);
+        note.setHint("Notiz");
+        note.setText(st.note);
+        note.setTextSize(14);
+        note.setTextColor(DARK);
+        note.setHintTextColor(0xFF8A919A);
+        note.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        note.setMinLines(2);
+        note.setGravity(Gravity.TOP);
+        note.setBackground(round(GREY, px(10), 0, 0));
+        note.setPadding(px(11), px(9), px(11), px(9));
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, -2); nl.topMargin = px(8);
+        card.addView(note, nl);
+
+        err = tv("", 13, 0xFFC62828, false);
+        err.setVisibility(View.GONE);
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(-1, -2); el.topMargin = px(8);
+        card.addView(err, el);
+
+        save = tv("Speichern", 15, Color.WHITE, true);
+        save.setGravity(Gravity.CENTER);
+        save.setPadding(0, px(11), 0, px(11));
+        save.setBackground(round(TEAL, px(12), 0, 0));
+        save.setOnClickListener(v -> save());
+        LinearLayout.LayoutParams svl = new LinearLayout.LayoutParams(-1, -2); svl.topMargin = px(10);
+        card.addView(save, svl);
+
+        paint();
+        if (st.text.isEmpty()) { what.requestFocus(); h.postDelayed(() -> { InputMethodManager im = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE); if (im != null) im.showSoftInput(what, 0); }, 250); }
+    }
+
+    TextView seg(String s) {
+        TextView t = tv(s, 14, DARK, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, px(8), 0, px(8));
+        return t;
+    }
+
+    /** Alles neu zeichnen, was sich durch Antippen ändert. */
+    void paint() {
+        keep();
+        segTd.setBackground(round(st.ev ? Color.WHITE : 0xFFE3F5F4, px(10), st.ev ? 0xFFE1E5EA : TEAL, px(1.5f)));
+        segEv.setBackground(round(st.ev ? 0xFFE3F5F4 : Color.WHITE, px(10), st.ev ? TEAL : 0xFFE1E5EA, px(1.5f)));
+        save.setText(busy ? "Speichert …" : st.ev ? "Termin speichern" : "To-Do speichern");
+
+        whoRow.removeAllViews();
+        List<String> ids = new ArrayList<>();
+        if (mem != null) for (int k = 0; k < mem.length(); k++) {
+            JSONObject m = mem.optJSONObject(k); if (m == null) continue;
+            final String id = m.optString("id"); ids.add(id);
+            int col = CalData.col(m.optString("c"));
+            boolean on = st.who.contains(id);
+            FrameLayout ring = new FrameLayout(this);
+            ring.setPadding(px(2), px(2), px(2), px(2));
+            ring.setBackground(round(Color.WHITE, px(99), on ? col : Color.TRANSPARENT, px(2.5f)));
+            TextView a = tv(initial(m.optString("n")), 13, Color.WHITE, true);
+            a.setGravity(Gravity.CENTER);
+            a.setBackground(round(on ? col : CalData.pastel(col, .45f), px(99), 0, 0));
+            ring.addView(a, new FrameLayout.LayoutParams(px(30), px(30)));
+            ring.setContentDescription(m.optString("n") + (on ? ", ausgewählt" : ""));
+            ring.setOnClickListener(v -> { if (st.who.contains(id)) st.who.remove(id); else st.who.add(id); paint(); });
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2); rl.setMarginEnd(px(6));
+            whoRow.addView(ring, rl);
+        }
+        if (ids.size() >= 2) {
+            final List<String> two = ids.subList(0, 2);
+            boolean both = st.who.size() == 2 && st.who.containsAll(two);
+            TextView bt = pill("Beide", both ? DARK : PILL, both ? Color.WHITE : DARK);
+            bt.setOnClickListener(v -> { st.who.clear(); if (!both) st.who.addAll(two); paint(); });
+            whoRow.addView(bt);
+        }
+
+        pills.removeAllViews();
+        TextView dt = pill(dayText(st.date), DARK, Color.WHITE);
+        dt.setTypeface(Typeface.DEFAULT_BOLD);
+        dt.setOnClickListener(v -> pickDate());
+        pills.addView(dt);
+        TextView tm = pill(st.time.isEmpty() ? "🕒 Uhrzeit" : "🕒 " + st.time, st.time.isEmpty() ? PILL : 0xFFE3F5F4, DARK);
+        tm.setOnClickListener(v -> pickTime());
+        pills.addView(tm);
+        String pf = st.ph.isEmpty() ? "＋ Foto" : "📷 " + st.ph.size() + (st.ph.size() == 1 ? " Foto" : " Fotos");
+        TextView fo = pill(pf, st.phOpen ? TEAL : PILL, st.phOpen ? Color.WHITE : DARK);
+        fo.setOnClickListener(v -> { st.phOpen = !st.phOpen; paint(); });
+        pills.addView(fo);
+        TextView no = pill(st.noteOpen ? "📝 Notiz" : "＋ Notiz", st.noteOpen ? TEAL : PILL, st.noteOpen ? Color.WHITE : DARK);
+        no.setOnClickListener(v -> { st.noteOpen = !st.noteOpen; paint(); if (st.noteOpen) note.requestFocus(); });
+        pills.addView(no);
+
+        phPanel.setVisibility(st.phOpen ? View.VISIBLE : View.GONE);
+        note.setVisibility(st.noteOpen || !st.note.isEmpty() ? View.VISIBLE : View.GONE);
+        phThumbs.removeAllViews();
+        for (int k = 0; k < st.ph.size(); k++) {
+            final int ix = k;
+            FrameLayout f = new FrameLayout(this);
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            try { byte[] by = Base64.decode(st.ph.get(k).substring(st.ph.get(k).indexOf(',') + 1), Base64.DEFAULT); iv.setImageBitmap(BitmapFactory.decodeByteArray(by, 0, by.length)); } catch (Exception ignored) {}
+            iv.setClipToOutline(true);
+            iv.setBackground(round(GREY, px(8), 0, 0));
+            f.addView(iv, new FrameLayout.LayoutParams(px(56), px(56)));
+            TextView del = tv("×", 12, Color.WHITE, true);
+            del.setGravity(Gravity.CENTER);
+            del.setBackground(round(0xCC22252B, px(99), 0, 0));
+            del.setContentDescription("Foto entfernen");
+            del.setOnClickListener(v -> { st.ph.remove(ix); paint(); });
+            f.addView(del, new FrameLayout.LayoutParams(px(20), px(20), Gravity.TOP | Gravity.END));
+            LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2); fl.setMarginEnd(px(6));
+            phThumbs.addView(f, fl);
+        }
+        phThumbs.setVisibility(st.ph.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    static String initial(String n) { n = n == null ? "" : n.trim(); return n.isEmpty() ? "?" : n.substring(0, 1).toUpperCase(Locale.GERMANY); }
+
+    static String dayText(String iso) {
+        if (iso.equals(CalData.today())) return "Heute";
+        Calendar t = Calendar.getInstance(); t.add(Calendar.DAY_OF_MONTH, 1);
+        if (iso.equals(CalData.iso(t))) return "Morgen";
+        return new SimpleDateFormat("EE dd.MM.", Locale.GERMANY).format(CalData.cal(iso).getTime()).replaceFirst("^(\\p{L}+)\\.", "$1");
+    }
+
+    void pickDate() {
+        Calendar k = CalData.cal(st.date);
+        new DatePickerDialog(this, (v, y, m, d) -> { Calendar n = Calendar.getInstance(); n.set(y, m, d, 12, 0); st.date = CalData.iso(n); paint(); },
+                k.get(Calendar.YEAR), k.get(Calendar.MONTH), k.get(Calendar.DAY_OF_MONTH)).show();
+    }
+
+    void pickTime() {
+        int hh = 12, mm = 0;
+        if (st.time.matches("\\d\\d:\\d\\d")) { hh = Integer.parseInt(st.time.substring(0, 2)); mm = Integer.parseInt(st.time.substring(3)); }
+        else { Calendar n = Calendar.getInstance(); hh = n.get(Calendar.HOUR_OF_DAY); mm = (n.get(Calendar.MINUTE) / 15) * 15; }
+        TimePickerDialog d = new TimePickerDialog(this, (v, H, M) -> { st.time = String.format(Locale.GERMANY, "%02d:%02d", H, M); paint(); }, hh, mm, true);
+        if (!st.time.isEmpty()) d.setButton(TimePickerDialog.BUTTON_NEUTRAL, "Ohne Uhrzeit", (x, w) -> { st.time = ""; paint(); });
+        d.show();
+    }
+
+    Uri camUri;
+    void camera() {
+        if (st.ph.size() >= MAXPH) { fail("Höchstens 4 Fotos – erst eins mit × entfernen."); return; }
+        try {
+            File dir = new File(getCacheDir(), "cam"); dir.mkdirs();
+            File f = new File(dir, "schnell.jpg");
+            camUri = androidx.core.content.FileProvider.getUriForFile(this, "de.lehner.familienapp.files", f);
+            Intent i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+            i.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, camUri);
+            i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.setClipData(ClipData.newRawUri("", camUri));
+            keep();
+            startActivityForResult(i, REQ_CAM);
+        } catch (Exception e) { fail("Kamera ließ sich nicht öffnen."); }
+    }
+
+    void gallery() {
+        if (st.ph.size() >= MAXPH) { fail("Höchstens 4 Fotos – erst eins mit × entfernen."); return; }
+        try {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            keep();
+            startActivityForResult(Intent.createChooser(i, "Foto wählen"), REQ_GAL);
+        } catch (Exception e) { fail("Galerie ließ sich nicht öffnen."); }
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (res != RESULT_OK || st == null) return;
+        List<Uri> us = new ArrayList<>();
+        if (req == REQ_CAM) us.add(Uri.fromFile(new File(new File(getCacheDir(), "cam"), "schnell.jpg")));
+        else if (data != null) {
+            if (data.getClipData() != null) for (int k = 0; k < data.getClipData().getItemCount(); k++) us.add(data.getClipData().getItemAt(k).getUri());
+            else if (data.getData() != null) us.add(data.getData());
+        }
+        final List<Uri> todo = us;
+        new Thread(() -> {
+            List<String> out = new ArrayList<>();
+            for (Uri u : todo) { String s = shrink(u); if (s != null) out.add(s); }
+            h.post(() -> {
+                for (String s : out) if (st.ph.size() < MAXPH) st.ph.add(s);
+                if (out.isEmpty()) fail("Foto konnte nicht gelesen werden.");
+                st.phOpen = true;
+                paint();
+            });
+        }).start();
+    }
+
+    /** Foto verkleinern (längste Seite 1000 px, richtig gedreht) und als data:-Bild zurückgeben. */
+    String shrink(Uri u) {
+        try {
+            BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true;
+            try (InputStream in = getContentResolver().openInputStream(u)) { BitmapFactory.decodeStream(in, null, o); }
+            int max = Math.max(o.outWidth, o.outHeight), smp = 1;
+            while (max / (smp * 2) >= 1000) smp *= 2;
+            BitmapFactory.Options o2 = new BitmapFactory.Options(); o2.inSampleSize = smp;
+            Bitmap b;
+            try (InputStream in = getContentResolver().openInputStream(u)) { b = BitmapFactory.decodeStream(in, null, o2); }
+            if (b == null) return null;
+            int rot = 0;
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                int ori = new android.media.ExifInterface(in).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1);
+                rot = ori == 6 ? 90 : ori == 3 ? 180 : ori == 8 ? 270 : 0;
+            } catch (Exception ignored) {}
+            float sc = Math.min(1f, 1000f / Math.max(b.getWidth(), b.getHeight()));
+            Matrix m = new Matrix(); m.postScale(sc, sc); if (rot != 0) m.postRotate(rot);
+            Bitmap r = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            r.compress(Bitmap.CompressFormat.JPEG, 72, bo);
+            return "data:image/jpeg;base64," + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception e) { return null; }
+    }
+
+    void fail(String s) { err.setText(s); err.setVisibility(View.VISIBLE); }
+
+    void close() { st = null; finish(); }
+
+    static String newId() { return "x" + Long.toString(System.currentTimeMillis(), 36) + Long.toString((long) (Math.random() * 60466176L), 36); }
+
+    void save() {
+        if (busy) return;
+        keep();
+        err.setVisibility(View.GONE);
+        final String title = st.text.trim();
+        if (title.isEmpty()) { fail("Bitte oben eintragen, was es ist."); what.requestFocus(); return; }
+        if (code.isEmpty()) { fail("Bitte die Familien-APP einmal öffnen, dann klappt das Speichern von hier."); return; }
+        final boolean ev = st.ev;
+        final String date = st.date, time = st.time, nt = st.note.trim();
+        final List<String> who = new ArrayList<>(st.who), ph = new ArrayList<>(st.ph);
+        // Fotos zusammen unter dem Firestore-Limit halten
+        long tot = 0; List<String> keepPh = new ArrayList<>();
+        for (String p : ph) { if (tot + p.length() > 850000) break; tot += p.length(); keepPh.add(p); }
+        final String id = newId();
+        JSONObject o = new JSONObject();
+        try {
+            JSONArray w = new JSONArray(); for (String s : who) w.put(s);
+            JSONArray pa = new JSONArray(); for (String s : keepPh) pa.put(s);
+            long now = System.currentTimeMillis();
+            if (ev) {
+                o.put("title", title).put("date", date).put("endDate", "").put("time", time).put("end", "").put("place", "").put("note", nt).put("cat", "").put("members", w);
+                if (pa.length() > 0) o.put("pages", pa);
+            } else {
+                o.put("list", "wd" + (CalData.cal(date).get(Calendar.DAY_OF_WEEK) - 1)).put("due", date).put("text", title).put("time", time).put("who", "").put("whos", w)
+                        .put("doneOn", "").put("weekly", false).put("order", -1);
+                if (!nt.isEmpty()) o.put("note", nt);
+                if (pa.length() > 0) o.put("photos", pa);
+            }
+            o.put("_v", 1).put("t", now);
+        } catch (Exception e) { fail("Konnte nicht vorbereitet werden."); return; }
+        busy = true; paint();
+        final Context ac = getApplicationContext();
+        new Thread(() -> {
+            boolean ok = FamSync.create(ac, code, ev ? "events" : "todos", id, o);
+            if (ok) local(ac, ev, id, title, date, time, who);
+            h.post(() -> {
+                busy = false;
+                if (ok) {
+                    Toast.makeText(ac, (ev ? "Termin" : "To-Do") + " angelegt für " + dayText(date), Toast.LENGTH_SHORT).show();
+                    close();
+                } else { paint(); fail("Speichern hat nicht geklappt – bitte Internet prüfen und nochmal tippen."); }
+            });
+        }).start();
+    }
+
+    /** Sofort im eigenen Widget zeigen, bis die App die Daten neu schickt. */
+    static void local(Context c, boolean ev, String id, String title, String date, String time, List<String> who) {
+        try {
+            JSONObject d = TodoWidget.data(c);
+            JSONArray mem = d == null ? null : d.optJSONArray("mem");
+            JSONArray w = new JSONArray(), o = new JSONArray();
+            int first = 0xFF14A3A0;
+            if (mem != null) for (int k = 0; k < mem.length(); k++) {
+                JSONObject m = mem.optJSONObject(k);
+                if (m != null && who.contains(m.optString("id"))) { w.put(new JSONObject().put("n", m.optString("n")).put("c", m.optString("c"))); o.put(m.optString("id")); if (w.length() == 1) first = CalData.col(m.optString("c")); }
+            }
+            if (!ev && d != null && d.optJSONObject("days") != null) {
+                JSONObject days = d.optJSONObject("days");
+                JSONArray a = days.optJSONArray(date); if (a == null) { a = new JSONArray(); days.put(date, a); }
+                a.put(new JSONObject().put("i", id).put("x", title).put("f", title).put("det", "").put("k", "").put("o", o).put("p", new JSONArray())
+                        .put("t", time).put("d", 0).put("w", w).put("r", 1));
+                TodoWidget.saveData(c, d);
+            }
+            if (ev) {
+                JSONObject cd = CalData.load(c);
+                if (cd != null) {
+                    if (cd.optJSONObject("days") == null) cd.put("days", new JSONObject());
+                    JSONObject days = cd.optJSONObject("days");
+                    JSONArray a = days.optJSONArray(date); if (a == null) { a = new JSONArray(); days.put(date, a); }
+                    a.put(new JSONObject().put("x", title).put("t", time).put("e", "").put("c", String.format("#%06X", first & 0xFFFFFF)).put("ad", time.isEmpty() ? 1 : 0)
+                            .put("s", "").put("z", "").put("w", w).put("i", id).put("dn", 0).put("m", 0).put("td", 0).put("p", ""));
+                    c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE).edit().putString("cal", cd.toString()).commit();
+                }
+            }
+            new Handler(Looper.getMainLooper()).post(() -> CalData.refreshEverything(c));
+        } catch (Exception ignored) {}
+    }
+
+    /** Einfaches Zeilen-Umbrechen für die Pillen, damit nichts abgeschnitten wird. */
+    static class Flow extends ViewGroup {
+        final int gap;
+        Flow(Context c, int gap) { super(c); this.gap = gap; }
+        @Override protected void onMeasure(int ws, int hs) {
+            int W = MeasureSpec.getSize(ws), x = 0, y = 0, rowH = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                if (v.getVisibility() == GONE) continue;
+                v.measure(MeasureSpec.makeMeasureSpec(W, MeasureSpec.AT_MOST), MeasureSpec.UNSPECIFIED);
+                if (x > 0 && x + v.getMeasuredWidth() > W) { x = 0; y += rowH + gap; rowH = 0; }
+                x += v.getMeasuredWidth() + gap; rowH = Math.max(rowH, v.getMeasuredHeight());
+            }
+            setMeasuredDimension(W, y + rowH);
+        }
+        @Override protected void onLayout(boolean ch, int l, int t, int r, int b) {
+            int W = r - l, x = 0, y = 0, rowH = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                if (v.getVisibility() == GONE) continue;
+                if (x > 0 && x + v.getMeasuredWidth() > W) { x = 0; y += rowH + gap; rowH = 0; }
+                v.layout(x, y, x + v.getMeasuredWidth(), y + v.getMeasuredHeight());
+                x += v.getMeasuredWidth() + gap; rowH = Math.max(rowH, v.getMeasuredHeight());
+            }
+        }
+    }
+}

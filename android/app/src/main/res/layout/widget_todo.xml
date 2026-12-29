@@ -12,6 +12,9 @@
                 android:text="Heute" android:textColor="#22252B" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
             <TextView android:id="@+id/wcount" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:textColor="#16A34A" android:textSize="13sp" android:textStyle="bold"/>
+            <TextView android:id="@+id/wplus" android:layout_width="28dp" android:layout_height="28dp" android:layout_marginStart="6dp" android:layout_marginEnd="4dp"
+                android:background="@drawable/w_plusbg" android:gravity="center" android:text="+" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold"
+                android:includeFontPadding="false" android:contentDescription="Neu anlegen"/>
         </LinearLayout>
         <ProgressBar android:id="@+id/wbar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp"
             android:layout_marginTop="9dp" android:layout_marginBottom="4dp" android:max="1" android:progress="0" android:indeterminate="false" android:progressDrawable="@drawable/w_bar" android:visibility="gone"/>

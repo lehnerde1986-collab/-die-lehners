@@ -112,4 +112,37 @@ public class FamSync {
             return true;
         } catch (Exception e) { return false; }
     }
+    /** JSON-Wert in Firestore-Schreibweise umwandeln. */
+    static JSONObject fv(Object v) throws Exception {
+        JSONObject r = new JSONObject();
+        if (v == null || v == JSONObject.NULL) r.put("nullValue", JSONObject.NULL);
+        else if (v instanceof Boolean) r.put("booleanValue", v);
+        else if (v instanceof Integer || v instanceof Long) r.put("integerValue", String.valueOf(v));
+        else if (v instanceof Number) r.put("doubleValue", ((Number) v).doubleValue());
+        else if (v instanceof org.json.JSONArray) {
+            org.json.JSONArray a = (org.json.JSONArray) v, out = new org.json.JSONArray();
+            for (int i = 0; i < a.length(); i++) out.put(fv(a.opt(i)));
+            r.put("arrayValue", new JSONObject().put("values", out));
+        } else if (v instanceof JSONObject) r.put("mapValue", new JSONObject().put("fields", fields((JSONObject) v)));
+        else r.put("stringValue", String.valueOf(v));
+        return r;
+    }
+
+    static JSONObject fields(JSONObject o) throws Exception {
+        JSONObject f = new JSONObject();
+        java.util.Iterator<String> it = o.keys();
+        while (it.hasNext()) { String k = it.next(); f.put(k, fv(o.opt(k))); }
+        return f;
+    }
+
+    /** Neuen Eintrag (To-Do oder Termin) anlegen – wie in der App. */
+    static boolean create(Context c, String code, String coll, String id, JSONObject obj) {
+        try {
+            if (code == null || code.isEmpty()) return false;
+            String tok = token(c);
+            String url = base(code) + coll + "/" + java.net.URLEncoder.encode(id, "UTF-8") + "?currentDocument.exists=false";
+            http("PATCH", url, new JSONObject().put("fields", fields(obj)).toString(), tok);
+            return true;
+        } catch (Exception e) { return false; }
+    }
 }

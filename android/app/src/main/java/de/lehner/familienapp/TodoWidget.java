@@ -497,6 +497,10 @@ public class TodoWidget extends AppWidgetProvider {
         PendingIntent pi = PendingIntent.getActivity(c, 3, op, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         v.setOnClickPendingIntent(R.id.whead, pi);
         v.setOnClickPendingIntent(R.id.wgear, CalData.config(c, id));
+        {
+            Intent qa = new Intent(c, QuickAddActivity.class).putExtra("day", selDay(c)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            v.setOnClickPendingIntent(R.id.wplus, PendingIntent.getActivity(c, 33000 + id, qa, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
         // Reiter: ab heute 7 Tage, antippen zeigt den Tag
         v.removeAllViews(R.id.wtabs);
         Calendar tc = Calendar.getInstance();
