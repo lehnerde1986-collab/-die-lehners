@@ -552,10 +552,16 @@ public class TodoWidget extends AppWidgetProvider {
         for (int ti = 0; ti < 7; ti++) {
             String ds = CalData.iso(tc);
             RemoteViews tb = new RemoteViews(c.getPackageName(), R.layout.w_dtab);
-            tb.setTextViewText(R.id.dtab, wdf.format(tc.getTime()).replace(".", ""));
+            // T5: Wochentag klein oben, Tageszahl groß darunter; gewählter Tag dunkel; äußere Reiter folgen der Rahmenrundung
+            String wd = wdf.format(tc.getTime()).replace(".", "").toUpperCase(Locale.GERMANY), dn = String.valueOf(tc.get(Calendar.DAY_OF_MONTH));
+            android.text.SpannableString sp = new android.text.SpannableString(wd + "\n" + dn);
+            sp.setSpan(new android.text.style.RelativeSizeSpan(1.85f), wd.length() + 1, sp.length(), 0);
+            sp.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), wd.length() + 1, sp.length(), 0);
+            tb.setTextViewText(R.id.dtab, sp);
             boolean on = ds.equals(selT);
-            tb.setInt(R.id.dtab, "setBackgroundResource", on ? R.drawable.w_tabsel : R.drawable.w_tab);
-            tb.setTextColor(R.id.dtab, android.graphics.Color.parseColor(on ? "#22252B" : "#6B7280"));
+            int bg = ti == 0 ? (on ? R.drawable.w_t5sl : R.drawable.w_t5l) : ti == 6 ? (on ? R.drawable.w_t5sr : R.drawable.w_t5r) : (on ? R.drawable.w_t5s : R.drawable.w_t5);
+            tb.setInt(R.id.dtab, "setBackgroundResource", bg);
+            tb.setTextColor(R.id.dtab, android.graphics.Color.parseColor(on ? "#FFFFFF" : "#5B636C"));
             tb.setOnClickPendingIntent(R.id.dtab, CalMonthWidget.dayTap(c, ds, 31000 + ti));
             v.addView(R.id.wtabs, tb);
             tc.add(Calendar.DAY_OF_YEAR, 1);
