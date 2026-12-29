@@ -81,6 +81,8 @@ public class TodoWidgetService extends RemoteViewsService {
                 for (int z = 0; z < 2; z++) {
                     String x = o.optString("x" + z, "");
                     if (x.isEmpty()) { bv.setViewVisibility(ids[z], z == 1 ? View.INVISIBLE : View.GONE); continue; }
+                    // Ansicht wird beim Tageswechsel wiederverwendet – sichtbar daher immer ausdrücklich setzen
+                    bv.setViewVisibility(ids[z], View.VISIBLE);
                     bv.setTextViewText(ids[z], x);
                     bv.setTextViewTextSize(ids[z], android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f * sc);
                     int bc; try { bc = Color.parseColor(o.optString("c" + z)); } catch (Exception e) { bc = Color.GRAY; }
