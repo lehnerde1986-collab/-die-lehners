@@ -545,12 +545,17 @@ public class TodoWidget extends AppWidgetProvider {
             v.setOnClickPendingIntent(R.id.wplus, PendingIntent.getActivity(c, 33000 + id, qa, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
         // Knöpfe (Plus, Abgleich, Zahnrad) so breit wie ein Tages-Reiter – passt sich der Widget-Breite an
-        if (android.os.Build.VERSION.SDK_INT >= 31) try {
+        int ww = 0;
+        try {
             android.os.Bundle wo = m.getAppWidgetOptions(id);
             boolean land = c.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-            int ww = wo.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+            ww = wo.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        } catch (Throwable ignored) {}
+        // Schmales Widget = weniger Tage oben (je Reiter mindestens ~46 dp breit), breit = 7 Tage
+        final int nTabs = ww <= 0 ? 7 : Math.max(3, Math.min(7, (int) ((ww - 16f + 3f) / (46f + 3f))));
+        if (android.os.Build.VERSION.SDK_INT >= 31) try {
             if (ww > 0) {
-                float tw = Math.max(36f, Math.min(72f, (ww - 8f - 8f - 7 * 3f) / 7f));
+                float tw = Math.max(36f, Math.min(64f, (ww - 8f - 8f - nTabs * 3f) / nTabs));
                 float th = Math.max(36f, Math.min(46f, tw * 0.85f));
                 int U = android.util.TypedValue.COMPLEX_UNIT_DIP;
                 for (int bid : new int[]{R.id.wplus, R.id.wsync, R.id.wgear}) { v.setViewLayoutWidth(bid, tw, U); v.setViewLayoutHeight(bid, th, U); }
@@ -562,7 +567,7 @@ public class TodoWidget extends AppWidgetProvider {
         Calendar tc = Calendar.getInstance();
         String selT = selDay(c);
         SimpleDateFormat wdf = new SimpleDateFormat("EE", Locale.GERMANY);
-        for (int ti = 0; ti < 7; ti++) {
+        for (int ti = 0; ti < nTabs; ti++) {
             String ds = CalData.iso(tc);
             RemoteViews tb = new RemoteViews(c.getPackageName(), R.layout.w_dtab);
             // T5: Wochentag klein oben, Tageszahl groß darunter; gewählter Tag dunkel; äußere Reiter folgen der Rahmenrundung
@@ -572,7 +577,7 @@ public class TodoWidget extends AppWidgetProvider {
             sp.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), wd.length() + 1, sp.length(), 0);
             tb.setTextViewText(R.id.dtab, sp);
             boolean on = ds.equals(selT);
-            int bg = ti == 0 ? (on ? R.drawable.w_t5sl : R.drawable.w_t5l) : ti == 6 ? (on ? R.drawable.w_t5sr : R.drawable.w_t5r) : (on ? R.drawable.w_t5s : R.drawable.w_t5);
+            int bg = ti == 0 ? (on ? R.drawable.w_t5sl : R.drawable.w_t5l) : ti == nTabs - 1 ? (on ? R.drawable.w_t5sr : R.drawable.w_t5r) : (on ? R.drawable.w_t5s : R.drawable.w_t5);
             tb.setInt(R.id.dtab, "setBackgroundResource", bg);
             tb.setTextColor(R.id.dtab, android.graphics.Color.parseColor(on ? "#FFFFFF" : "#5B636C"));
             tb.setOnClickPendingIntent(R.id.dtab, CalMonthWidget.dayTap(c, ds, 31000 + ti));
