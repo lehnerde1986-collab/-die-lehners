@@ -248,9 +248,9 @@ public class LevaAlarm extends BroadcastReceiver {
                 max = Math.max(max, iv(fl, "t"));
                 ch = true;
                 if ("todos".equals(coll)) {
-                    TodoWidget.applySync(c, "todos", id, !sv(fl, "doneOn").isEmpty(), null);
                     String due = sv(fl, "due");
                     boolean weekly = fl != null && fl.optJSONObject("weekly") != null && fl.optJSONObject("weekly").optBoolean("booleanValue");
+                    if (!weekly) TodoWidget.applySync(c, "todos", id, !sv(fl, "doneOn").isEmpty(), null);
                     if (!due.isEmpty() && !weekly && sv(fl, "doneOn").isEmpty())
                         { if (QuickAddActivity.local(c, false, id, sv(fl, "text"), due, sv(fl, "time"), av(fl, "whos"), false)) added = true; }
                 } else {
