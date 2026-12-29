@@ -223,6 +223,12 @@ public class LevaAlarm extends BroadcastReceiver {
 
     /** Nur geänderte Einträge seit dem letzten Abgleich holen (wenige Lesezugriffe) und ins Widget übernehmen. */
     static synchronized void quick(Context c) throws Exception {
+        // Neuer Tag: Widget-Reiter (Mo–So) und „Heute“ sofort weiterrutschen lassen
+        try {
+            android.content.SharedPreferences dp = c.getSharedPreferences(RPREF, Context.MODE_PRIVATE);
+            String td = CalData.today();
+            if (!td.equals(dp.getString("qs_day", ""))) { dp.edit().putString("qs_day", td).apply(); final Context ac = c.getApplicationContext(); new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> CalData.refreshEverything(ac)); }
+        } catch (Exception ignored) {}
         String code = code(c);
         if (code.isEmpty()) return;
         android.content.SharedPreferences rp = c.getSharedPreferences(RPREF, Context.MODE_PRIVATE);
