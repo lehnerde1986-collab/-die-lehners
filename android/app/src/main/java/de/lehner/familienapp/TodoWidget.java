@@ -553,6 +553,7 @@ public class TodoWidget extends AppWidgetProvider {
         } catch (Throwable ignored) {}
         // Immer 7 Tage (heute + 6); die Größe der Reiter und Knöpfe passt sich der Widget-Breite an
         final int nTabs = 7;
+        final float tabSp = ww <= 0 ? 11f : Math.max(7.5f, Math.min(11f, ((ww - 16f - 21f) / 7f) * 0.24f));
         if (android.os.Build.VERSION.SDK_INT >= 31) try {
             if (ww > 0) {
                 float tw = Math.max(26f, Math.min(64f, (ww - 8f - 8f - nTabs * 3f) / nTabs));
@@ -576,6 +577,7 @@ public class TodoWidget extends AppWidgetProvider {
             sp.setSpan(new android.text.style.RelativeSizeSpan(1.85f), wd.length() + 1, sp.length(), 0);
             sp.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), wd.length() + 1, sp.length(), 0);
             tb.setTextViewText(R.id.dtab, sp);
+            tb.setTextViewTextSize(R.id.dtab, android.util.TypedValue.COMPLEX_UNIT_SP, tabSp);
             boolean on = ds.equals(selT);
             int bg = ti == 0 ? (on ? R.drawable.w_t5sl : R.drawable.w_t5l) : ti == nTabs - 1 ? (on ? R.drawable.w_t5sr : R.drawable.w_t5r) : (on ? R.drawable.w_t5s : R.drawable.w_t5);
             tb.setInt(R.id.dtab, "setBackgroundResource", bg);
