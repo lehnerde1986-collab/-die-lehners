@@ -32,6 +32,8 @@ public class LevaAlarm extends BroadcastReceiver {
     static final String REMIND = "de.lehner.familienapp.LEVA_REMIND";
     static final String RPREF = "lhremind";
     static final String AUTO = "de.lehner.familienapp.LEVA_AUTO";
+    static final String QUICK = "de.lehner.familienapp.LEVA_QUICK";
+    static final long QUICK_MS = 60 * 1000L;
     static final String CH = MainActivity.CH;
     static final String BASE = "https://firestore.googleapis.com/v1/projects/" + FamSync.PROJECT + "/databases/(default)/documents/";
 
@@ -43,6 +45,7 @@ public class LevaAlarm extends BroadcastReceiver {
             try {
                 if (FIRE.equals(a)) fire(ac, i.getStringExtra("id"), i.getStringExtra("t"));
                 else if (AUTO.equals(a)) autoDone(ac, i.getStringExtra("id"), i.getStringExtra("t"));
+                else if (QUICK.equals(a)) { try { quick(ac); } finally { quickNext(ac); } }
                 else if (REMIND.equals(a)) remind(ac, i.getStringExtra("id"), i.getStringExtra("t"), i.getIntExtra("st", 30));
                 else refresh(ac);
             } catch (Exception ignored) {
@@ -176,8 +179,9 @@ public class LevaAlarm extends BroadcastReceiver {
         }
     }
 
-    /** Nächster Abgleich in 30 Minuten. */
+    /** Nächster großer Abgleich in 15 Minuten, dazu der schnelle Abgleich jede Minute. */
     static void next(Context c) {
+        quickNext(c);
         try {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
@@ -185,6 +189,85 @@ public class LevaAlarm extends BroadcastReceiver {
             PendingIntent p = PendingIntent.getBroadcast(c, 4711, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 15 * 60 * 1000L, p);
         } catch (Exception ignored) {}
+    }
+
+    /** Schneller Abgleich in 1 Minute (Android kann ihn im Tiefschlaf des Handys etwas verzögern). */
+    static void quickNext(Context c) {
+        try {
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            Intent i = new Intent(c, LevaAlarm.class).setAction(QUICK);
+            PendingIntent p = PendingIntent.getBroadcast(c, 4712, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            long when = System.currentTimeMillis() + QUICK_MS;
+            try {
+                if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
+                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
+            } catch (SecurityException e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p); }
+        } catch (Exception ignored) {}
+    }
+
+    static long iv(JSONObject f, String k) {
+        JSONObject o = f == null ? null : f.optJSONObject(k);
+        if (o == null) return 0;
+        if (o.has("integerValue")) try { return Long.parseLong(o.optString("integerValue")); } catch (Exception e) { return 0; }
+        return (long) o.optDouble("doubleValue", 0);
+    }
+
+    static java.util.List<String> av(JSONObject f, String k) {
+        java.util.List<String> r = new java.util.ArrayList<>();
+        JSONObject o = f == null ? null : f.optJSONObject(k);
+        JSONArray a = o == null || o.optJSONObject("arrayValue") == null ? null : o.optJSONObject("arrayValue").optJSONArray("values");
+        if (a != null) for (int i = 0; i < a.length(); i++) { JSONObject v = a.optJSONObject(i); if (v != null && v.has("stringValue")) r.add(v.optString("stringValue")); }
+        return r;
+    }
+
+    /** Nur geänderte Einträge seit dem letzten Abgleich holen (wenige Lesezugriffe) und ins Widget übernehmen. */
+    static synchronized void quick(Context c) throws Exception {
+        String code = code(c);
+        if (code.isEmpty()) return;
+        android.content.SharedPreferences rp = c.getSharedPreferences(RPREF, Context.MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        long last = rp.getLong("qs_last", 0);
+        if (last <= 0 || now - last > 3 * 86400000L) last = now - 10 * 60 * 1000L;
+        String tok = FamSync.token(c);
+        long max = last;
+        boolean ch = false, added = false;
+        for (String coll : new String[]{"todos", "events"}) {
+            JSONObject q = new JSONObject().put("structuredQuery", new JSONObject()
+                    .put("from", new JSONArray().put(new JSONObject().put("collectionId", coll)))
+                    .put("where", new JSONObject().put("fieldFilter", new JSONObject().put("field", new JSONObject().put("fieldPath", "t"))
+                            .put("op", "GREATER_THAN").put("value", new JSONObject().put("integerValue", String.valueOf(last)))))
+                    .put("limit", 200));
+            String url = BASE + "data/users/" + URLEncoder.encode(code, "UTF-8") + "/lehners:runQuery";
+            JSONArray r = new JSONArray(FamSync.http("POST", url, q.toString(), tok));
+            for (int i = 0; i < r.length(); i++) {
+                JSONObject doc = r.optJSONObject(i) == null ? null : r.optJSONObject(i).optJSONObject("document");
+                if (doc == null) continue;
+                JSONObject fl = doc.optJSONObject("fields");
+                String name = doc.optString("name"), id = name.substring(name.lastIndexOf('/') + 1);
+                max = Math.max(max, iv(fl, "t"));
+                ch = true;
+                if ("todos".equals(coll)) {
+                    TodoWidget.applySync(c, "todos", id, !sv(fl, "doneOn").isEmpty(), null);
+                    String due = sv(fl, "due");
+                    boolean weekly = fl != null && fl.optJSONObject("weekly") != null && fl.optJSONObject("weekly").optBoolean("booleanValue");
+                    if (!due.isEmpty() && !weekly && sv(fl, "doneOn").isEmpty())
+                        { if (QuickAddActivity.local(c, false, id, sv(fl, "text"), due, sv(fl, "time"), av(fl, "whos"), false)) added = true; }
+                } else {
+                    boolean done = fl != null && fl.optJSONObject("done") != null && fl.optJSONObject("done").optBoolean("booleanValue");
+                    StringBuilder occ = new StringBuilder();
+                    JSONObject dm = fl == null || fl.optJSONObject("doneOcc") == null || fl.optJSONObject("doneOcc").optJSONObject("mapValue") == null ? null
+                            : fl.optJSONObject("doneOcc").optJSONObject("mapValue").optJSONObject("fields");
+                    if (dm != null) { java.util.Iterator<String> it = dm.keys(); while (it.hasNext()) { if (occ.length() > 0) occ.append(','); occ.append(it.next()); } }
+                    TodoWidget.applySync(c, "events", id, done, occ.toString());
+                    String date = sv(fl, "date"), end = sv(fl, "endDate");
+                    boolean simple = !date.isEmpty() && (end.isEmpty() || end.equals(date)) && sv(fl, "rep").isEmpty() && sv(fl, "repeat").isEmpty();
+                    if (simple && !done && QuickAddActivity.local(c, true, id, sv(fl, "title"), date, sv(fl, "time"), av(fl, "members"), false)) added = true;
+                }
+            }
+        }
+        rp.edit().putLong("qs_last", ch ? max : Math.max(last, now - 5 * 60 * 1000L)).apply();
+        if (added) new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> CalData.refreshEverything(c));
     }
 
     /** Bringen/Holen mit Schlüssel? */

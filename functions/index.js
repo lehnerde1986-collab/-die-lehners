@@ -93,3 +93,11 @@ exports.eventSyncPush = functions.region('europe-west1').firestore
     if (!!a.done === !!b.done && occ(a) === occ(b)) return;
     await sendAll(ctx.params.code, { k: 'sync', c: 'events', id: ctx.params.id, d: b.done ? '1' : '0', occ: Object.keys(b.doneOcc || {}).join(',') });
   });
+
+// Neuer Eintrag: andere Handys holen sich die Änderung sofort (stiller Abgleich)
+exports.todoNewPush = functions.region('europe-west1').firestore
+  .document('data/users/{code}/lehners/todos/{id}')
+  .onCreate(async (snap, ctx) => { await sendAll(ctx.params.code, { k: 'poll' }); });
+exports.eventNewPush = functions.region('europe-west1').firestore
+  .document('data/users/{code}/lehners/events/{id}')
+  .onCreate(async (snap, ctx) => { await sendAll(ctx.params.code, { k: 'poll' }); });

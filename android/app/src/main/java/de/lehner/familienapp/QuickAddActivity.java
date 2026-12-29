@@ -443,7 +443,9 @@ public class QuickAddActivity extends Activity {
     }
 
     /** Sofort im eigenen Widget zeigen, bis die App die Daten neu schickt. */
-    static void local(Context c, boolean ev, String id, String title, String date, String time, List<String> who) {
+    static void local(Context c, boolean ev, String id, String title, String date, String time, List<String> who) { local(c, ev, id, title, date, time, who, true); }
+
+    static boolean local(Context c, boolean ev, String id, String title, String date, String time, List<String> who, boolean refresh) {
         try {
             JSONObject d = TodoWidget.data(c);
             JSONArray mem = d == null ? null : d.optJSONArray("mem");
@@ -453,9 +455,13 @@ public class QuickAddActivity extends Activity {
                 JSONObject m = mem.optJSONObject(k);
                 if (m != null && who.contains(m.optString("id"))) { w.put(new JSONObject().put("n", m.optString("n")).put("c", m.optString("c"))); o.put(m.optString("id")); if (w.length() == 1) first = CalData.col(m.optString("c")); }
             }
+            if (title == null || title.trim().isEmpty() || date == null || date.isEmpty()) return false;
             if (!ev && d != null && d.optJSONObject("days") != null) {
                 JSONObject days = d.optJSONObject("days");
-                JSONArray a = days.optJSONArray(date); if (a == null) { a = new JSONArray(); days.put(date, a); }
+                if (has(days, id, false) || !days.has(date)) return false;
+                JSONArray a = days.optJSONArray(date);
+                if (a == null) return false;
+                for (int k = 0; k < a.length(); k++) { JSONObject x = a.optJSONObject(k); if (x != null && title.trim().equalsIgnoreCase(x.optString("f").trim())) return false; }
                 a.put(new JSONObject().put("i", id).put("x", title).put("f", title).put("det", "").put("k", "").put("o", o).put("p", new JSONArray())
                         .put("t", time).put("d", 0).put("w", w).put("r", 1));
                 TodoWidget.saveData(c, d);
@@ -465,14 +471,31 @@ public class QuickAddActivity extends Activity {
                 if (cd != null) {
                     if (cd.optJSONObject("days") == null) cd.put("days", new JSONObject());
                     JSONObject days = cd.optJSONObject("days");
+                    if (has(days, id, true)) return false;
                     JSONArray a = days.optJSONArray(date); if (a == null) { a = new JSONArray(); days.put(date, a); }
                     a.put(new JSONObject().put("x", title).put("t", time).put("e", "").put("c", String.format("#%06X", first & 0xFFFFFF)).put("ad", time.isEmpty() ? 1 : 0)
                             .put("s", "").put("z", "").put("w", w).put("i", id).put("dn", 0).put("m", 0).put("td", 0).put("p", ""));
                     c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE).edit().putString("cal", cd.toString()).commit();
                 }
             }
-            new Handler(Looper.getMainLooper()).post(() -> CalData.refreshEverything(c));
-        } catch (Exception ignored) {}
+            if (refresh) new Handler(Looper.getMainLooper()).post(() -> CalData.refreshEverything(c));
+            return true;
+        } catch (Exception ignored) { return false; }
+    }
+
+    /** Gibt es den Eintrag schon (auch als Termin-Ableger ev_<id>_…)? */
+    static boolean has(JSONObject days, String id, boolean ev) {
+        java.util.Iterator<String> ks = days.keys();
+        while (ks.hasNext()) {
+            JSONArray a = days.optJSONArray(ks.next());
+            if (a == null) continue;
+            for (int k = 0; k < a.length(); k++) {
+                JSONObject o = a.optJSONObject(k); if (o == null) continue;
+                String i = o.optString("i");
+                if (i.equals(id) || i.startsWith("ev_" + id + "_") || i.startsWith("td_" + id)) return true;
+            }
+        }
+        return false;
     }
 
     /** Einfaches Zeilen-Umbrechen für die Pillen, damit nichts abgeschnitten wird. */
