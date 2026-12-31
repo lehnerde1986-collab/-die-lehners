@@ -136,7 +136,9 @@ public class LevaAlarm extends BroadcastReceiver {
                         long w2 = at(due, tc);
                         for (int stg : new int[]{30, 5}) {
                             long trig = w2 - stg * 60 * 1000L;
-                            if (trig <= now - 60 * 1000L || isAck(c, id, tc, stg)) continue;
+                            // verpasster Zeitpunkt (z. B. Abgleich kam zu spät): trotzdem sofort erinnern, solange das Abholen/Bringen noch bevorsteht
+                            long until = stg == 30 ? w2 - 5 * 60 * 1000L : w2;
+                            if (now >= until || isAck(c, id, tc, stg) || isShown(c, id, tc, stg)) continue;
                             String key = id + "|" + stg;
                             newKeys.add(key);
                             setRem(c, id, tc, stg, Math.max(trig, now + 2000));
@@ -258,7 +260,7 @@ public class LevaAlarm extends BroadcastReceiver {
         } catch (Exception ignored) {}
         String tok = FamSync.token(c);
         long max = last;
-        boolean ch = false, added = false;
+        boolean ch = false, added = false, lvch = false;
         for (String coll : new String[]{"todos", "events"}) {
             JSONObject q = new JSONObject().put("structuredQuery", new JSONObject()
                     .put("from", new JSONArray().put(new JSONObject().put("collectionId", coll)))
@@ -283,6 +285,7 @@ public class LevaAlarm extends BroadcastReceiver {
                     if (tm0.isEmpty()) { java.util.regex.Matcher mm = java.util.regex.Pattern.compile("^(\\d{1,2}:\\d\\d)").matcher(sv(fl, "text").trim()); if (mm.find()) tm0 = mm.group(1); }
                     if (tm0.length() == 4) tm0 = "0" + tm0;
                     boolean lv = "leva".equals(sv(fl, "src"));
+                    if (lv) lvch = true;
                     boolean known = !weekly && TodoWidget.patchTodo(c, id, lv ? null : sv(fl, "text").trim().replaceFirst("^\\d{1,2}:\\d\\d\\s*(?:[–-]\\s*\\d{1,2}:\\d\\d)?\\s*", ""), tm0, av(fl, "whos"), due);
                     if (!known && !due.isEmpty() && !weekly && sv(fl, "doneOn").isEmpty())
                         { if (QuickAddActivity.local(c, false, id, sv(fl, "text"), due, sv(fl, "time"), av(fl, "whos"), false)) added = true; }
@@ -301,6 +304,8 @@ public class LevaAlarm extends BroadcastReceiver {
         }
         rp.edit().putLong("qs_last", ch ? max : Math.max(last, now - 5 * 60 * 1000L)).apply();
         if (added) new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> CalData.refreshEverything(c));
+        // neue/geänderte Bring- und Abholzeiten: Erinnerungswecker gleich stellen, nicht erst beim nächsten großen Abgleich
+        if (lvch) try { refresh(c); } catch (Exception ignored) {}
     }
 
     /** Bringen/Holen mit Schlüssel? */
@@ -412,6 +417,8 @@ public class LevaAlarm extends BroadcastReceiver {
     }
 
     static boolean isAck(Context c, String id, String t, int st) { return c.getSharedPreferences(RPREF, Context.MODE_PRIVATE).getBoolean("a_" + id + "_" + t + "_" + st, false); }
+    static boolean isShown(Context c, String id, String t, int st) { return c.getSharedPreferences(RPREF, Context.MODE_PRIVATE).getBoolean("s_" + id + "_" + t + "_" + st, false); }
+    static void shown(Context c, String id, String t, int st) { c.getSharedPreferences(RPREF, Context.MODE_PRIVATE).edit().putBoolean("s_" + id + "_" + t + "_" + st, true).apply(); }
     static void ack(Context c, String id, String t, int st) { c.getSharedPreferences(RPREF, Context.MODE_PRIVATE).edit().putBoolean("a_" + id + "_" + t + "_" + st, true).apply(); }
 
     static PendingIntent remPi(Context c, String id, String t, int st) {
@@ -459,6 +466,7 @@ public class LevaAlarm extends BroadcastReceiver {
               .setContentText(p[1]).setOngoing(true).setContentIntent(fp).setFullScreenIntent(fp, true).setCategory(Notification.CATEGORY_ALARM);
             if (Build.VERSION.SDK_INT < 26) nb.setPriority(Notification.PRIORITY_MAX);
             nm.notify(("rem:" + id).hashCode(), nb.build());
+            shown(c, id, t, st);
         }
         boolean overlay = Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(c);
         if (overlay) { try { c.startActivity(a); } catch (Exception ignored) {} }

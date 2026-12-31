@@ -64,6 +64,21 @@ public class MainActivity extends Activity {
     Uri camUri;
 
     @Override
+    /** Einmal fragen, ob Android die App vom Energiesparen ausnehmen darf – sonst kommen Erinnerungen auf Samsung oft nicht an. */
+    void askBattery() {
+        try {
+            if (Build.VERSION.SDK_INT < 23) return;
+            if (!getSharedPreferences(LevaAlarm.RPREF, MODE_PRIVATE).getBoolean("on", false)) return;
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+            android.content.SharedPreferences rp = getSharedPreferences(LevaAlarm.RPREF, MODE_PRIVATE);
+            long last = rp.getLong("bat_ask", 0);
+            if (System.currentTimeMillis() - last < 7 * 86400000L) return;
+            rp.edit().putLong("bat_ask", System.currentTimeMillis()).apply();
+            startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + getPackageName())));
+        } catch (Exception ignored) {}
+    }
+
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         inst = this;
@@ -182,7 +197,7 @@ public class MainActivity extends Activity {
         return ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).areNotificationsEnabled();
     }
 
-    @Override protected void onResume() { super.onResume(); resumed = true; web.onResume(); js("window.__lhResume&&window.__lhResume()"); }
+    @Override protected void onResume() { super.onResume(); askBattery(); resumed = true; web.onResume(); js("window.__lhResume&&window.__lhResume()"); }
     @Override protected void onPause() { resumed = false; try { web.evaluateJavascript("window.__wgNow&&window.__wgNow()", null); } catch (Exception ignored) {} web.onPause(); super.onPause(); }
 
     @Override
