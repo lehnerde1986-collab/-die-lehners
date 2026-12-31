@@ -63,7 +63,6 @@ public class MainActivity extends Activity {
     ValueCallback<Uri[]> fileCb;
     Uri camUri;
 
-    @Override
     /** Einmal fragen, ob Android die App vom Energiesparen ausnehmen darf – sonst kommen Erinnerungen auf Samsung oft nicht an. */
     void askBattery() {
         try {
@@ -79,6 +78,7 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         inst = this;
