@@ -575,7 +575,8 @@ public class QuickAddActivity extends Activity {
                 JSONArray a = days.optJSONArray(date);
                 if (a == null) return false;
                 for (int k = 0; k < a.length(); k++) { JSONObject x = a.optJSONObject(k); if (x != null && title.trim().equalsIgnoreCase(x.optString("f").trim())) return false; }
-                a.put(new JSONObject().put("i", id).put("x", title).put("f", title).put("det", "").put("k", "").put("o", o).put("p", new JSONArray())
+                String[] sh = shortOf(title);
+                a.put(new JSONObject().put("i", id).put("x", sh[0]).put("f", title).put("det", sh[1]).put("k", sh[2]).put("o", o).put("p", new JSONArray())
                         .put("t", time).put("d", 0).put("w", w).put("r", 1));
                 TodoWidget.saveData(c, d);
             }
@@ -595,6 +596,33 @@ public class QuickAddActivity extends Activity {
             if (refresh) new Handler(Looper.getMainLooper()).post(() -> CalData.refreshEverything(c));
             return true;
         } catch (Exception ignored) { return false; }
+    }
+
+    /** Wie wgShort() in der App: kurze Anzeige (Nachname), Details, Art (in/out/mob/bin) – damit auch frisch im Widget angelegte Einträge gleich mit Tür-Symbol erscheinen. */
+    static String[] shortOf(String t) {
+        String x = t == null ? "" : t.trim();
+        x = x.replaceFirst("^(\\d{1,2}:\\d\\d)\\s*(?:[–-]\\s*\\d{1,2}:\\d\\d)?\\s*", "");
+        String key = "";
+        if (x.startsWith("🔑")) { key = "🔑 "; x = x.replaceFirst("^🔑\\s*", ""); }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(Bringen|Abholen|Holen)\\s*:\\s*([^·]+?)\\s*(?:·\\s*([\\s\\S]*))?$", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(x);
+        if (m.find()) return new String[]{key + lastName(m.group(2)), m.group(3) == null ? "" : m.group(3).trim(), m.group(1).toLowerCase(java.util.Locale.GERMANY).startsWith("bring") ? "in" : "out"};
+        m = java.util.regex.Pattern.compile("^Mobile Versorgung\\s*(morgens|abends|mittags)?\\s*:\\s*([^·]+?)\\s*(?:·\\s*([\\s\\S]*))?$", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(x);
+        if (m.find()) return new String[]{key + lastName(m.group(2)) + (m.group(1) != null ? " " + m.group(1).toLowerCase(java.util.Locale.GERMANY) : ""), "Mobile Versorgung" + (m.group(3) != null ? " · " + m.group(3).trim() : ""), "mob"};
+        m = java.util.regex.Pattern.compile("^Mülltonne rausstellen\\s*:\\s*(.+)$", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(x);
+        if (m.find()) return new String[]{m.group(1).replaceAll("\\s*\\+\\s*", " + ") + " raus", "", "bin"};
+        int i = x.indexOf(" · ");
+        if (i > 0 && i < 40) return new String[]{key + x.substring(0, i), x.substring(i + 3), ""};
+        return new String[]{key + x, "", ""};
+    }
+
+    static String lastName(String n) {
+        String s = String.valueOf(n == null ? "" : n).replaceAll("\\([^)]*\\)", "");
+        java.util.List<String[]> P = new java.util.ArrayList<>();
+        for (String p : s.split("\\s*(?:\\+|&|,|\\bund\\b)\\s*")) { String[] w = p.trim().isEmpty() ? new String[0] : p.trim().split("\\s+"); if (w.length > 0) P.add(w); }
+        if (P.isEmpty()) return s.trim();
+        boolean allMulti = P.size() > 1; for (String[] w : P) if (w.length < 2) allMulti = false;
+        if (allMulti) { StringBuilder b = new StringBuilder(); for (String[] w : P) { if (b.length() > 0) b.append(" + "); b.append(w[w.length - 1]); } return b.toString(); }
+        String[] w = P.get(P.size() - 1); return w[w.length - 1];
     }
 
     /** Gibt es den Eintrag schon (auch als Termin-Ableger ev_<id>_…)? */
