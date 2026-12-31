@@ -113,6 +113,19 @@ public class FamSync {
             return true;
         } catch (Exception e) { return false; }
     }
+    /** To-Do auf einen anderen Tag legen (Wochentagsliste und Datum). */
+    static boolean setDay(Context c, String code, String id, String list, String due) {
+        try {
+            if (code == null || code.isEmpty()) return false;
+            JSONObject f = new JSONObject();
+            f.put("list", new JSONObject().put("stringValue", list));
+            f.put("due", new JSONObject().put("stringValue", due));
+            f.put("t", new JSONObject().put("integerValue", String.valueOf(System.currentTimeMillis())));
+            String url = base(code) + "todos/" + java.net.URLEncoder.encode(id, "UTF-8") + "?updateMask.fieldPaths=list&updateMask.fieldPaths=due&updateMask.fieldPaths=t&currentDocument.exists=true";
+            http("PATCH", url, new JSONObject().put("fields", f).toString(), token(c));
+            return true;
+        } catch (Exception e) { return false; }
+    }
     /** JSON-Wert in Firestore-Schreibweise umwandeln. */
     static JSONObject fv(Object v) throws Exception {
         JSONObject r = new JSONObject();
