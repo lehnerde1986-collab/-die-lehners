@@ -24,6 +24,7 @@ public class Assistent extends ContentProvider {
         long ruf = android.os.Binder.clearCallingIdentity();
         try {
             if ("todos".equals(was)) b.putString("todos", todos(c));
+            else if ("aufgaben".equals(was)) b.putString("aufgaben", aufgaben(c, id));
             else if ("haken".equals(was)) b.putBoolean("ok", haken(c, id, x != null && x.getBoolean("fertig", true)));
             else if ("morgen".equals(was)) b.putBoolean("ok", morgen(c, id));
             else if ("termine".equals(was)) { JSONObject cal = CalData.load(c); b.putString("termine", termine(cal, ich(TodoWidget.data(c)), CalData.today(), 28).toString()); b.putString("muell", muell(cal, CalData.today(), 70).toString()); }
@@ -132,6 +133,17 @@ public class Assistent extends ContentProvider {
             for (JSONObject o : CalData.list(cal, tag)) if (o.optInt("m") == 1 && !o.optString("x").trim().isEmpty()) t.add(o.optString("x").trim());
             if (!t.isEmpty()) r.put(new JSONObject().put("titel", android.text.TextUtils.join(" + ", t)).put("datum", tag)); }
         return r;
+    }
+
+    /** Alles, was an diesem Tag im To-Do-Widget steht, auch die Termine darin und die Aufgaben der anderen. Ohne „liste“ kennt das Widget den Tag nicht. */
+    static String aufgaben(Context c, String tag) throws Exception {
+        JSONObject d = TodoWidget.data(c), r = new JSONObject().put("tag", tag == null ? "" : tag); JSONArray a = d == null || d.optJSONObject("days") == null || tag == null ? null : d.optJSONObject("days").optJSONArray(tag); if (a == null) return r.toString();
+        String ich = d.optJSONObject("sync") == null ? "" : d.optJSONObject("sync").optString("me"); JSONArray l = new JSONArray();
+        for (int k = 0; k < a.length(); k++) { JSONObject o = a.optJSONObject(k); if (o == null) continue; JSONArray wer = o.optJSONArray("o"), w = o.optJSONArray("w"), namen = new JSONArray(); boolean mein = false;
+            for (int q = 0; wer != null && q < wer.length(); q++) if (wer.optString(q).equals(ich)) mein = true;
+            for (int q = 0; w != null && q < w.length(); q++) if (w.optJSONObject(q) != null) namen.put(w.optJSONObject(q).optString("n").trim());
+            l.put(new JSONObject().put("text", o.optString("f", o.optString("x"))).put("zeit", o.optString("t")).put("wer", namen).put("mein", mein || wer == null || wer.length() == 0).put("termin", o.optString("i").startsWith("ev_")).put("fertig", stand(c, o) == 1)); }
+        return r.put("liste", l).toString();
     }
 
     static String todos(Context c) throws Exception {
