@@ -27,6 +27,7 @@ public class Assistent extends ContentProvider {
             else if ("haken".equals(was)) b.putBoolean("ok", haken(c, id, x != null && x.getBoolean("fertig", true)));
             else if ("morgen".equals(was)) b.putBoolean("ok", morgen(c, id));
             else if ("termine".equals(was)) { JSONObject cal = CalData.load(c); b.putString("termine", termine(cal, ich(TodoWidget.data(c)), CalData.today(), 28).toString()); b.putString("muell", muell(cal, CalData.today(), 70).toString()); }
+            else if ("glaeser".equals(was)) b.putString("glaeser", glaeser(c, LevaAlarm.code(c)).toString());
             else if ("neu".equals(was)) b.putBoolean("ok", neu(c, id, new JSONObject(x == null ? "{}" : x.getString("eintrag", "{}"))));
         } catch (Exception e) { b.putBoolean("ok", false); }
         finally { android.os.Binder.restoreCallingIdentity(ruf); }
@@ -147,6 +148,15 @@ public class Assistent extends ContentProvider {
             return FamSync.create(c, code, "money", id, new JSONObject().put("date", tag.isEmpty() ? CalData.today() : tag).put("amount", b).put("store", wert(e, "laden", 60)).put("category", kat.isEmpty() ? "Sonstiges" : kat)
                 .put("note", text).put("payer", ich.isEmpty() ? JSONObject.NULL : ich).put("photo", "").put("_v", 1).put("t", jetzt));
         }
+        if (art.equals("trinken")) {
+            int n = e.optInt("anzahl", 1), ml = e.optInt("ml", 0); if (n < 1 || n > 12 || ml < 10 || ml > 3000) return false;
+            String gid = wert(e, "gefaess", 60), name = wert(e, "name", 30), typ = wert(e, "typ", 10), zeit = muster(e, "zeit", UHR); boolean heute = tag.isEmpty() || tag.equals(CalData.today());
+            if (zeit.isEmpty()) zeit = heute ? new SimpleDateFormat("HH:mm", Locale.GERMANY).format(new java.util.Date()) : "12:00";
+            JSONArray w = wer(d, ich, e.optJSONArray("wer")); if (w.length() == 0) return false; boolean ok = true;
+            for (int q = 0; q < w.length(); q++) for (int k = 0; k < n; k++)
+                ok &= FamSync.create(c, code, "meals", id + "x" + q + "x" + k, trinken(gid, name, typ, ml, w.optString(q), heute ? CalData.today() : tag, zeit, jetzt + k));
+            return ok;
+        }
         boolean termin = art.equals("termin"); if (!termin && !art.equals("todo") || text.isEmpty()) return false;
         if (tag.isEmpty()) { if (termin) return false; tag = CalData.today(); }
         String zeit = muster(e, "zeit", UHR); JSONArray w = wer(d, ich, e.optJSONArray("wer")); JSONObject o = new JSONObject();
@@ -159,6 +169,23 @@ public class Assistent extends ContentProvider {
         try { QuickAddActivity.local(c, termin, id, text, tag, zeit, wl); } catch (Throwable ignored) { }
         return true;
     }
+
+    /** Genau so, wie die App ein angetipptes Glas speichert: je Glas und Person ein Eintrag. */
+    static JSONObject trinken(String gid, String name, String typ, int ml, String wer, String tag, String zeit, long t) throws Exception {
+        return new JSONObject().put("kind", "drink").put("date", tag).put("time", zeit).put("gid", gid).put("gtype", typ.matches("glas|becher|tasse|flasche") ? typ : "glas").put("name", name.isEmpty() ? "Glas" : name)
+            .put("ml", ml).put("members", new JSONArray().put(wer)).put("kcal", 0).put("portion", 1).put("_v", 1).put("t", t);
+    }
+    /** Die eigenen Gläser und Flaschen aus den Einstellungen, sonst die drei vorgegebenen. */
+    static JSONArray glaeser(Context c, String code) throws Exception {
+        JSONArray r = new JSONArray(), a = code.isEmpty() ? null : new JSONObject(FamSync.http("GET", FamSync.base(code) + "glasses?pageSize=100", null, FamSync.token(c))).optJSONArray("documents");
+        for (int k = 0; a != null && k < a.length(); k++) { JSONObject x = a.optJSONObject(k), f = x.optJSONObject("fields"); if (f == null) continue; String id = x.optString("name"); id = id.substring(id.lastIndexOf('/') + 1);
+            int ml = (int) Math.round(zahl(f.optJSONObject("ml"))); if (ml <= 0) continue; r.put(new JSONObject().put("id", id).put("name", text(f.optJSONObject("name"))).put("ml", ml).put("typ", text(f.optJSONObject("type")))); }
+        if (r.length() == 0) { String[] i = {"_s", "_m", "_l"}, n = {"Kleines Glas", "Mittleres Glas", "Großes Glas"}; int[] m = {200, 250, 300}; for (int k = 0; k < 3; k++) r.put(new JSONObject().put("id", i[k]).put("name", n[k]).put("ml", m[k]).put("typ", "glas")); }
+        return r;
+    }
+    static double zahl(JSONObject v) { return v == null ? 0 : v.has("integerValue") ? v.optDouble("integerValue", 0) : v.has("doubleValue") ? v.optDouble("doubleValue", 0) : pzahl(v.optString("stringValue")); }
+    static double pzahl(String t) { try { return Double.parseDouble(t.trim().replace(',', '.')); } catch (Exception e) { return 0; } }
+    static String text(JSONObject v) { return v == null ? "" : v.optString("stringValue").trim(); }
 
     /** Genannte Einkaufsliste, sonst die erste, wie in der App. */
     static String liste(Context c, String code, String name) throws Exception {
