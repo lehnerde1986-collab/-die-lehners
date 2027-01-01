@@ -78,11 +78,13 @@ async function sendAll(code, data) {
   });
   await Promise.all(jobs);
 }
+/* Uhrzeit, Tag, Name oder Person geändert: die Handys holen sich den neuen Stand sofort. */
+const anders = (a, b, l) => l.some(k => JSON.stringify(a[k] ?? '') !== JSON.stringify(b[k] ?? ''));
 exports.todoSyncPush = functions.region('europe-west1').firestore
   .document('data/users/{code}/lehners/todos/{id}')
   .onUpdate(async (chg, ctx) => {
     const a = chg.before.data() || {}, b = chg.after.data() || {};
-    if (!!a.doneOn === !!b.doneOn) return;
+    if (!!a.doneOn === !!b.doneOn) { if (anders(a, b, ['text', 'due', 'time', 'whos', 'who', 'list'])) await sendAll(ctx.params.code, { k: 'poll' }); return; }
     await sendAll(ctx.params.code, { k: 'sync', c: 'todos', id: ctx.params.id, d: b.doneOn ? '1' : '0' });
   });
 exports.eventSyncPush = functions.region('europe-west1').firestore
@@ -90,7 +92,7 @@ exports.eventSyncPush = functions.region('europe-west1').firestore
   .onUpdate(async (chg, ctx) => {
     const a = chg.before.data() || {}, b = chg.after.data() || {};
     const occ = o => JSON.stringify(Object.keys(o.doneOcc || {}).sort());
-    if (!!a.done === !!b.done && occ(a) === occ(b)) return;
+    if (!!a.done === !!b.done && occ(a) === occ(b)) { if (anders(a, b, ['title', 'date', 'endDate', 'time', 'end', 'members'])) await sendAll(ctx.params.code, { k: 'poll' }); return; }
     await sendAll(ctx.params.code, { k: 'sync', c: 'events', id: ctx.params.id, d: b.done ? '1' : '0', occ: Object.keys(b.doneOcc || {}).join(',') });
   });
 

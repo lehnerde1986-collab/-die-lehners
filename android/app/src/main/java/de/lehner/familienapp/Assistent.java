@@ -90,7 +90,8 @@ public class Assistent extends ContentProvider {
         boolean td = id.startsWith("td_"); JSONObject rep = f.optJSONObject("rep"), w = f.optJSONObject("weekly");
         boolean serie = td ? w != null && w.optBoolean("booleanValue") : rep != null && !rep.has("nullValue") && !(rep.has("stringValue") && rep.optString("stringValue").isEmpty()) && !(rep.has("booleanValue") && !rep.optBoolean("booleanValue"));
         return new JSONObject().put("id", id).put("titel", text(f.optJSONObject(td ? "text" : "title"))).put("datum", text(f.optJSONObject(td ? "due" : "date"))).put("bis", td ? "" : text(f.optJSONObject("endDate"))).put("zeit", text(f.optJSONObject("time")))
-            .put("ende", td ? "" : text(f.optJSONObject("end"))).put("ort", td ? "" : text(f.optJSONObject("place"))).put("serie", serie);
+            .put("ende", td ? "" : text(f.optJSONObject("end"))).put("ort", td ? "" : text(f.optJSONObject("place"))).put("serie", serie)
+            .put("todo", LevaAlarm.todoArt(f)).put("cat", text(f.optJSONObject("cat"))).put("members", new JSONArray(LevaAlarm.av(f, "members")));
     }
     static int min(String t) { return t.matches("\\d{1,2}:\\d\\d") ? Integer.parseInt(t.split(":")[0]) * 60 + Integer.parseInt(t.split(":")[1]) : -1; }
     /** Welche Felder sich ändern. Dauer und Anzahl der Tage bleiben gleich, wenn nichts anderes gesagt ist. */
@@ -114,15 +115,14 @@ public class Assistent extends ContentProvider {
         try { zeigen(c, id, alt, o); } catch (Throwable ignored) { }
         return true;
     }
-    /** Gleich in den Kalender-Widgets zeigen. Mehrtägiges holt sich die App beim nächsten Öffnen. */
+    /** Gleich überall zeigen: Kalender-Widgets, To-Do-Widget und die offene App. */
     static void zeigen(Context c, String id, JSONObject alt, JSONObject o) throws Exception {
-        synchronized (CalData.class) { JSONObject d = CalData.load(c), tage = d == null ? null : d.optJSONObject("days"); String von = alt.optString("datum"); if (tage == null || !alt.optString("bis").isEmpty() && !alt.optString("bis").equals(von)) return;
-            JSONArray a = tage.optJSONArray(von), rest = new JSONArray(); JSONObject x = null; if (a == null) return;
-            for (int k = 0; k < a.length(); k++) { JSONObject q = a.optJSONObject(k); if (q != null && id.equals(q.optString("i"))) x = q; else rest.put(a.opt(k)); } if (x == null) return;
-            if (o.has("title") || o.has("text")) x.put("x", o.optString("title", o.optString("text"))); if (o.has("time")) x.put("t", o.optString("time")).put("ad", o.optString("time").isEmpty() ? 1 : 0); if (o.has("end")) x.put("e", o.optString("end"));
-            String nach = o.optString("date", o.optString("due", von)); tage.put(von, rest); JSONArray z = tage.optJSONArray(nach); if (z == null) { z = new JSONArray(); tage.put(nach, z); } z.put(x);
-            c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE).edit().putString("cal", d.toString()).commit(); }
+        boolean td = id.startsWith("td_"); String titel = o.has("title") || o.has("text") ? o.optString("title", o.optString("text")) : null, tag = o.has("date") || o.has("due") ? o.optString("date", o.optString("due")) : null, zeit = o.has("time") ? o.optString("time") : null, ende = o.has("end") ? o.optString("end") : null;
+        CalData.patchEvent(c, id, titel, tag, zeit, ende);
+        if (td) TodoWidget.patchTodo(c, id.substring(3), titel, zeit, null, tag); else { TodoWidget.patchEvent(c, id, titel, tag, zeit); String d0 = alt.optString("datum"), b0 = alt.optString("bis"); java.util.List<String> wer = new java.util.ArrayList<>(); JSONArray m = alt.optJSONArray("members"); for (int k = 0; m != null && k < m.length(); k++) wer.add(m.optString(k));
+            if (b0.isEmpty() || b0.equals(d0)) TodoWidget.ordneEvent(c, id, titel == null ? alt.optString("titel") : titel, tag == null ? d0 : tag, zeit == null ? alt.optString("zeit") : zeit, wer, alt.optInt("todo", -1), alt.optString("cat")); }
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> CalData.refreshEverything(c));
+        MainActivity.nachladen();
     }
 
     /** Die nächsten Abholtage mit Tonne oder Sack, heute zuerst. */

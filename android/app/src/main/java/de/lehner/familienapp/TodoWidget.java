@@ -290,6 +290,47 @@ public class TodoWidget extends AppWidgetProvider {
         } catch (Exception e) { return false; }
     }
 
+    /** Kalendertermin, der auch im To-Do-Widget steht („ev_id_tag“): Uhrzeit, Name und Tag nachziehen. null = bleibt. */
+    static synchronized boolean patchEvent(Context c, String id, String titel, String tag, String zeit) {
+        try {
+            JSONObject d = data(c), days = d == null ? null : d.optJSONObject("days"); if (days == null) return false; String vor = "ev_" + id + "_";
+            java.util.List<String> keys = new java.util.ArrayList<>(); java.util.Iterator<String> it = days.keys(); while (it.hasNext()) keys.add(it.next());
+            boolean neu = false; JSONObject um = null;
+            for (String day : keys) { JSONArray a = days.optJSONArray(day); if (a == null) continue;
+                for (int k = 0; k < a.length(); k++) { JSONObject o = a.optJSONObject(k); if (o == null || !o.optString("i").startsWith(vor)) continue;
+                    if (zeit != null && !zeit.equals(o.optString("t"))) { o.put("t", zeit); neu = true; }
+                    if (titel != null && !titel.isEmpty() && !titel.equals(o.optString("f"))) { String[] sh = QuickAddActivity.shortOf(titel); o.put("f", titel).put("x", sh[0]).put("det", sh[1]).put("k", sh[2]); neu = true; }
+                    if (tag != null && !tag.isEmpty() && !tag.equals(day) && o.optString("i").equals(vor + day)) { JSONArray rest = new JSONArray(); for (int q = 0; q < a.length(); q++) if (q != k) rest.put(a.opt(q)); days.put(day, rest); um = o; neu = true; break; } } }
+            if (um != null && days.optJSONArray(tag) != null) days.optJSONArray(tag).put(um.put("i", vor + tag));
+            if (neu) { saveData(c, d); refreshAll(c); }
+            return neu;
+        } catch (Exception e) { return false; }
+    }
+
+    /** Gehört der Termin ins To-Do-Widget? Gleiche Regel wie evIsTodo() in der App: mit Uhrzeit und Person ja, ganztägig nein. todo: 1 immer, 0 nie, -1 nach der Regel. */
+    static boolean istTodo(String titel, String cat, String zeit, int personen, int todo) {
+        if (java.util.regex.Pattern.compile("geburtstag|schließzeit|schliesszeit|ferien|feiertag|urlaub", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(titel + " " + cat).find() || "Müll".equals(cat)) return false;
+        return todo == 1 || todo < 0 && personen > 0 && zeit.matches("\\d{1,2}:\\d\\d");
+    }
+    /** Nach einer Änderung: eintragen, wenn er neu dazugehört, entfernen, wenn nicht mehr. */
+    static synchronized void ordneEvent(Context c, String id, String titel, String tag, String zeit, java.util.List<String> wer, int todo, String cat) {
+        try {
+            JSONObject d = data(c), days = d == null ? null : d.optJSONObject("days"); JSONArray mem = d == null ? null : d.optJSONArray("mem"); if (days == null || mem == null || titel.isEmpty()) return;
+            boolean soll = istTodo(titel, cat, zeit, wer.size(), todo), da = false, neu = false; String vor = "ev_" + id + "_";
+            java.util.List<String> keys = new java.util.ArrayList<>(); java.util.Iterator<String> it = days.keys(); while (it.hasNext()) keys.add(it.next());
+            for (String day : keys) { JSONArray a = days.optJSONArray(day), rest = new JSONArray(); if (a == null) continue; boolean weg = false;
+                for (int k = 0; k < a.length(); k++) { JSONObject o = a.optJSONObject(k); if (o != null && o.optString("i").startsWith(vor)) { if (!soll) { weg = true; continue; } if (day.equals(tag)) da = true; } rest.put(a.opt(k)); }
+                if (weg) { days.put(day, rest); neu = true; } }
+            if (soll && !da && days.optJSONArray(tag) != null) {
+                JSONArray o = new JSONArray(), w = new JSONArray();
+                for (int runde = 0; runde < 2 && o.length() == 0; runde++) for (int q = 0; q < mem.length(); q++) { JSONObject m = mem.optJSONObject(q); if (m == null || runde == 0 && !wer.contains(m.optString("id"))) continue; o.put(m.optString("id")); w.put(new JSONObject().put("n", m.optString("n")).put("c", m.optString("c"))); }
+                String[] sh = QuickAddActivity.shortOf(titel);
+                days.optJSONArray(tag).put(new JSONObject().put("i", vor + tag).put("x", sh[0]).put("f", titel).put("det", sh[1]).put("k", sh[2]).put("o", o).put("p", new JSONArray()).put("t", zeit).put("d", 0).put("w", w).put("r", 0)); neu = true;
+            }
+            if (neu) { saveData(c, d); refreshAll(c); }
+        } catch (Exception ignored) {}
+    }
+
     static synchronized void applySync(Context c, String coll, String id, boolean done, String occ) {
         if ("todos".equals(coll) && id != null) {
             JSONObject pe = pend(c).optJSONObject(id);

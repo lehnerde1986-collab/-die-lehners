@@ -96,6 +96,25 @@ public class CalData {
         e.commit();
     }
 
+    /** Geänderten Termin in den Kalender-Widgets nachziehen. null = bleibt. Mehrtägiges zieht nicht um, das holt die App. @return true, wenn sich etwas geändert hat */
+    static boolean patchEvent(Context c, String id, String titel, String tag, String zeit, String ende) {
+        synchronized (CalData.class) { try {
+            JSONObject d = load(c), days = d == null ? null : d.optJSONObject("days"); if (days == null) return false;
+            java.util.List<String> keys = new java.util.ArrayList<>(); java.util.Iterator<String> it = days.keys(); while (it.hasNext()) keys.add(it.next());
+            boolean neu = false; JSONObject um = null;
+            for (String day : keys) { JSONArray a = days.optJSONArray(day); if (a == null) continue;
+                for (int k = 0; k < a.length(); k++) { JSONObject x = a.optJSONObject(k); if (x == null || !id.equals(x.optString("i")) || x.optString("x").startsWith("\u23F0")) continue;
+                    boolean mehr = !x.optString("s").isEmpty();
+                    if (titel != null && !titel.isEmpty() && !titel.equals(x.optString("x"))) { x.put("x", titel); neu = true; }
+                    if (zeit != null && (!mehr || day.equals(x.optString("s"))) && !zeit.equals(x.optString("t"))) { x.put("t", zeit).put("ad", zeit.isEmpty() ? 1 : 0); if (zeit.isEmpty()) x.put("e", ""); neu = true; }
+                    if (ende != null && (!mehr || day.equals(x.optString("s"))) && !x.optString("t").isEmpty() && !ende.equals(x.optString("e"))) { x.put("e", ende); neu = true; }
+                    if (tag != null && !tag.isEmpty() && !mehr && !tag.equals(day)) { JSONArray rest = new JSONArray(); for (int q = 0; q < a.length(); q++) if (q != k) rest.put(a.opt(q)); days.put(day, rest); um = x; neu = true; break; } } }
+            if (um != null) { JSONArray z = days.optJSONArray(tag); if (z == null) { z = new JSONArray(); days.put(tag, z); } z.put(um); }
+            if (neu) c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("cal", d.toString()).commit();
+            return neu;
+        } catch (Exception e) { return false; } }
+    }
+
     static void refreshEverything(Context c) {
         TodoWidget.refreshAll(c);
         refreshAll(c);

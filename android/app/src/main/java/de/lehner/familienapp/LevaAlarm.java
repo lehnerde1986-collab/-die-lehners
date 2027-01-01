@@ -220,6 +220,9 @@ public class LevaAlarm extends BroadcastReceiver {
         return (long) o.optDouble("doubleValue", 0);
     }
 
+    /** Feld „todo“ eines Termins: 1 ja, 0 nein, -1 nicht festgelegt. */
+    static int todoArt(JSONObject f) { JSONObject o = f == null ? null : f.optJSONObject("todo"); return o == null ? -1 : o.optBoolean("booleanValue") ? 1 : 0; }
+
     static java.util.List<String> av(JSONObject f, String k) {
         java.util.List<String> r = new java.util.ArrayList<>();
         JSONObject o = f == null ? null : f.optJSONObject(k);
@@ -299,6 +302,8 @@ public class LevaAlarm extends BroadcastReceiver {
                     String date = sv(fl, "date"), end = sv(fl, "endDate");
                     boolean simple = !date.isEmpty() && (end.isEmpty() || end.equals(date)) && sv(fl, "rep").isEmpty() && sv(fl, "repeat").isEmpty();
                     if (simple && !done && QuickAddActivity.local(c, true, id, sv(fl, "title"), date, sv(fl, "time"), av(fl, "members"), false)) added = true;
+                    // schon bekannter Termin: geänderte Uhrzeit, Name oder Tag nachziehen
+                    if (simple) { if (CalData.patchEvent(c, id, sv(fl, "title"), date, sv(fl, "time"), sv(fl, "end"))) added = true; TodoWidget.patchEvent(c, id, sv(fl, "title"), date, sv(fl, "time")); if (!done) TodoWidget.ordneEvent(c, id, sv(fl, "title"), date, sv(fl, "time"), av(fl, "members"), todoArt(fl), sv(fl, "cat")); }
                 }
             }
         }

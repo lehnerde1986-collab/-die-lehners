@@ -50,6 +50,11 @@ public class MainActivity extends Activity {
     static volatile boolean resumed = false;
     static volatile String openChat = "";
     static volatile MainActivity inst;
+    /** Die App im Hintergrund holt den neuen Stand sofort, nicht erst beim nächsten Öffnen. */
+    static void nachladen() {
+        MainActivity a = inst; if (a == null || a.web == null) return;
+        try { a.js("window.__lhPull&&window.__lhPull()"); } catch (Exception ignored) {}
+    }
     static void flushWidget() {
         MainActivity a = inst;
         if (a == null || a.web == null) return;
