@@ -14,7 +14,7 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
 
-/** Anschluss für den Assistenten auf diesem Handy: To-Dos von heute lesen, abhaken, auf morgen schieben. Andere Apps kommen nicht hinein. */
+/** Anschluss für den Assistenten auf diesem Handy: To-Dos von heute lesen, abhaken, auf morgen schieben und Neues eintragen (To-Do, Termin, Einkauf, Ausgabe). Andere Apps kommen nicht hinein. */
 public class Assistent extends ContentProvider {
     @Override public boolean onCreate() { return true; }
 
@@ -26,6 +26,7 @@ public class Assistent extends ContentProvider {
             if ("todos".equals(was)) b.putString("todos", todos(c));
             else if ("haken".equals(was)) b.putBoolean("ok", haken(c, id, x != null && x.getBoolean("fertig", true)));
             else if ("morgen".equals(was)) b.putBoolean("ok", morgen(c, id));
+            else if ("neu".equals(was)) b.putBoolean("ok", neu(c, id, new JSONObject(x == null ? "{}" : x.getString("eintrag", "{}"))));
         } catch (Exception e) { b.putBoolean("ok", false); }
         finally { android.os.Binder.restoreCallingIdentity(ruf); }
         return b;
@@ -82,6 +83,64 @@ public class Assistent extends ContentProvider {
         if (!FamSync.setDay(c, LevaAlarm.code(c), id, liste, tag)) return false;
         TodoWidget.patchTodo(c, id, null, null, null, tag);
         return true;
+    }
+
+    static final java.util.regex.Pattern TAG = java.util.regex.Pattern.compile("20\\d\\d-[01]\\d-[0-3]\\d"), UHR = java.util.regex.Pattern.compile("[0-2]\\d:[0-5]\\d");
+    static String wert(JSONObject e, String k, int max) { String t = e.isNull(k) ? "" : e.optString(k, "").trim(); return t.length() > max ? t.substring(0, max) : t; }
+    static String muster(JSONObject e, String k, java.util.regex.Pattern m) { String t = wert(e, k, 10); return m.matcher(t).matches() ? t : ""; }
+
+    /** Vornamen aus dem Gesprochenen zu Familienmitgliedern. „ich“ = Inhaber dieses Handys, „alle“ = ganze Familie, nichts Passendes = ich. */
+    static JSONArray wer(JSONObject d, String ich, JSONArray namen) throws Exception {
+        JSONArray mem = d.optJSONArray("mem"), r = new JSONArray(); java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        if (namen != null && mem != null) for (int i = 0; i < namen.length(); i++) { String n = namen.optString(i).trim().toLowerCase(Locale.GERMANY);
+            if (n.equals("ich") && !ich.isEmpty()) ids.add(ich);
+            for (int k = 0; k < mem.length(); k++) { JSONObject m = mem.optJSONObject(k); if (m == null) continue; String v = m.optString("n").trim().toLowerCase(Locale.GERMANY);
+                if (n.equals("alle") || (!n.isEmpty() && (v.equals(n) || v.split("\\s+")[0].equals(n)))) ids.add(m.optString("id")); } }
+        if (ids.isEmpty() && !ich.isEmpty()) ids.add(ich);
+        for (String i : ids) r.put(i); return r;
+    }
+
+    /** Die Kennung kommt vom Assistenten: Ein zweiter Versuch legt deshalb nichts doppelt an. */
+    static boolean neu(Context c, String id, JSONObject e) throws Exception {
+        JSONObject d = TodoWidget.data(c); String code = LevaAlarm.code(c);
+        if (d == null || code.isEmpty() || id == null || !id.matches("as[a-z0-9]{6,24}")) return false;
+        String ich = d.optJSONObject("sync") == null ? "" : d.optJSONObject("sync").optString("me"), art = wert(e, "art", 10), text = wert(e, "text", 200);
+        long jetzt = System.currentTimeMillis(); String tag = muster(e, "datum", TAG);
+        if (art.equals("einkauf")) {
+            JSONArray l = e.optJSONArray("dinge"); String liste = liste(c, code, wert(e, "liste", 40)); if (l == null || l.length() == 0 || liste.isEmpty()) return false;
+            boolean ok = true;
+            for (int k = 0; k < Math.min(l.length(), 30); k++) { String t = l.optString(k).trim(); if (t.isEmpty()) continue;
+                ok &= FamSync.create(c, code, "shop", id + "x" + k, new JSONObject().put("list", liste).put("text", t.length() > 120 ? t.substring(0, 120) : t).put("done", false).put("ts", jetzt + k).put("by", ich).put("_v", 1).put("t", jetzt)); }
+            return ok;
+        }
+        if (art.equals("kasse")) {
+            double b = Math.round(e.optDouble("betrag", 0) * 100) / 100.0; if (!(b > 0 && b < 100000)) return false;
+            String kat = wert(e, "kategorie", 40);
+            return FamSync.create(c, code, "money", id, new JSONObject().put("date", tag.isEmpty() ? CalData.today() : tag).put("amount", b).put("store", wert(e, "laden", 60)).put("category", kat.isEmpty() ? "Sonstiges" : kat)
+                .put("note", text).put("payer", ich.isEmpty() ? JSONObject.NULL : ich).put("photo", "").put("_v", 1).put("t", jetzt));
+        }
+        boolean termin = art.equals("termin"); if (!termin && !art.equals("todo") || text.isEmpty()) return false;
+        if (tag.isEmpty()) { if (termin) return false; tag = CalData.today(); }
+        String zeit = muster(e, "zeit", UHR); JSONArray w = wer(d, ich, e.optJSONArray("wer")); JSONObject o = new JSONObject();
+        if (termin) o.put("title", text).put("date", tag).put("endDate", "").put("time", zeit).put("end", muster(e, "ende", UHR)).put("place", wert(e, "ort", 80)).put("note", "").put("cat", "").put("members", w);
+        else o.put("list", "wd" + (CalData.cal(tag).get(Calendar.DAY_OF_WEEK) - 1)).put("due", tag).put("text", text).put("time", zeit).put("who", "").put("whos", w).put("doneOn", "").put("weekly", false).put("order", -1);
+        o.put("_v", 1).put("t", jetzt); String wo = termin ? "events" : "todos";
+        if (!FamSync.create(c, code, wo, id, o)) return false;
+        // Gleich in den Widgets zeigen, die App holt sich den Eintrag aus der Datenbank
+        java.util.List<String> wl = new java.util.ArrayList<>(); for (int k = 0; k < w.length(); k++) wl.add(w.optString(k));
+        try { QuickAddActivity.local(c, termin, id, text, tag, zeit, wl); } catch (Throwable ignored) { }
+        return true;
+    }
+
+    /** Genannte Einkaufsliste, sonst die erste, wie in der App. */
+    static String liste(Context c, String code, String name) throws Exception {
+        JSONArray a = new JSONObject(FamSync.http("GET", FamSync.base(code) + "lists?pageSize=100", null, FamSync.token(c))).optJSONArray("documents"); if (a == null) return "";
+        String erste = "", n = name.toLowerCase(Locale.GERMANY); double alt = Double.MAX_VALUE;
+        for (int k = 0; k < a.length(); k++) { JSONObject x = a.optJSONObject(k), f = x.optJSONObject("fields"); if (f == null) continue; String id = x.optString("name"); id = id.substring(id.lastIndexOf('/') + 1);
+            JSONObject t = f.optJSONObject("t0"); double z = t == null ? 0 : t.has("integerValue") ? t.optDouble("integerValue", 0) : t.optDouble("doubleValue", 0);
+            if (!n.isEmpty() && f.optJSONObject("name") != null && f.optJSONObject("name").optString("stringValue").trim().toLowerCase(Locale.GERMANY).equals(n)) return id;
+            if (z < alt) { alt = z; erste = id; } }
+        return erste;
     }
 
     @Override public String getType(Uri u) { return null; }
