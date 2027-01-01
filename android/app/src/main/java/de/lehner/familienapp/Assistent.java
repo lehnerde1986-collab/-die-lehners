@@ -28,6 +28,9 @@ public class Assistent extends ContentProvider {
             else if ("morgen".equals(was)) b.putBoolean("ok", morgen(c, id));
             else if ("termine".equals(was)) { JSONObject cal = CalData.load(c); b.putString("termine", termine(cal, ich(TodoWidget.data(c)), CalData.today(), 28).toString()); b.putString("muell", muell(cal, CalData.today(), 70).toString()); }
             else if ("glaeser".equals(was)) b.putString("glaeser", glaeser(c, LevaAlarm.code(c)).toString());
+            else if ("kalender".equals(was)) b.putString("kalender", kalender(CalData.load(c), CalData.today(), 90).toString());
+            else if ("pruefen".equals(was)) b.putString("termin", pruefen(c, LevaAlarm.code(c), id).toString());
+            else if ("aendern".equals(was)) b.putBoolean("ok", aendern(c, id, new JSONObject(x == null ? "{}" : x.getString("eintrag", "{}"))));
             else if ("neu".equals(was)) b.putBoolean("ok", neu(c, id, new JSONObject(x == null ? "{}" : x.getString("eintrag", "{}"))));
         } catch (Exception e) { b.putBoolean("ok", false); }
         finally { android.os.Binder.restoreCallingIdentity(ruf); }
@@ -64,6 +67,62 @@ public class Assistent extends ContentProvider {
                 if (!mein || !da.add(id + "|" + (s.isEmpty() ? tag : s))) continue;
                 r.put(new JSONObject().put("id", id).put("titel", x).put("datum", s.isEmpty() ? tag : s).put("bis", o.optString("z")).put("zeit", zeit).put("ende", o.optString("e"))); } }
         return r;
+    }
+
+    /** Alle Termine und To-Dos mit Uhrzeit der nächsten Wochen, zum Aussuchen beim Ändern. Jeder Eintrag steht einmal drin. */
+    static JSONArray kalender(JSONObject cal, String ab, int tage) throws Exception {
+        JSONArray r = new JSONArray(); java.util.Set<String> da = new java.util.HashSet<>(); Calendar k = CalData.cal(ab);
+        for (int n = 0; n <= tage && r.length() < 150; n++, k.add(Calendar.DAY_OF_YEAR, 1)) { String tag = CalData.iso(k);
+            for (JSONObject o : CalData.list(cal, tag)) { String id = o.optString("i"), x = o.optString("x").trim(), zeit = o.optInt("ad") == 1 ? "" : o.optString("t");
+                if (id.isEmpty() || x.isEmpty() || o.optInt("m") == 1 || o.optInt("dn") == 1 || x.startsWith("\u23F0") || x.startsWith("\uD83C\uDF82") || (zeit.isEmpty() && id.startsWith("td_")) || !da.add(id)) continue;
+                StringBuilder w = new StringBuilder(); JSONArray l = o.optJSONArray("w"); for (int q = 0; l != null && q < l.length(); q++) if (l.optJSONObject(q) != null) w.append(w.length() > 0 ? ", " : "").append(l.optJSONObject(q).optString("n").trim());
+                r.put(new JSONObject().put("id", id).put("titel", x).put("datum", o.optString("s").isEmpty() ? tag : o.optString("s")).put("bis", o.optString("z")).put("zeit", zeit).put("ende", o.optString("e")).put("wer", w.toString())); } }
+        return r;
+    }
+    static String ort(String id) { return id.startsWith("td_") ? "todos/" + id.substring(3) : "events/" + id; }
+    static JSONObject hole(Context c, String code, String id) throws Exception {
+        if (code.isEmpty() || id == null || !id.matches("[A-Za-z0-9_\\-]{2,80}")) return null;
+        return new JSONObject(FamSync.http("GET", FamSync.base(code) + ort(id), null, FamSync.token(c))).optJSONObject("fields");
+    }
+    /** Genauer Stand aus der Datenbank. „serie“ = wiederholt sich, das ändert der Assistent nicht, weil es alle Tage träfe. */
+    static JSONObject pruefen(Context c, String code, String id) throws Exception {
+        JSONObject f = hole(c, code, id); if (f == null) return new JSONObject();
+        boolean td = id.startsWith("td_"); JSONObject rep = f.optJSONObject("rep"), w = f.optJSONObject("weekly");
+        boolean serie = td ? w != null && w.optBoolean("booleanValue") : rep != null && !rep.has("nullValue") && !(rep.has("stringValue") && rep.optString("stringValue").isEmpty()) && !(rep.has("booleanValue") && !rep.optBoolean("booleanValue"));
+        return new JSONObject().put("id", id).put("titel", text(f.optJSONObject(td ? "text" : "title"))).put("datum", text(f.optJSONObject(td ? "due" : "date"))).put("bis", td ? "" : text(f.optJSONObject("endDate"))).put("zeit", text(f.optJSONObject("time")))
+            .put("ende", td ? "" : text(f.optJSONObject("end"))).put("ort", td ? "" : text(f.optJSONObject("place"))).put("serie", serie);
+    }
+    static int min(String t) { return t.matches("\\d{1,2}:\\d\\d") ? Integer.parseInt(t.split(":")[0]) * 60 + Integer.parseInt(t.split(":")[1]) : -1; }
+    /** Welche Felder sich ändern. Dauer und Anzahl der Tage bleiben gleich, wenn nichts anderes gesagt ist. */
+    static JSONObject felder(JSONObject alt, JSONObject e, boolean td) throws Exception {
+        JSONObject o = new JSONObject(); String titel = wert(e, "titel", 200), tag = muster(e, "datum", TAG), zeit = muster(e, "zeit", UHR), ende = muster(e, "ende", UHR); boolean ganz = e.optBoolean("ganztags", false);
+        if (!titel.isEmpty()) o.put(td ? "text" : "title", titel);
+        if (!tag.isEmpty() && !tag.equals(alt.optString("datum"))) { if (td) o.put("due", tag).put("list", "wd" + (CalData.cal(tag).get(Calendar.DAY_OF_WEEK) - 1));
+            else { o.put("date", tag); String bis = alt.optString("bis"); if (!bis.isEmpty() && TAG.matcher(alt.optString("datum")).matches()) { long d = Math.round((CalData.cal(bis).getTimeInMillis() - CalData.cal(alt.optString("datum")).getTimeInMillis()) / 864e5); Calendar k = CalData.cal(tag); k.add(Calendar.DAY_OF_YEAR, (int) d); o.put("endDate", CalData.iso(k)); } } }
+        if (ganz && !td) o.put("time", "").put("end", "");
+        else { if (!zeit.isEmpty()) { o.put("time", zeit); int a = min(alt.optString("zeit")), b = min(alt.optString("ende")), n = min(zeit); if (!td && ende.isEmpty() && b >= 0) { int neu = a >= 0 && b > a ? n + b - a : -1; o.put("end", neu > n && neu < 1440 ? String.format(Locale.ROOT, "%02d:%02d", neu / 60, neu % 60) : ""); } }
+            if (!td && !ende.isEmpty()) o.put("end", ende); }
+        if (!td && !wert(e, "ort", 80).isEmpty()) o.put("place", wert(e, "ort", 80));
+        return o;
+    }
+    /** Ändert den vorhandenen Eintrag, es entsteht nie ein zweiter. */
+    static boolean aendern(Context c, String id, JSONObject e) throws Exception {
+        String code = LevaAlarm.code(c); JSONObject alt = pruefen(c, code, id); if (!alt.has("id") || alt.optBoolean("serie")) return false;
+        JSONObject o = felder(alt, e, id.startsWith("td_")); if (o.length() == 0) return true; o.put("t", System.currentTimeMillis());
+        StringBuilder u = new StringBuilder(FamSync.base(code) + ort(id) + "?currentDocument.exists=true"); java.util.Iterator<String> it = o.keys(); while (it.hasNext()) u.append("&updateMask.fieldPaths=").append(it.next());
+        FamSync.http("PATCH", u.toString(), new JSONObject().put("fields", FamSync.fields(o)).toString(), FamSync.token(c));
+        try { zeigen(c, id, alt, o); } catch (Throwable ignored) { }
+        return true;
+    }
+    /** Gleich in den Kalender-Widgets zeigen. Mehrtägiges holt sich die App beim nächsten Öffnen. */
+    static void zeigen(Context c, String id, JSONObject alt, JSONObject o) throws Exception {
+        synchronized (CalData.class) { JSONObject d = CalData.load(c), tage = d == null ? null : d.optJSONObject("days"); String von = alt.optString("datum"); if (tage == null || !alt.optString("bis").isEmpty() && !alt.optString("bis").equals(von)) return;
+            JSONArray a = tage.optJSONArray(von), rest = new JSONArray(); JSONObject x = null; if (a == null) return;
+            for (int k = 0; k < a.length(); k++) { JSONObject q = a.optJSONObject(k); if (q != null && id.equals(q.optString("i"))) x = q; else rest.put(a.opt(k)); } if (x == null) return;
+            if (o.has("title") || o.has("text")) x.put("x", o.optString("title", o.optString("text"))); if (o.has("time")) x.put("t", o.optString("time")).put("ad", o.optString("time").isEmpty() ? 1 : 0); if (o.has("end")) x.put("e", o.optString("end"));
+            String nach = o.optString("date", o.optString("due", von)); tage.put(von, rest); JSONArray z = tage.optJSONArray(nach); if (z == null) { z = new JSONArray(); tage.put(nach, z); } z.put(x);
+            c.getSharedPreferences(CalData.PREF, Context.MODE_PRIVATE).edit().putString("cal", d.toString()).commit(); }
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> CalData.refreshEverything(c));
     }
 
     /** Die nächsten Abholtage mit Tonne oder Sack, heute zuerst. */
