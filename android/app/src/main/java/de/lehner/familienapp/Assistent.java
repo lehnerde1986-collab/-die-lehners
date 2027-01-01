@@ -14,7 +14,7 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
 
-/** Anschluss für den Assistenten auf diesem Handy: To-Dos von heute lesen, abhaken, auf morgen schieben und Neues eintragen (To-Do, Termin, Einkauf, Ausgabe). Andere Apps kommen nicht hinein. */
+/** Anschluss für den Assistenten auf diesem Handy: To-Dos von heute lesen, abhaken, auf morgen schieben, eigene Termine lesen und Neues eintragen (To-Do, Termin, Einkauf, Ausgabe). Andere Apps kommen nicht hinein. */
 public class Assistent extends ContentProvider {
     @Override public boolean onCreate() { return true; }
 
@@ -26,6 +26,7 @@ public class Assistent extends ContentProvider {
             if ("todos".equals(was)) b.putString("todos", todos(c));
             else if ("haken".equals(was)) b.putBoolean("ok", haken(c, id, x != null && x.getBoolean("fertig", true)));
             else if ("morgen".equals(was)) b.putBoolean("ok", morgen(c, id));
+            else if ("termine".equals(was)) { JSONObject cal = CalData.load(c); b.putString("termine", termine(cal, ich(TodoWidget.data(c)), CalData.today(), 28).toString()); b.putString("muell", muell(cal, CalData.today(), 70).toString()); }
             else if ("neu".equals(was)) b.putBoolean("ok", neu(c, id, new JSONObject(x == null ? "{}" : x.getString("eintrag", "{}"))));
         } catch (Exception e) { b.putBoolean("ok", false); }
         finally { android.os.Binder.restoreCallingIdentity(ruf); }
@@ -44,6 +45,33 @@ public class Assistent extends ContentProvider {
     static int stand(Context c, JSONObject o) {
         String id = o.optString("i"); JSONObject p = TodoWidget.pend(c).optJSONObject(id), q = TodoWidget.queue(c);
         return p != null ? p.optInt("d") : q.has(id) ? q.optInt(id) : o.optInt("d");
+    }
+
+    /** Vorname des Inhabers dieses Handys, so wie er an den Terminen hängt. */
+    static String ich(JSONObject d) {
+        String me = d == null || d.optJSONObject("sync") == null ? "" : d.optJSONObject("sync").optString("me"); JSONArray mem = d == null ? null : d.optJSONArray("mem");
+        if (!me.isEmpty() && mem != null) for (int k = 0; k < mem.length(); k++) { JSONObject m = mem.optJSONObject(k); if (m != null && me.equals(m.optString("id"))) return m.optString("n").trim(); }
+        return "";
+    }
+    /** Alles, woran der Magnet des Inhabers hängt: mit Uhrzeit ist es immer ein Termin, auch wenn es als To-Do angelegt ist. Ohne Uhrzeit nur echte Kalendereinträge. Kein Müll, keine Erinnerungen, nichts Abgehaktes. Mehrtägiges steht einmal drin. */
+    static JSONArray termine(JSONObject cal, String ich, String ab, int tage) throws Exception {
+        JSONArray r = new JSONArray(); java.util.Set<String> da = new java.util.HashSet<>(); Calendar k = CalData.cal(ab); if (ich.isEmpty()) return r;
+        for (int n = 0; n <= tage; n++, k.add(Calendar.DAY_OF_YEAR, 1)) { String tag = CalData.iso(k);
+            for (JSONObject o : CalData.list(cal, tag)) { String id = o.optString("i"), s = o.optString("s"), x = o.optString("x").trim(); JSONArray w = o.optJSONArray("w"); boolean mein = false;
+                String zeit = o.optInt("ad") == 1 ? "" : o.optString("t"); if (o.optInt("m") == 1 || o.optInt("dn") == 1 || (zeit.isEmpty() && id.startsWith("td_")) || x.isEmpty() || x.startsWith("\u23F0")) continue;
+                for (int q = 0; w != null && q < w.length(); q++) if (w.optJSONObject(q) != null && ich.equalsIgnoreCase(w.optJSONObject(q).optString("n").trim())) mein = true;
+                if (!mein || !da.add(id + "|" + (s.isEmpty() ? tag : s))) continue;
+                r.put(new JSONObject().put("id", id).put("titel", x).put("datum", s.isEmpty() ? tag : s).put("bis", o.optString("z")).put("zeit", zeit).put("ende", o.optString("e"))); } }
+        return r;
+    }
+
+    /** Die nächsten Abholtage mit Tonne oder Sack, heute zuerst. */
+    static JSONArray muell(JSONObject cal, String ab, int tage) throws Exception {
+        JSONArray r = new JSONArray(); Calendar k = CalData.cal(ab);
+        for (int n = 0; n <= tage && r.length() < 8; n++, k.add(Calendar.DAY_OF_YEAR, 1)) { String tag = CalData.iso(k); java.util.Set<String> t = new java.util.LinkedHashSet<>();
+            for (JSONObject o : CalData.list(cal, tag)) if (o.optInt("m") == 1 && !o.optString("x").trim().isEmpty()) t.add(o.optString("x").trim());
+            if (!t.isEmpty()) r.put(new JSONObject().put("titel", android.text.TextUtils.join(" + ", t)).put("datum", tag)); }
+        return r;
     }
 
     static String todos(Context c) throws Exception {
